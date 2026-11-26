@@ -6,13 +6,25 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
 
 ![Studio running an app with an error marked](docs/studio.png)
 
-## What it does (version 0.5)
+## What it does (version 0.6)
 
 - **Projects** are app packages: a folder named `<id>.pda` (`main.lua`,
   `manifest.json`, `icon.pbm`, more `.lua` modules). File ▸ New Project makes one from a
   template; File ▸ Open Example copies one of the SDK's examples into your projects
   folder (`~/Documents/Almanac Projects`).
-- **Editor** with Lua highlighting, line numbers, and completion of the device API
+- **C and Rust apps** (native code, the guide's "Native apps" chapter): File ▸ New
+  Project ▸ Language. A C project comes from `os/sdk/templates/c` (CMake, `src/main.c`);
+  a Rust one from the Almanac Rust SDK's `cargo pda new` (`Cargo.toml`, `src/lib.rs`).
+  **Run** builds it for the simulator first (`os/tools/pdabuild.sh`: `app.so`), with the
+  compiler's output in the console; the first error opens at its line (click any to go
+  there). **Install to Card** builds `app.bin` for the device and copies only what the
+  device needs (no sources or build folders). Needs CMake for C (and the Arm GNU
+  toolchain for the device), and for Rust rustup with the `thumbv8m.main-none-eabihf`
+  target and `cargo-pda` (`cargo install --path cargo-pda` in the Rust SDK). The Lua
+  debugger and completion are for Lua apps.
+
+  ![A Rust app running](docs/rust.png)
+- **Editor** with Lua, C and Rust highlighting, line numbers, and completion of the device API
   (`pda.` then the name: the list is read from the OS's Lua bindings at build time).
 - **Run (F5)** saves, checks every `.lua` file with the device's own Lua compiler, copies
   the package onto the simulated device's card and starts it. **Restart** runs it again

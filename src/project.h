@@ -1,14 +1,20 @@
-// project.h — an app project: a package folder (<id>.pda) with main.lua and
-// manifest.json, as the device installs it (os/sdk/README.md, "Packages").
+// project.h — an app project: a package folder (<id>.pda) with manifest.json, as the
+// device installs it (os/sdk/README.md, "Packages"). A Lua app has main.lua; a native app
+// (os/sdk/include/pda_native.h) has its sources (C: CMakeLists.txt + src/, Rust:
+// Cargo.toml + src/) and is built into app.so (simulator) and app.bin (device).
 #pragma once
 
 #include <QString>
 #include <QStringList>
 
 struct Project {
+    enum class Lang { Lua, C, Rust };
+
     QString dir;  // absolute path of the <id>.pda folder
     QString id;   // the folder name without ".pda"
     QString name; // the manifest's "name" (or the id)
+    Lang lang = Lang::Lua;
+    QString native; // the manifest's "native" (app.bin) for C and Rust apps
 
     bool isOpen() const
     {
@@ -18,21 +24,40 @@ struct Project {
     {
         return dir + "/" + rel;
     }
-    QStringList luaFiles() const; // package-relative, main.lua first
+    bool isNative() const
+    {
+        return lang != Lang::Lua;
+    }
+    QStringList luaFiles() const;    // package-relative, main.lua first
+    QStringList sourceFiles() const; // what the files pane favours: Lua, or C/Rust sources
+    QString mainFile() const;        // main.lua, src/main.c, src/lib.rs
+    // The simulator's file for a native app (app.so for app.bin).
+    QString hostBinary() const;
+    // The files that make up the installed app, package-relative: everything but build
+    // folders, sources and build files of native apps, the other target's binary, and
+    // dot files.
+    QStringList packageFiles(bool forDevice) const;
 
     // Opens a package folder; false and *error if it is not one.
     static bool open(const QString &dir, Project *out, QString *error);
     // Makes a new package <parent>/<id>.pda from the template; false and *error on
     // failure (bad id, folder exists, cannot write).
+    // C copies os/sdk/templates/c; Rust runs the Rust SDK's `cargo pda new`.
     static bool create(const QString &parent, const QString &id, const QString &name, Project *out,
-                       QString *error);
+                       QString *error, Lang lang = Lang::Lua);
+    // A copy of the whole project (sources too, not build output) as <parent>/<id>.pda.
+    bool copyTo(const QString &parent, QString *error) const;
     // The device's rule: 1-24 characters of a-z, 0-9, '-', '_'.
     static bool validId(const QString &id);
 
     // Copies the package into a card's PDA/apps/ (replacing an older copy, keeping the
     // app's data in PDA/appdata/), as copying it over USB would.
-    bool installTo(const QString &cardRoot, QString *error) const;
+    // forDevice: a native app's app.bin, not app.so.
+    bool installTo(const QString &cardRoot, QString *error, bool forDevice = false) const;
 };
+
+// cargo-pda (the Almanac Rust SDK), on PATH or in ~/.cargo/bin; empty if not installed.
+QString cargoPdaPath();
 
 // A place in a package file, from an error message such as
 // "tally stopped: tally/main.lua:42: attempt to ..." or "tally/main.lua:3: '=' expected".
@@ -42,3 +67,6 @@ struct SourceLocation {
     QString message; // what follows "file:line: "
 };
 SourceLocation findLocation(const QString &text, const QString &id);
+// A place in a compiler's message: "src/main.c:12:5: error: ..." (GCC, Clang, with an
+// absolute or package-relative path) or "  --> src/lib.rs:12:5" (rustc).
+SourceLocation findBuildLocation(const QString &line, const QString &projectDir);

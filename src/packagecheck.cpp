@@ -18,7 +18,7 @@ constexpr int kMaxDepth = 3;            // folders inside a package (pkg.c MAX_D
 constexpr qint64 kBigPackage = 4 << 20; // a hint, not a limit: the card is big, RAM isn't
 } // namespace
 
-QVector<PackageIssue> checkPackage(const Project &p)
+QVector<PackageIssue> checkPackage(const Project &p, bool forDevice)
 {
     QVector<PackageIssue> out;
     auto err = [&out](const QString &f, const QString &m) {
@@ -28,7 +28,14 @@ QVector<PackageIssue> checkPackage(const Project &p)
         out.append({PackageIssue::Warning, f, m});
     };
 
-    if (!QFileInfo::exists(p.path("main.lua"))) {
+    if (p.isNative()) {
+        QString bin = forDevice ? p.native : p.hostBinary();
+        if (!QFileInfo::exists(p.path(bin))) {
+            err(bin, forDevice
+                         ? QObject::tr("There is no %1: build the app for the device.").arg(bin)
+                         : QObject::tr("There is no %1: build the app.").arg(bin));
+        }
+    } else if (!QFileInfo::exists(p.path("main.lua"))) {
         err("main.lua", QObject::tr("There is no main.lua."));
     }
     // Manifest
@@ -66,21 +73,19 @@ QVector<PackageIssue> checkPackage(const Project &p)
     }
     // Files: depth, Lua syntax, size
     qint64 total = 0;
-    QDirIterator it(p.dir, QDir::Files | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
-    while (it.hasNext()) {
-        QString rel = QDir(p.dir).relativeFilePath(it.next());
-        if (rel.startsWith('.')) {
-            continue;
+    for (const QString &rel : p.packageFiles(forDevice)) {
+        QFileInfo fi(p.path(rel));
+        if (!p.isNative() || (rel != p.native && rel != p.hostBinary())) {
+            total += fi.size(); // the app's code isn't read into its memory like data
         }
-        total += it.fileInfo().size();
         if (rel.count('/') > kMaxDepth) {
             err(rel, QObject::tr("Folders inside a package may go only %1 levels deep (the "
                                  "device's rule): deeper files aren't counted in the app's "
                                  "size, and Delete App may fail to remove them.")
                          .arg(kMaxDepth));
         }
-        if (rel.endsWith(".lua")) {
-            QFile f(it.filePath());
+        if (rel.endsWith(".lua") && !p.isNative()) {
+            QFile f(fi.filePath());
             if (f.open(QIODevice::ReadOnly)) {
                 QString se = luaSyntaxError(f.readAll(), p.id + "/" + rel);
                 if (!se.isEmpty()) {

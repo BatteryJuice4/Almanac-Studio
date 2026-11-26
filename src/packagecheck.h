@@ -13,4 +13,6 @@ struct PackageIssue {
     QString message;
 };
 
-QVector<PackageIssue> checkPackage(const Project &project);
+// A native app is checked as built: its app.so (simulator) or, forDevice, its app.bin, and
+// only the files that install (not sources or build folders).
+QVector<PackageIssue> checkPackage(const Project &project, bool forDevice = false);

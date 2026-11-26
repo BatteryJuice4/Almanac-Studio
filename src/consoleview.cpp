@@ -20,13 +20,13 @@ void ConsoleView::addLine(int level, const QString &tag, const QString &message)
 {
     bool mine =
         tag == "lua" && (message.startsWith(appId_ + ":") || message.startsWith(appId_ + " "));
-    if (appOnly_ && !mine && level < 3) {
-        return; // the OS's own chatter
+    if (appOnly_ && !mine && level < 3 && tag != "build") { // a build's output always shows
+        return;                                             // the OS's own chatter
     }
     QString text = message;
     if (mine && message.startsWith(appId_ + ": ")) {
         text = message.mid(appId_.size() + 2); // print() output, as the app wrote it
-    } else {
+    } else if (tag != "build") {
         text = tag + ": " + message;
     }
     QTextCharFormat fmt;
@@ -68,6 +68,9 @@ void ConsoleView::mouseReleaseEvent(QMouseEvent *e)
     QPlainTextEdit::mouseReleaseEvent(e);
     QString line = cursorForPosition(e->position().toPoint()).block().text();
     SourceLocation loc = findLocation(line, appId_);
+    if (loc.line == 0 && !projectDir_.isEmpty()) {
+        loc = findBuildLocation(line, projectDir_);
+    }
     if (loc.line > 0) {
         emit locationClicked(loc.file, loc.line);
     }

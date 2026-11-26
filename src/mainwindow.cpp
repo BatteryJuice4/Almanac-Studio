@@ -1,6 +1,8 @@
 // mainwindow.cpp — Almanac Studio's main window.
 #include "mainwindow.h"
 
+#include "nativebuild.h"
+
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
@@ -26,6 +28,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSettings>
+#include <QStandardItemModel>
 #include <QSplitter>
 #include <QStandardPaths>
 #include <QStatusBar>
@@ -266,6 +269,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     split->setSizes({170, 640, 520});
     setCentralWidget(split);
 
+    build_ = new NativeBuild(this);
+    connect(build_, &NativeBuild::line, this, &MainWindow::onBuildLine);
+    connect(build_, &NativeBuild::finished, this, &MainWindow::onBuildDone);
     connect(device_, &SimDevice::logLine, this, &MainWindow::onLog);
     connect(device_, &SimDevice::paused, this, &MainWindow::onPaused);
     connect(device_, &SimDevice::resumed, this, &MainWindow::onResumed);
@@ -480,6 +486,19 @@ void MainWindow::newProject()
     auto *name = new QLineEdit(tr("My App"));
     auto *id = new QLineEdit("myapp");
     auto *where = new QLineEdit(projectsFolder());
+    auto *lang = new QComboBox;
+    lang->addItem(tr("Lua (the simplest)"), int(Project::Lang::Lua));
+    lang->addItem(tr("C (native)"), int(Project::Lang::C));
+    lang->addItem(tr("Rust (native)"), int(Project::Lang::Rust));
+    lang->setToolTip(tr("Lua apps run as they are. C and Rust apps are compiled: Studio builds "
+                        "them when you run them (the guide's \"Native apps\" chapter)."));
+    if (cargoPdaPath().isEmpty()) {
+        auto *model = qobject_cast<QStandardItemModel *>(lang->model());
+        if (QStandardItem *item = model ? model->item(2) : nullptr) {
+            item->setEnabled(false);
+            item->setToolTip(tr("Needs the Almanac Rust SDK (cargo-pda)."));
+        }
+    }
     id->setToolTip(tr("1 to 24 characters of a-z, 0-9, - and _. It names the app's folder "
                       "and its data on the device, so pick it once."));
     connect(name, &QLineEdit::textEdited, id, [id](const QString &t) {
@@ -495,6 +514,7 @@ void MainWindow::newProject()
     form->addRow(tr("Name:"), name);
     form->addRow(tr("Id:"), id);
     form->addRow(tr("In folder:"), where);
+    form->addRow(tr("Language:"), lang);
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     form->addRow(bb);
     connect(bb, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
@@ -504,7 +524,11 @@ void MainWindow::newProject()
     }
     Project p;
     QString err;
-    if (!Project::create(where->text(), id->text(), name->text(), &p, &err)) {
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    bool made = Project::create(where->text(), id->text(), name->text(), &p, &err,
+                                Project::Lang(lang->currentData().toInt()));
+    QApplication::restoreOverrideCursor();
+    if (!made) {
         QMessageBox::warning(this, tr("New Project"), err);
         return;
     }
@@ -541,12 +565,10 @@ void MainWindow::openExample()
         Project src;
         QString err;
         if (!Project::open(QStringLiteral(ALMANAC_OS_DIR "/sdk/examples/") + pick, &src, &err) ||
-            !src.installTo(projectsFolder() + "/.examples-tmp", &err)) {
+            !src.copyTo(projectsFolder(), &err)) {
             QMessageBox::warning(this, tr("Open Example"), err);
             return;
         }
-        QDir().rename(projectsFolder() + "/.examples-tmp/PDA/apps/" + pick, target);
-        QDir(projectsFolder() + "/.examples-tmp").removeRecursively();
     }
     openProject(target);
 }
@@ -561,6 +583,8 @@ bool MainWindow::openProject(const QString &dir)
     }
     stopDevice();
     endPreview();
+    build_->cancel();
+    afterBuild_ = AfterBuild::Nothing;
     while (tabs_->count()) {
         QWidget *w = tabs_->widget(0);
         tabs_->removeTab(0);
@@ -579,7 +603,8 @@ bool MainWindow::openProject(const QString &dir)
     tree_->setRootIndex(files_->index(p.dir));
     console_->clear();
     console_->setAppId(p.id);
-    openFile("main.lua");
+    console_->setProjectDir(p.dir);
+    openFile(p.mainFile());
     QSettings().setValue("lastProject", p.dir);
     updateTitle();
     statusBar()->showMessage(tr("Press F5 to run %1 on the simulated device.").arg(p.name));
@@ -614,7 +639,8 @@ CodeEditor *MainWindow::openFile(const QString &rel, bool asText)
         }
     }
     QString suffix = QFileInfo(path).suffix().toLower();
-    if (!QStringList{"lua", "json", "txt", "md", "pbm", "csv"}.contains(suffix)) {
+    if (!QStringList{"lua", "json", "txt", "md", "pbm", "csv", "c", "h", "rs", "toml"}.contains(
+            suffix)) {
         statusBar()->showMessage(tr("Studio edits text files only."), 4000);
         return nullptr;
     }
@@ -807,11 +833,32 @@ bool MainWindow::run()
         statusBar()->showMessage(tr("Open or make a project first."), 4000);
         return false;
     }
+    if (project_.isNative()) {
+        // Build first (its output goes to the console); the device starts when it's done.
+        if (!saveAll()) {
+            return false;
+        }
+        clearErrors();
+        stopDevice();
+        endPreview();
+        afterBuild_ = AfterBuild::Run;
+        if (!build_->start(project_, false)) {
+            afterBuild_ = AfterBuild::Nothing;
+            return false;
+        }
+        statusBar()->showMessage(tr("Building..."));
+        return true;
+    }
     if (!saveAll() || !checkSyntax() || !checkPackageNow(true)) {
         return false;
     }
     stopDevice();
     endPreview();
+    return startOnDevice();
+}
+
+bool MainWindow::startOnDevice()
+{
     QString err;
     if (!project_.installTo(device_->cardRoot(), &err)) {
         QMessageBox::warning(this, tr("Run"), err);
@@ -825,6 +872,47 @@ bool MainWindow::run()
     statusBar()->showMessage(tr("Running. Click the device to use it: the mouse is the stylus, "
                                 "and arrows, H (Home) and Tab (Menu) are its buttons."));
     return true;
+}
+
+void MainWindow::onBuildLine(int level, const QString &text)
+{
+    console_->addLine(level, "build", text);
+    if (level >= 3 && !text.trimmed().startsWith("-->")) {
+        buildError_ = text.trimmed();
+    }
+    SourceLocation loc = findBuildLocation(text, project_.dir);
+    if (loc.line > 0 && !buildShown_ && (level >= 3 || text.trimmed().startsWith("-->"))) {
+        if (loc.message.isEmpty()) {
+            loc.message = buildError_;
+        }
+        if (text.contains("warning") || loc.message.startsWith("warning")) {
+            return; // warnings stay in the console
+        }
+        buildShown_ = true;
+        showError(loc.file, loc.line, loc.message);
+    }
+}
+
+void MainWindow::onBuildDone(bool ok)
+{
+    AfterBuild next = afterBuild_;
+    afterBuild_ = AfterBuild::Nothing;
+    buildShown_ = false;
+    buildError_.clear();
+    if (!ok) {
+        console_->addLine(3, "build", tr("The build failed."));
+        statusBar()->showMessage(tr("The build failed: see the console."));
+        return;
+    }
+    if (next == AfterBuild::Run) {
+        if (checkPackageNow(true)) {
+            startOnDevice();
+        }
+    } else if (next == AfterBuild::Install) {
+        installAt(buildCard_);
+    } else {
+        statusBar()->showMessage(tr("Built."), 4000);
+    }
 }
 
 void MainWindow::setPanel(const QString &name)
@@ -886,7 +974,8 @@ bool MainWindow::checkPackageNow(bool quietIfClean)
     if (!project_.isOpen()) {
         return false;
     }
-    QVector<PackageIssue> issues = checkPackage(project_);
+    // A native app is checked after its build: for the device when installing to a card.
+    QVector<PackageIssue> issues = checkPackage(project_, checkForDevice_);
     bool errors = false;
     for (const PackageIssue &i : issues) {
         errors = errors || i.level == PackageIssue::Error;
@@ -907,7 +996,10 @@ bool MainWindow::checkPackageNow(bool quietIfClean)
 
 void MainWindow::installToCard()
 {
-    if (!project_.isOpen() || !saveAll() || !checkSyntax() || !checkPackageNow(true)) {
+    if (!project_.isOpen() || !saveAll() || !checkSyntax()) {
+        return;
+    }
+    if (!project_.isNative() && !checkPackageNow(true)) {
         return;
     }
     QString dir = QFileDialog::getExistingDirectory(
@@ -930,8 +1022,30 @@ void MainWindow::installToCard()
                                          .arg(dir)) != QMessageBox::Yes) {
         return;
     }
+    if (project_.isNative()) {
+        // The device runs app.bin: build it first.
+        buildCard_ = root;
+        afterBuild_ = AfterBuild::Install;
+        if (!build_->start(project_, true)) {
+            afterBuild_ = AfterBuild::Nothing;
+            QMessageBox::warning(this, tr("Install to Card"),
+                                 NativeBuild::missingTool(project_, true));
+        }
+        return;
+    }
+    installAt(root);
+}
+
+void MainWindow::installAt(const QString &root)
+{
+    checkForDevice_ = true;
+    bool clean = checkPackageNow(true);
+    checkForDevice_ = false;
+    if (!clean) {
+        return;
+    }
     QString err;
-    if (!project_.installTo(root, &err)) {
+    if (!project_.installTo(root, &err, true)) {
         QMessageBox::warning(this, tr("Install to Card"), err);
         return;
     }
@@ -1118,7 +1232,7 @@ void MainWindow::showFrame(int index)
 
 void MainWindow::updateDebugActions()
 {
-    bool running = device_->isRunning() && !previewing_;
+    bool running = device_->isRunning() && !previewing_ && !project_.isNative();
     bool paused = running && device_->isPaused();
     for (QAction *a : debugActs_) {
         a->setEnabled(paused);
@@ -1128,6 +1242,11 @@ void MainWindow::updateDebugActions()
 
 void MainWindow::stopDevice()
 {
+    if (build_ && build_->isRunning() && afterBuild_ == AfterBuild::Run) {
+        afterBuild_ = AfterBuild::Nothing;
+        build_->cancel();
+        console_->addNote(tr("Build stopped."));
+    }
     if (!device_->isRunning()) {
         return;
     }

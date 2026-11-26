@@ -39,7 +39,7 @@ class MainWindow : public QMainWindow
     CodeEditor *openFile(const QString &rel, bool asText = false);
     FormDesigner *openForm(const QString &rel);
     void newForm();
-    bool run(); // save, check, install, start
+    bool run(); // save, check (or build a C/Rust app), install, start
     void setPanel(const QString &name);
     void editIcon();
     void editDetails();
@@ -85,8 +85,18 @@ class MainWindow : public QMainWindow
     void onResumed();
     void showFrame(int index);
     void updateDebugActions();
+    bool startOnDevice();                // install the project and start it
+    void installAt(const QString &root); // the card, after a device build for native apps
+    void onBuildLine(int level, const QString &text);
+    void onBuildDone(bool ok);
 
     Project project_;
+    class NativeBuild *build_;
+    enum class AfterBuild { Nothing, Run, Install } afterBuild_ = AfterBuild::Nothing;
+    QString buildCard_;           // the card for AfterBuild::Install
+    QString buildError_;          // the last compiler error line (rustc puts the place after it)
+    bool buildShown_ = false;     // the build's first error is already in an editor
+    bool checkForDevice_ = false; // checkPackageNow: the device's files (app.bin)
     SimDevice *device_;
     SimView *view_;
     QTabWidget *tabs_;

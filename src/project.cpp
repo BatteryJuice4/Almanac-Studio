@@ -2,6 +2,8 @@
 #include "project.h"
 
 #include <QDir>
+#include <QProcess>
+#include <QStandardPaths>
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
@@ -63,29 +65,68 @@ bool writeFile(const QString &path, const QByteArray &data, QString *error)
     return true;
 }
 
-bool copyTree(const QString &from, const QString &to, QString *error)
+bool copyFiles(const QString &from, const QStringList &files, const QString &to, QString *error)
 {
     if (!QDir().mkpath(to)) {
         *error = QObject::tr("Cannot make %1.").arg(to);
         return false;
     }
-    QDirIterator it(from, QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden,
-                    QDirIterator::Subdirectories);
-    while (it.hasNext()) {
-        QString src = it.next();
-        QString rel = QDir(from).relativeFilePath(src);
-        if (rel.startsWith(".")) {
-            continue; // editor and VCS files stay behind
-        }
+    for (const QString &rel : files) {
         QString dst = to + "/" + rel;
-        if (it.fileInfo().isDir()) {
-            QDir().mkpath(dst);
-        } else if (!QFile::copy(src, dst)) {
+        QDir().mkpath(QFileInfo(dst).absolutePath());
+        if (!QFile::copy(from + "/" + rel, dst)) {
             *error = QObject::tr("Cannot copy %1.").arg(rel);
             return false;
         }
     }
     return true;
+}
+
+// Every file under dir, package-relative, without dot files and folders, or the folders
+// in `skipDirs` at the top.
+QStringList treeFiles(const QString &dir, const QStringList &skipDirs)
+{
+    QStringList out;
+    QDirIterator it(dir, QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot,
+                    QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        QString rel = QDir(dir).relativeFilePath(it.next());
+        QString top = rel.section('/', 0, 0);
+        if (rel.startsWith('.') || rel.contains("/.") ||
+            (rel.contains('/') && skipDirs.contains(top))) {
+            continue; // editor and VCS files, build output
+        }
+        out << rel;
+    }
+    out.sort();
+    return out;
+}
+
+const QStringList kBuildDirs{"build", "target"};
+
+QString manifestNative(const QString &dir)
+{
+    QFile m(dir + "/manifest.json");
+    if (!m.open(QIODevice::ReadOnly)) {
+        return QString();
+    }
+    return QJsonDocument::fromJson(m.readAll()).object().value("native").toString();
+}
+
+bool setManifestName(const QString &path, const QString &name, QString *error)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) {
+        *error = QObject::tr("Cannot read %1.").arg(path);
+        return false;
+    }
+    QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+    f.close();
+    o["name"] = name;
+    if (!o.contains("categories")) {
+        o["categories"] = QJsonArray{"Utilities"};
+    }
+    return writeFile(path, QJsonDocument(o).toJson(), error);
 }
 
 } // namespace
@@ -110,6 +151,59 @@ QStringList Project::luaFiles() const
     return out;
 }
 
+QStringList Project::sourceFiles() const
+{
+    if (lang == Lang::Lua) {
+        return luaFiles();
+    }
+    QStringList out;
+    QStringList pats = lang == Lang::C ? QStringList{"*.c", "*.h"} : QStringList{"*.rs"};
+    QDirIterator it(dir + "/src", pats, QDir::Files, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        out << QDir(dir).relativeFilePath(it.next());
+    }
+    out.sort();
+    if (out.removeOne(mainFile())) {
+        out.prepend(mainFile());
+    }
+    out << (lang == Lang::C ? "CMakeLists.txt" : "Cargo.toml");
+    return out;
+}
+
+QString Project::mainFile() const
+{
+    switch (lang) {
+    case Lang::C:
+        return "src/main.c";
+    case Lang::Rust:
+        return "src/lib.rs";
+    default:
+        return "main.lua";
+    }
+}
+
+QString Project::hostBinary() const
+{
+    QString n = native.isEmpty() ? QStringLiteral("app.bin") : native;
+    return n.left(n.size() - 4) + ".so";
+}
+
+QStringList Project::packageFiles(bool forDevice) const
+{
+    if (!isNative()) {
+        return treeFiles(dir, {});
+    }
+    QStringList out;
+    QString bin = native.isEmpty() ? QStringLiteral("app.bin") : native;
+    QStringList skip{"CMakeLists.txt", "Cargo.toml", "Cargo.lock", forDevice ? hostBinary() : bin};
+    for (const QString &rel : treeFiles(dir, kBuildDirs + QStringList{"src"})) {
+        if (!skip.contains(rel)) {
+            out << rel;
+        }
+    }
+    return out;
+}
+
 bool Project::open(const QString &path, Project *out, QString *error)
 {
     QFileInfo fi(path);
@@ -125,11 +219,23 @@ bool Project::open(const QString &path, Project *out, QString *error)
                      .arg(id);
         return false;
     }
-    if (!QFileInfo::exists(fi.absoluteFilePath() + "/main.lua")) {
-        *error = QObject::tr("The folder has no main.lua.");
+    Project p;
+    if (QFileInfo::exists(fi.absoluteFilePath() + "/Cargo.toml")) {
+        p.lang = Lang::Rust;
+    } else if (QFileInfo::exists(fi.absoluteFilePath() + "/CMakeLists.txt")) {
+        p.lang = Lang::C;
+    } else if (!QFileInfo::exists(fi.absoluteFilePath() + "/main.lua")) {
+        *error = QObject::tr("The folder has no main.lua (nor CMakeLists.txt or Cargo.toml "
+                             "of a native app).");
         return false;
     }
-    Project p;
+    if (p.isNative()) {
+        p.native = manifestNative(fi.absoluteFilePath());
+        if (p.native.isEmpty()) {
+            *error = QObject::tr("A native app's manifest.json needs \"native\": \"app.bin\".");
+            return false;
+        }
+    }
     p.dir = fi.absoluteFilePath();
     p.id = id;
     p.name = id;
@@ -145,7 +251,7 @@ bool Project::open(const QString &path, Project *out, QString *error)
 }
 
 bool Project::create(const QString &parent, const QString &id, const QString &name, Project *out,
-                     QString *error)
+                     QString *error, Lang lang)
 {
     if (!validId(id)) {
         *error = QObject::tr("Use 1 to 24 characters of a-z, 0-9, - and _ for the id.");
@@ -156,11 +262,68 @@ bool Project::create(const QString &parent, const QString &id, const QString &na
         *error = QObject::tr("%1 already exists.").arg(dir);
         return false;
     }
+    QString shown = name.trimmed().isEmpty() ? id : name.trimmed();
+    if (lang == Lang::Rust) {
+        QString tool = cargoPdaPath();
+        if (tool.isEmpty()) {
+            *error = QObject::tr("Rust apps need the Almanac Rust SDK: install it with "
+                                 "\"cargo install --path cargo-pda\" in its folder.");
+            return false;
+        }
+        if (!QDir().mkpath(parent)) {
+            *error = QObject::tr("Cannot make %1.").arg(parent);
+            return false;
+        }
+        QProcess p;
+        p.setWorkingDirectory(parent);
+        p.setProcessChannelMode(QProcess::MergedChannels);
+        p.start(tool, {"new", id});
+        if (!p.waitForFinished(60000) || p.exitCode() != 0) {
+            *error = QObject::tr("cargo pda new failed: %1")
+                         .arg(QString::fromUtf8(p.readAll()).trimmed());
+            return false;
+        }
+        if (!setManifestName(dir + "/manifest.json", shown, error)) {
+            return false;
+        }
+        QByteArray lib;
+        QFile f(dir + "/src/lib.rs");
+        if (f.open(QIODevice::ReadOnly)) {
+            lib = f.readAll().replace("\"" + id.toUtf8() + "\"", "\"" + shown.toUtf8() + "\"");
+            lib.replace("//! " + id.toUtf8() + ":", "//! " + shown.toUtf8() + ":");
+            f.close();
+            writeFile(dir + "/src/lib.rs", lib, error);
+        }
+        return open(dir, out, error);
+    }
+    if (lang == Lang::C) {
+        QString tpl = QStringLiteral(ALMANAC_OS_DIR "/sdk/templates/c");
+        QStringList files = treeFiles(tpl, kBuildDirs);
+        if (files.isEmpty()) {
+            *error = QObject::tr("The C template is missing (%1).").arg(tpl);
+            return false;
+        }
+        if (!copyFiles(tpl, files, dir, error)) {
+            return false;
+        }
+        for (const QString &rel : {QStringLiteral("src/main.c"), QStringLiteral("manifest.json")}) {
+            QFile f(dir + "/" + rel);
+            if (!f.open(QIODevice::ReadOnly)) {
+                continue;
+            }
+            QByteArray text = f.readAll().replace("%NAME%", shown.toUtf8());
+            f.close();
+            if (!writeFile(dir + "/" + rel, text, error)) {
+                return false;
+            }
+        }
+        // The template finds the SDK relative to itself; tools/pdabuild.sh passes PDA_SDK.
+        return setManifestName(dir + "/manifest.json", shown, error) && open(dir, out, error);
+    }
     if (!QDir().mkpath(dir)) {
         *error = QObject::tr("Cannot make %1.").arg(dir);
         return false;
     }
-    QString shown = name.trimmed().isEmpty() ? id : name.trimmed();
     QJsonObject manifest{{"name", shown},
                          {"version", "1.0"},
                          {"api", 1},
@@ -174,7 +337,16 @@ bool Project::create(const QString &parent, const QString &id, const QString &na
     return open(dir, out, error);
 }
 
-bool Project::installTo(const QString &cardRoot, QString *error) const
+bool Project::copyTo(const QString &parent, QString *error) const
+{
+    QString bin = native.isEmpty() ? QStringLiteral("app.bin") : native;
+    QStringList files = treeFiles(dir, kBuildDirs);
+    files.removeAll(bin);
+    files.removeAll(hostBinary());
+    return copyFiles(dir, files, parent + "/" + id + ".pda", error);
+}
+
+bool Project::installTo(const QString &cardRoot, QString *error, bool forDevice) const
 {
     QString apps = cardRoot + "/PDA/apps";
     QString target = apps + "/" + id + ".pda";
@@ -182,7 +354,16 @@ bool Project::installTo(const QString &cardRoot, QString *error) const
         *error = QObject::tr("Cannot replace the installed copy in %1.").arg(target);
         return false;
     }
-    return copyTree(dir, target, error);
+    return copyFiles(dir, packageFiles(forDevice), target, error);
+}
+
+QString cargoPdaPath()
+{
+    QString p = QStandardPaths::findExecutable("cargo-pda");
+    if (p.isEmpty()) {
+        p = QStandardPaths::findExecutable("cargo-pda", {QDir::homePath() + "/.cargo/bin"});
+    }
+    return p;
 }
 
 SourceLocation findLocation(const QString &text, const QString &id)
@@ -197,5 +378,33 @@ SourceLocation findLocation(const QString &text, const QString &id)
         loc.line = m.captured(2).toInt();
         loc.message = m.captured(3).section('\n', 0, 0);
     }
+    return loc;
+}
+
+SourceLocation findBuildLocation(const QString &line, const QString &projectDir)
+{
+    SourceLocation loc;
+    static const QRegularExpression cc(
+        "^(\\S[^:]*):(\\d+):(?:\\d+:)?\\s*(?:fatal )?(error|warning|note):\\s*(.*)$");
+    static const QRegularExpression rs("^\\s*--> ([^:]+):(\\d+):\\d+");
+    QRegularExpressionMatch m = cc.match(line);
+    QString file;
+    if (m.hasMatch()) {
+        file = m.captured(1);
+        loc.line = m.captured(2).toInt();
+        loc.message = m.captured(4);
+    } else if ((m = rs.match(line)).hasMatch()) {
+        file = m.captured(1);
+        loc.line = m.captured(2).toInt();
+    } else {
+        return loc;
+    }
+    QString abs = QDir::isAbsolutePath(file) ? file : QDir(projectDir).absoluteFilePath(file);
+    abs = QDir::cleanPath(abs);
+    QString rel = QDir(projectDir).relativeFilePath(abs);
+    if (rel.startsWith("..") || !QFileInfo::exists(abs)) {
+        return SourceLocation(); // not one of the project's files (the SDK's, a library's)
+    }
+    loc.file = rel;
     return loc;
 }

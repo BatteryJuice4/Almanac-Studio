@@ -39,19 +39,24 @@ nearly full: check free space before installing anything large.
    asking the user. Forms are plain Lua modules that the designer writes (marked
    `-- almanac-studio-form 1`); changing what it writes is a file-format change: ask
    first. Studio's `studio-form` preview package lives only on its own simulated device.
-4. **One simulated device per process** (the OS has global state): one `SimDevice`.
-5. Qt is **LGPLv3**: link it dynamically; any new Qt module or library is recorded in
+4. **Native apps are built by the SDKs' own tools** (`os/tools/pdabuild.sh`, which runs
+   CMake or `cargo pda`); Studio never compiles or links them itself. Rust needs rustup's
+   toolchain: `nativebuild.cpp` puts `~/.cargo/bin` first on PATH (a distribution's Rust
+   has no device target).
+5. **One simulated device per process** (the OS has global state): one `SimDevice`.
+6. Qt is **LGPLv3**: link it dynamically; any new Qt module or library is recorded in
    `os/docs/third-party.md` and `os/docs/licensing.md` (via the OS repo).
-6. Look at a screenshot (`--screenshot`) of any new window or dialog before calling it done.
-7. Small commits that build and pass `ctest`. End commit messages with the
+7. Look at a screenshot (`--screenshot`) of any new window or dialog before calling it done.
+8. Small commits that build and pass `ctest`. End commit messages with the
    Co-Authored-By line the session asks for.
-8. Style: the repo's `.clang-format` (4-space indent); classes `CamelCase`, members
+9. Style: the repo's `.clang-format` (4-space indent); classes `CamelCase`, members
    `name_`; user-facing text in plain, short sentences, wrapped in `tr()`.
 
 ## Layout
 
 ```
-src/        project (packages, install), luacheck (device Lua), simdevice (the embedded
+src/        project (packages, install; Lua, C, Rust), nativebuild (builds C/Rust apps with
+            os/tools/pdabuild.sh), codehighlighter (C, Rust), luacheck (device Lua), simdevice (the embedded
             simulator on a thread), simview (its screen), codeeditor + luahighlighter,
             consoleview, pbmicon + iconeditor, manifest + manifestdialog, packagecheck,
             form (model, Lua out and in) + formdesigner (palette, canvas, fields),
@@ -60,7 +65,9 @@ tests/      test_project (template, ids, install, syntax, error locations),
             test_package (icons, manifests, package check), test_form (Lua round trip),
             test_designer (the designer driven by mouse and keys),
             test_device (runs Tally, a failing app, a generated form; the debugger),
-            test_guide (the guide's pages, pictures, call lookup, F1)
+            test_guide (the guide's pages, pictures, call lookup, F1),
+            test_native (C and Rust projects: template, build, errors, install, run;
+            the Rust part needs cargo-pda)
 os/         the Almanac OS repo (submodule, pinned)
 ```
 
@@ -90,5 +97,9 @@ os/         the Almanac OS repo (submodule, pinned)
       `{{#include}}`, figures; screenshots cropped from `tests/ui/ref` per `images.txt`,
       as `tools/docimages.py` does), `guideview.cpp` shows it; F1 = help on a call.
       Keep `guide.cpp` in step if the docs' conventions (`sdk/docs/README.md`) change.
-- [ ] C/Rust templates (Phase 10).
+- [x] C and Rust projects (2026-11-26, Phase 10): `Project::Lang` (CMakeLists.txt / Cargo.toml
+      decide), templates (`os/sdk/templates/c`, the Rust SDK's `cargo pda new`),
+      `nativebuild.cpp` runs `os/tools/pdabuild.sh` before Run and Install (device build),
+      compiler errors located (`findBuildLocation`), `Project::packageFiles()` installs
+      only what the device needs, C/Rust highlighting; `tests/test_native.cpp`.
 - [ ] Windows and macOS (port the simulator's POSIX bits; CI).

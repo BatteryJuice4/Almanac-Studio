@@ -13,6 +13,7 @@
 #include <QRegularExpression>
 #include <QToolTip>
 
+#include "codehighlighter.h"
 #include "luahighlighter.h"
 
 namespace
@@ -59,6 +60,12 @@ CodeEditor::CodeEditor(const QString &path, QWidget *parent)
     setFont(f);
     setLineWrapMode(NoWrap);
     setTabStopDistance(fontMetrics().horizontalAdvance(' ') * 2);
+    if (path.endsWith(".c") || path.endsWith(".h")) {
+        new CodeHighlighter(document(), CodeHighlighter::Lang::C);
+    } else if (path.endsWith(".rs")) {
+        setTabStopDistance(fontMetrics().horizontalAdvance(' ') * 4);
+        new CodeHighlighter(document(), CodeHighlighter::Lang::Rust);
+    }
     if (path.endsWith(".lua")) {
         new LuaHighlighter(document());
         QStringList words = g_api;

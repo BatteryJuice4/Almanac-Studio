@@ -13,6 +13,10 @@ class ConsoleView : public QPlainTextEdit
     {
         appId_ = id;
     }
+    void setProjectDir(const QString &dir)
+    {
+        projectDir_ = dir;
+    } // compiler messages' paths
     void setAppOnly(bool on)
     {
         appOnly_ = on;
@@ -27,6 +31,6 @@ class ConsoleView : public QPlainTextEdit
     void mouseReleaseEvent(QMouseEvent *e) override;
 
   private:
-    QString appId_;
+    QString appId_, projectDir_;
     bool appOnly_ = true;
 };
