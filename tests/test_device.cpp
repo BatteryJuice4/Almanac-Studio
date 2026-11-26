@@ -4,6 +4,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include "form.h"
 #include "project.h"
 #include "simdevice.h"
 
@@ -91,6 +92,50 @@ class TestDevice : public QObject
         QCOMPARE(loc.line, 5);
         dev.stop();
         QCOMPARE(dev.frame().height(), 400); // the panel asked for
+    }
+
+    void runsAGeneratedForm()
+    {
+        // A form from the designer, used by an app as the generated header says.
+        QTemporaryDir tmp;
+        SimDevice dev(tmp.path() + "/device");
+        log_.clear();
+        connect(&dev, &SimDevice::logLine, this,
+                [this](int, const QString &tag, const QString &m) { log_ << tag + ": " + m; });
+        Project p;
+        QString err;
+        QVERIFY(Project::create(tmp.path(), "formy", "Formy", &p, &err));
+        Form f;
+        f.title = "Formy";
+        for (const FormControl &k :
+             {f.make("tabs", {4, 18}), f.make("button", {8, 50}), f.make("slider", {8, 80}),
+              f.make("gadget", {170, 100}), f.make("table", {8, 100})}) {
+            f.controls << k;
+            f.controls.last().id = f.controls.size(); // make() already picks these
+        }
+        f.controls[1].tabs = f.controls[0].name;
+        f.controls[1].v = FormControl::Bottom;
+        QDir(p.dir).mkpath("forms");
+        QFile out(p.path("forms/main.lua"));
+        QVERIFY(out.open(QIODevice::WriteOnly));
+        out.write(f.toLua("main"));
+        out.close();
+        QFile lua(p.path("main.lua"));
+        QVERIFY(lua.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        lua.write("local form = require(\"forms.main\")\nlocal app = {}\n"
+                  "local on = {draw_gadget1 = function(id, x, y, w, h) pda.rect(x, y, w, h) end,\n"
+                  "            cell_table1 = function() end}\n"
+                  "function app.start() form.create(on) print('made ' .. form.BUTTON1) end\n"
+                  "return app\n");
+        lua.close();
+        QVERIFY(p.installTo(dev.cardRoot(), &err));
+        dev.start("formy");
+        QVERIFY(waitLog("lua: formy: made 2"));
+        QTest::qWait(200);
+        for (const QString &l : log_) {
+            QVERIFY2(!l.contains("stopped"), qPrintable(l));
+        }
+        dev.stop();
     }
 };
 

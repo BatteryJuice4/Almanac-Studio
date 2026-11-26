@@ -20,7 +20,7 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     QApplication::setOrganizationName("Almanac");
     QApplication::setApplicationName("Almanac Studio");
-    QApplication::setApplicationVersion("0.2");
+    QApplication::setApplicationVersion("0.3");
 
     QCommandLineParser cli;
     cli.setApplicationDescription("The app-making tool for the Almanac handheld.");

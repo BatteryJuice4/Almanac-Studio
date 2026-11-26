@@ -1,0 +1,719 @@
+// form.cpp — forms: kinds, Lua generation, reading back with the device's Lua.
+#include "form.h"
+
+#include <QObject>
+#include <QRegularExpression>
+#include <QSet>
+
+#include <algorithm>
+
+extern "C" {
+#include "lauxlib.h"
+#include "lua.h"
+#include "lualib.h"
+#include "pda.h"
+}
+
+namespace
+{
+
+const char *kMarker = "-- almanac-studio-form 1";
+
+PropDef text(const QString &def = QString())
+{
+    return {"text", PropType::Text, def, QObject::tr("Text")};
+}
+PropDef font()
+{
+    return {
+        "font", PropType::Choice, "std", QObject::tr("Font"), {"std", "bold", "large", "small"}};
+}
+PropDef boolean(const QString &key, bool def, const QString &label)
+{
+    return {key, PropType::Bool, def, label};
+}
+PropDef integer(const QString &key, int def, const QString &label, int min = -100000,
+                int max = 100000)
+{
+    PropDef p{key, PropType::Int, def, label};
+    p.min = min;
+    p.max = max;
+    return p;
+}
+PropDef items(const QStringList &def)
+{
+    return {"items", PropType::Items, def, QObject::tr("Items")};
+}
+PropDef handler(const QString &key, const QString &label)
+{
+    return {key, PropType::Handler, QString(), label};
+}
+
+} // namespace
+
+const QVector<KindDef> &formKinds()
+{
+    static const QVector<KindDef> kinds = {
+        {"label",
+         QObject::tr("Label"),
+         0,
+         true,
+         {},
+         {text("Label"),
+          font(),
+          {"align", PropType::Choice, "left", QObject::tr("Align"), {"left", "center", "right"}}}},
+        {"button",
+         QObject::tr("Button"),
+         0,
+         true,
+         {},
+         {text("Button"), font(), boolean("frame", true, QObject::tr("Frame"))}},
+        {"checkbox",
+         QObject::tr("Check box"),
+         0,
+         true,
+         {},
+         {text("Check box"), font(), boolean("on", false, QObject::tr("Ticked"))}},
+        {"push",
+         QObject::tr("Push button"),
+         0,
+         true,
+         {},
+         {text("Push"), font(), integer("group", 0, QObject::tr("Group"), 0, 255),
+          boolean("on", false, QObject::tr("On"))}},
+        {"field",
+         QObject::tr("Text field"),
+         0,
+         false,
+         {120, 15},
+         {text(), font(), integer("max", 100, QObject::tr("Max characters"), 1, 8192),
+          boolean("multiline", false, QObject::tr("Several lines")),
+          boolean("readonly", false, QObject::tr("Read only"))}},
+        {"list",
+         QObject::tr("List"),
+         0,
+         false,
+         {100, 60},
+         {items({"One", "Two", "Three"}),
+          integer("sel", 0, QObject::tr("Selected (0: none)"), 0, 1000)}},
+        {"popup",
+         QObject::tr("Popup"),
+         0,
+         false,
+         {80, 15},
+         {items({"One", "Two"}), integer("sel", 0, QObject::tr("Selected (0: none)"), 0, 1000)}},
+        {"repeatbutton", QObject::tr("Repeat button"), 3, false, {30, 16}, {text("+")}},
+        {"datepicker", QObject::tr("Date selector"), 3, false, {80, 16}, {}},
+        {"timepicker",
+         QObject::tr("Time selector"),
+         3,
+         false,
+         {70, 16},
+         {boolean("none", false, QObject::tr("Offers No Time"))}},
+        {"stepper",
+         QObject::tr("Stepper"),
+         3,
+         false,
+         {50, 18},
+         {integer("min", 0, QObject::tr("Min")), integer("max", 100, QObject::tr("Max")),
+          integer("step", 1, QObject::tr("Step"), 1), integer("value", 0, QObject::tr("Value"))}},
+        {"slider",
+         QObject::tr("Slider"),
+         3,
+         false,
+         {120, 15},
+         {integer("min", 0, QObject::tr("Min")), integer("max", 100, QObject::tr("Max")),
+          integer("step", 1, QObject::tr("Step"), 1), integer("value", 0, QObject::tr("Value"))}},
+        {"progress",
+         QObject::tr("Progress bar"),
+         3,
+         false,
+         {120, 10},
+         {integer("min", 0, QObject::tr("Min")), integer("max", 100, QObject::tr("Max")),
+          integer("value", 0, QObject::tr("Value"))}},
+        {"tabs",
+         QObject::tr("Tabs"),
+         3,
+         false,
+         {228, 18},
+         {items({"One", "Two"}), integer("sel", 1, QObject::tr("Chosen tab"), 1, 16)}},
+        {"table",
+         QObject::tr("Table"),
+         3,
+         false,
+         {228, 132},
+         {integer("rows", 0, QObject::tr("Rows"), 0, 100000),
+          integer("cols", 1, QObject::tr("Columns"), 1, 8),
+          integer("row_h", 0, QObject::tr("Row height (0: auto)"), 0, 60),
+          {"widths", PropType::IntList, QVariantList{}, QObject::tr("Widths (0: share)")},
+          handler("cell", QObject::tr("Cell function"))}},
+        {"scrollbar",
+         QObject::tr("Scroll bar"),
+         3,
+         false,
+         {7, 100},
+         {integer("min", 0, QObject::tr("Min")), integer("max", 0, QObject::tr("Max")),
+          integer("page", 1, QObject::tr("Page"), 1), integer("value", 0, QObject::tr("Value"))}},
+        {"gadget",
+         QObject::tr("Gadget"),
+         3,
+         false,
+         {60, 60},
+         {handler("draw", QObject::tr("Draw function"))}},
+    };
+    return kinds;
+}
+
+const KindDef *findKind(const QString &kind)
+{
+    for (const KindDef &k : formKinds()) {
+        if (k.kind == kind) {
+            return &k;
+        }
+    }
+    return nullptr;
+}
+
+QVariant FormControl::prop(const QString &key) const
+{
+    if (props.contains(key)) {
+        return props.value(key);
+    }
+    if (const KindDef *k = findKind(kind)) {
+        for (const PropDef &p : k->props) {
+            if (p.key == key) {
+                return p.def;
+            }
+        }
+    }
+    return QVariant();
+}
+
+QRect FormControl::rectFor(QSize area) const
+{
+    int dw = area.width() - Form::kDesign, dh = area.height() - Form::kDesign;
+    QRect out = r;
+    if (h == Right) {
+        out.moveLeft(r.x() + dw);
+    } else if (h == FillW) {
+        out.setWidth(r.width() + dw);
+    }
+    if (v == Bottom) {
+        out.moveTop(r.y() + dh);
+    } else if (v == FillH) {
+        out.setHeight(r.height() + dh);
+    }
+    return out;
+}
+
+// ---- Making controls -------------------------------------------------------------------
+
+namespace
+{
+pda_font_t fontOf(const QString &name)
+{
+    return name == "bold"    ? PDA_FONT_BOLD
+           : name == "large" ? PDA_FONT_LARGE
+           : name == "small" ? PDA_FONT_SMALL
+                             : PDA_FONT_STD;
+}
+} // namespace
+
+QSize Form::defaultSize(const FormControl &c)
+{
+    const KindDef *k = findKind(c.kind);
+    if (!k) {
+        return {40, 16};
+    }
+    if (!k->textSized) {
+        return k->size;
+    }
+    // As the device sizes them (os/firmware/lua/lua_pda.c add_control()).
+    pda_font_t f = fontOf(c.prop("font").toString());
+    QByteArray t = c.prop("text").toString().toUtf8();
+    int extra = c.kind == "label" ? 1 : c.kind == "checkbox" ? 20 : 16;
+    int w = pda_text_width(f, t.constData()) + extra;
+    int h = pda_font_height(f) + (c.kind == "label" ? 0 : 4);
+    return {w, h};
+}
+
+QString Form::freeName(const QString &base) const
+{
+    QString b = base.toUpper().remove(QRegularExpression("[^A-Z0-9_]"));
+    if (b.isEmpty() || b[0].isDigit()) {
+        b.prepend("C");
+    }
+    for (int n = 1;; n++) {
+        QString name = b + QString::number(n);
+        if (indexOf(name) < 0) {
+            return name;
+        }
+    }
+}
+
+int Form::freeId() const
+{
+    QSet<int> used;
+    for (const FormControl &c : controls) {
+        used.insert(c.id);
+    }
+    int id = 1;
+    while (used.contains(id)) {
+        id++;
+    }
+    return id;
+}
+
+int Form::indexOf(const QString &name) const
+{
+    for (int i = 0; i < controls.size(); i++) {
+        if (controls[i].name == name) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+FormControl Form::make(const QString &kind, QPoint at) const
+{
+    FormControl c;
+    c.kind = kind;
+    c.name = freeName(kind == "checkbox" ? "check" : kind == "repeatbutton" ? "repeat" : kind);
+    c.id = freeId();
+    c.r = QRect(at, defaultSize(c));
+    // Keep it inside the design area.
+    c.r.moveLeft(qBound(0, c.r.x(), qMax(0, kDesign - c.r.width())));
+    c.r.moveTop(qBound(0, c.r.y(), qMax(0, kDesign - c.r.height())));
+    return c;
+}
+
+bool Form::validName(const QString &name)
+{
+    static const QRegularExpression re("^[A-Z_][A-Z0-9_]{0,31}$");
+    return re.match(name).hasMatch();
+}
+
+bool Form::validFormName(const QString &name)
+{
+    static const QRegularExpression re("^[a-z_][a-z0-9_]{0,31}$");
+    return re.match(name).hasMatch() && name != "create";
+}
+
+QStringList Form::problems() const
+{
+    QStringList out;
+    if (controls.size() > kMaxControls) {
+        out << QObject::tr("%1 controls: an app may have at most %2.")
+                   .arg(controls.size())
+                   .arg(kMaxControls);
+    }
+    QSet<QString> names;
+    QSet<int> ids;
+    for (const FormControl &c : controls) {
+        if (!validName(c.name)) {
+            out << QObject::tr("\"%1\" can't be a name: use A-Z, 0-9 and _.").arg(c.name);
+        } else if (names.contains(c.name)) {
+            out << QObject::tr("Two controls are called %1.").arg(c.name);
+        }
+        if (c.id < 1 || c.id > 65535) {
+            out << QObject::tr("%1: ids are 1 to 65535.").arg(c.name);
+        } else if (ids.contains(c.id)) {
+            out << QObject::tr("%1: id %2 is used twice.").arg(c.name).arg(c.id);
+        }
+        names.insert(c.name);
+        ids.insert(c.id);
+        if (!QRect(0, 0, kDesign, kDesign).contains(c.r)) {
+            out << QObject::tr("%1 goes outside the 240 × 240 app area.").arg(c.name);
+        }
+        if (!c.tabs.isEmpty()) {
+            int t = indexOf(c.tabs);
+            if (t < 0 || controls[t].kind != "tabs") {
+                out << QObject::tr("%1 is on tab row %2, which isn't in the form.")
+                           .arg(c.name, c.tabs);
+            } else if (c.tab < 1 || c.tab > controls[t].prop("items").toStringList().size()) {
+                out << QObject::tr("%1 is on tab %2, but %3 has fewer tabs.")
+                           .arg(c.name)
+                           .arg(c.tab)
+                           .arg(c.tabs);
+            }
+        }
+    }
+    return out;
+}
+
+// ---- Lua out -----------------------------------------------------------------------------
+
+namespace
+{
+QString luaString(const QString &s)
+{
+    QString out = "\"";
+    for (QChar ch : s) {
+        ushort u = ch.unicode();
+        if (ch == '"' || ch == '\\') {
+            out += '\\';
+            out += ch;
+        } else if (ch == '\n') {
+            out += "\\n";
+        } else if (u < 0x20 || u == 0x7f) {
+            out += QString("\\%1").arg(u, 3, 10, QChar('0'));
+        } else {
+            out += ch;
+        }
+    }
+    return out + "\"";
+}
+
+QString coord(int v, int design, bool fromEnd, const char *var)
+{
+    if (!fromEnd) {
+        return QString::number(v);
+    }
+    int d = design - v;
+    return d >= 0 ? QString("%1 - %2").arg(var).arg(d) : QString("%1 + %2").arg(var).arg(-d);
+}
+} // namespace
+
+bool Form::isGenerated(const QByteArray &source)
+{
+    // The marker is in the header comment (the first lines).
+    return source.left(1024).contains(kMarker);
+}
+
+QByteArray Form::toLua(const QString &formName) const
+{
+    QString o;
+    o += QString("-- forms/%1.lua: a form made with Almanac Studio's form designer.\n")
+             .arg(formName);
+    o += "-- Studio rewrites this file when the form is saved: keep your code in main.lua.\n";
+    o += "--\n";
+    o += QString("--   local form = require(\"forms.%1\")\n").arg(formName);
+    o += "--   function app.start() form.create(on) end\n";
+    o += "--\n";
+    o += "-- form.NAME is a control's id (for control(id, value), pda.get, pda.set); `on`\n";
+    o += "-- holds the functions that tables and gadgets name (on.cell_x, on.draw_x).\n";
+    o += QString(kMarker) + "\n\n";
+    o += "local F = {\n";
+    for (const FormControl &c : controls) {
+        o += QString("  %1 = %2,\n").arg(c.name).arg(c.id);
+    }
+    o += "}\n\n";
+    o += "function F.create(on)\n";
+    o += "  on = on or {}\n";
+    o += "  local S = pda.screen()\n";
+    o += "  local W, H = S.width, S.height\n";
+    if (!title.isEmpty()) {
+        o += QString("  pda.title(%1)\n").arg(luaString(title));
+    }
+    // Tab rows first: the controls on them name them.
+    QVector<const FormControl *> order;
+    for (const FormControl &c : controls) {
+        if (c.kind == "tabs") {
+            order << &c;
+        }
+    }
+    for (const FormControl &c : controls) {
+        if (c.kind != "tabs") {
+            order << &c;
+        }
+    }
+    for (const FormControl *c : order) {
+        const KindDef *k = findKind(c->kind);
+        if (!k) {
+            continue;
+        }
+        QStringList f;
+        f << QString("id = F.%1").arg(c->name);
+        f << "x = " + coord(c->r.x(), kDesign, c->h == FormControl::Right, "W");
+        f << "y = " + coord(c->r.y(), kDesign, c->v == FormControl::Bottom, "H");
+        f << "w = " + (c->h == FormControl::FillW ? coord(c->r.width(), kDesign, true, "W")
+                                                  : QString::number(c->r.width()));
+        f << "h = " + (c->v == FormControl::FillH ? coord(c->r.height(), kDesign, true, "H")
+                                                  : QString::number(c->r.height()));
+        for (const PropDef &p : k->props) {
+            QVariant v = c->prop(p.key);
+            bool isDefault = v == p.def && p.key != "text" && p.type != PropType::Handler;
+            if (isDefault) {
+                continue;
+            }
+            switch (p.type) {
+            case PropType::Text:
+            case PropType::Choice:
+                f << QString("%1 = %2").arg(p.key, luaString(v.toString()));
+                break;
+            case PropType::Int:
+                f << QString("%1 = %2").arg(p.key).arg(v.toInt());
+                break;
+            case PropType::Bool:
+                f << QString("%1 = %2").arg(p.key, v.toBool() ? "true" : "false");
+                break;
+            case PropType::Items: {
+                QStringList q;
+                for (const QString &s : v.toStringList()) {
+                    q << luaString(s);
+                }
+                f << QString("%1 = {%2}").arg(p.key, q.join(", "));
+                break;
+            }
+            case PropType::IntList: {
+                QStringList q;
+                for (const QVariant &n : v.toList()) {
+                    q << QString::number(n.toInt());
+                }
+                if (!q.isEmpty()) {
+                    f << QString("%1 = {%2}").arg(p.key, q.join(", "));
+                }
+                break;
+            }
+            case PropType::Handler: {
+                QString fn = v.toString();
+                if (fn.isEmpty()) {
+                    fn = p.key + "_" + c->name.toLower();
+                }
+                f << QString("%1 = on.%2").arg(p.key, fn);
+                break;
+            }
+            }
+        }
+        if (!c->tabs.isEmpty()) {
+            f << QString("tabs = F.%1").arg(c->tabs) << QString("tab = %1").arg(c->tab);
+        }
+        // Wrap long calls between fields.
+        QString head = QString("  pda.%1{").arg(c->kind);
+        QString indent(head.size(), ' ');
+        QString line = head;
+        for (int i = 0; i < f.size(); i++) {
+            QString part = f[i] + (i + 1 < f.size() ? "," : "");
+            if (i > 0 && line.size() + 1 + part.size() > 92) {
+                o += line + "\n";
+                line = indent + part;
+            } else {
+                line += (i > 0 ? " " : "") + part;
+            }
+        }
+        o += line + "}\n";
+    }
+    o += "end\n\nreturn F\n";
+    return o.toUtf8();
+}
+
+// ---- Lua in ------------------------------------------------------------------------------
+
+namespace
+{
+
+// A pda table that records the controls made instead of making them. `...` is the
+// screen size to report.
+const char *kRecorder = R"(
+local w, h = ...
+local calls = {}
+local function rec(kind) return function(t) calls[#calls + 1] = {kind = kind, t = t} end end
+pda = setmetatable({
+  screen = function() return {width = w, height = h, pitch_um = 284, color = false} end,
+  title = function(s) calls.title = s end,
+  SCREEN_W = 240, SCREEN_H = 240, API_VERSION = 1, API_REVISION = 3,
+}, {__index = function(_, k) return rec(k) end})
+local on = setmetatable({}, {__index = function(_, k) return {__handler = k} end})
+return calls, on
+)";
+
+struct Rec {
+    QString kind;
+    QVariantMap t;
+};
+struct Run {
+    QString title;
+    QVector<Rec> calls;
+    QMap<int, QString> names; // id -> F.NAME
+};
+
+QVariant toVariant(lua_State *L, int idx, int depth = 0)
+{
+    idx = lua_absindex(L, idx);
+    switch (lua_type(L, idx)) {
+    case LUA_TNUMBER:
+        return lua_isinteger(L, idx) ? QVariant((int)lua_tointeger(L, idx))
+                                     : QVariant(qRound(lua_tonumber(L, idx)));
+    case LUA_TSTRING:
+        return QString::fromUtf8(lua_tostring(L, idx));
+    case LUA_TBOOLEAN:
+        return (bool)lua_toboolean(L, idx);
+    case LUA_TTABLE: {
+        if (lua_getfield(L, idx, "__handler") == LUA_TSTRING) {
+            QVariantMap m{{"handler", QString::fromUtf8(lua_tostring(L, -1))}};
+            lua_pop(L, 1);
+            return m;
+        }
+        lua_pop(L, 1);
+        QVariantList list;
+        if (depth < 2) {
+            lua_Integer n = luaL_len(L, idx);
+            for (lua_Integer i = 1; i <= n && i <= 1000; i++) {
+                lua_geti(L, idx, i);
+                list << toVariant(L, -1, depth + 1);
+                lua_pop(L, 1);
+            }
+        }
+        return list;
+    }
+    default:
+        return QVariant();
+    }
+}
+
+void countHook(lua_State *L, lua_Debug *)
+{
+    luaL_error(L, "the form takes too long to run");
+}
+
+bool runForm(const QByteArray &src, int w, int h, Run *out, QString *error)
+{
+    lua_State *L = luaL_newstate();
+    if (!L) {
+        *error = "out of memory";
+        return false;
+    }
+    luaL_requiref(L, "_G", luaopen_base, 1);
+    luaL_requiref(L, LUA_STRLIBNAME, luaopen_string, 1);
+    luaL_requiref(L, LUA_TABLIBNAME, luaopen_table, 1);
+    luaL_requiref(L, LUA_MATHLIBNAME, luaopen_math, 1);
+    lua_settop(L, 0);
+    lua_sethook(L, countHook, LUA_MASKCOUNT, 5000000);
+    bool ok = false;
+    if (luaL_loadbufferx(L, kRecorder, strlen(kRecorder), "=recorder", "t") != LUA_OK) {
+        *error = lua_tostring(L, -1);
+    } else {
+        lua_pushinteger(L, w);
+        lua_pushinteger(L, h);
+        lua_call(L, 2, 2); // calls (1), on (2)
+        if (luaL_loadbufferx(L, src.constData(), (size_t)src.size(), "@form", "t") != LUA_OK ||
+            lua_pcall(L, 0, 1, 0) != LUA_OK) {
+            *error = lua_tostring(L, -1);
+        } else if (!lua_istable(L, 3)) {
+            *error = QObject::tr("the file doesn't return a table");
+        } else if (lua_getfield(L, 3, "create") != LUA_TFUNCTION) {
+            *error = QObject::tr("the file has no create()");
+        } else {
+            lua_pushvalue(L, 2);
+            if (lua_pcall(L, 1, 0, 0) != LUA_OK) {
+                *error = lua_tostring(L, -1);
+            } else {
+                ok = true;
+            }
+        }
+    }
+    if (ok) {
+        // Names: every NAME = <integer> in the returned table.
+        lua_pushnil(L);
+        while (lua_next(L, 3)) {
+            if (lua_type(L, -2) == LUA_TSTRING && lua_isinteger(L, -1)) {
+                out->names[(int)lua_tointeger(L, -1)] = QString::fromUtf8(lua_tostring(L, -2));
+            }
+            lua_pop(L, 1);
+        }
+        if (lua_getfield(L, 1, "title") == LUA_TSTRING) {
+            out->title = QString::fromUtf8(lua_tostring(L, -1));
+        }
+        lua_pop(L, 1);
+        lua_Integer n = luaL_len(L, 1);
+        for (lua_Integer i = 1; i <= n; i++) {
+            lua_geti(L, 1, i);
+            Rec r;
+            lua_getfield(L, -1, "kind");
+            r.kind = QString::fromUtf8(lua_tostring(L, -1));
+            lua_pop(L, 1);
+            if (lua_getfield(L, -1, "t") == LUA_TTABLE) {
+                lua_pushnil(L);
+                while (lua_next(L, -2)) {
+                    if (lua_type(L, -2) == LUA_TSTRING) {
+                        r.t[QString::fromUtf8(lua_tostring(L, -2))] = toVariant(L, -1);
+                    }
+                    lua_pop(L, 1);
+                }
+            }
+            lua_pop(L, 2);
+            out->calls << r;
+        }
+    }
+    lua_close(L);
+    return ok;
+}
+
+} // namespace
+
+bool Form::fromLua(const QByteArray &source, Form *out, QString *error)
+{
+    // Two runs, at 240 x 240 and a bigger area: what moves with the area is anchored.
+    const int kW = 340, kH = 330;
+    Run a, b;
+    if (!runForm(source, kDesign, kDesign, &a, error) || !runForm(source, kW, kH, &b, error)) {
+        return false;
+    }
+    if (a.calls.size() != b.calls.size()) {
+        *error = QObject::tr("the form makes different controls on different screens");
+        return false;
+    }
+    Form f;
+    f.title = a.title;
+    for (int i = 0; i < a.calls.size(); i++) {
+        const Rec &ra = a.calls[i], &rb = b.calls[i];
+        const KindDef *k = findKind(ra.kind);
+        if (!k || ra.kind != rb.kind) {
+            *error = QObject::tr("pda.%1 isn't a control the designer knows").arg(ra.kind);
+            return false;
+        }
+        FormControl c;
+        c.kind = ra.kind;
+        c.id = ra.t.value("id").toInt();
+        c.name = a.names.value(c.id, f.freeName(c.kind));
+        int x = ra.t.value("x").toInt(), y = ra.t.value("y").toInt();
+        int w = ra.t.value("w", -1).toInt(), h = ra.t.value("h", -1).toInt();
+        int dx = rb.t.value("x").toInt() - x, dy = rb.t.value("y").toInt() - y;
+        int dw = rb.t.value("w", -1).toInt() - w, dh = rb.t.value("h", -1).toInt() - h;
+        c.h = dx == kW - kDesign   ? FormControl::Right
+              : dw == kW - kDesign ? FormControl::FillW
+                                   : FormControl::Left;
+        c.v = dy == kH - kDesign   ? FormControl::Bottom
+              : dh == kH - kDesign ? FormControl::FillH
+                                   : FormControl::Top;
+        for (const PropDef &p : k->props) {
+            if (!ra.t.contains(p.key)) {
+                continue;
+            }
+            QVariant v = ra.t.value(p.key);
+            switch (p.type) {
+            case PropType::Items: {
+                QStringList s;
+                for (const QVariant &e : v.toList()) {
+                    s << e.toString();
+                }
+                c.props[p.key] = s;
+                break;
+            }
+            case PropType::Handler:
+                c.props[p.key] = v.toMap().value("handler").toString();
+                break;
+            case PropType::IntList:
+                c.props[p.key] = v.toList();
+                break;
+            case PropType::Int:
+                c.props[p.key] = v.toInt();
+                break;
+            case PropType::Bool:
+                c.props[p.key] = v.toBool();
+                break;
+            default:
+                c.props[p.key] = v.toString();
+            }
+        }
+        QSize def = defaultSize(c);
+        c.r = QRect(x, y, w < 0 ? def.width() : w, h < 0 ? def.height() : h);
+        if (ra.t.contains("tabs")) {
+            c.tabs = a.names.value(ra.t.value("tabs").toInt());
+            c.tab = ra.t.value("tab", 1).toInt();
+        }
+        f.controls << c;
+    }
+    *out = f;
+    return true;
+}

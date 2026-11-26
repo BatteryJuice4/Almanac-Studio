@@ -59,14 +59,14 @@ add_library(studio_core STATIC
     src/pbmicon.cpp
     src/manifest.cpp
     src/packagecheck.cpp
+    src/form.cpp
 )
 target_include_directories(studio_core PUBLIC src)
 target_link_libraries(studio_core PUBLIC almanac_device Qt6::Core Qt6::Gui)
-target_compile_options(studio_core PRIVATE -Wall -Wextra)
+target_compile_options(studio_core PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
 
-# ---- The app ---------------------------------------------------------------------------
-add_executable(almanac-studio
-    src/main.cpp
+# ---- The windows (a library, so the tests can drive them) --------------------------------
+add_library(studio_ui STATIC
     src/mainwindow.cpp
     src/simview.cpp
     src/codeeditor.cpp
@@ -74,19 +74,25 @@ add_executable(almanac-studio
     src/consoleview.cpp
     src/iconeditor.cpp
     src/manifestdialog.cpp
+    src/formdesigner.cpp
 )
-target_link_libraries(almanac-studio PRIVATE studio_core Qt6::Widgets)
+target_link_libraries(studio_ui PUBLIC studio_core Qt6::Widgets)
+target_compile_options(studio_ui PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
+target_compile_definitions(studio_ui PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")
+
+# ---- The app ---------------------------------------------------------------------------
+add_executable(almanac-studio src/main.cpp)
+target_link_libraries(almanac-studio PRIVATE studio_ui)
 target_compile_options(almanac-studio PRIVATE -Wall -Wextra)
-target_compile_definitions(almanac-studio PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")
 target_include_directories(almanac-studio PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/gen)
 
 # ---- Tests -------------------------------------------------------------------------------
 enable_testing()
 find_package(Qt6 COMPONENTS Test)
 if(Qt6Test_FOUND)
-    foreach(t test_project test_package test_device)
+    foreach(t test_project test_package test_form test_designer test_device)
         add_executable(${t} tests/${t}.cpp)
-        target_link_libraries(${t} PRIVATE studio_core Qt6::Test)
+        target_link_libraries(${t} PRIVATE studio_ui Qt6::Test)
         target_compile_definitions(${t} PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")
         add_test(NAME ${t} COMMAND ${t})
     endforeach()

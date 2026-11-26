@@ -6,7 +6,7 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
 
 ![Studio running an app with an error marked](docs/studio.png)
 
-## What it does (version 0.2)
+## What it does (version 0.3)
 
 - **Projects** are app packages: a folder named `<id>.pda` (`main.lua`,
   `manifest.json`, `icon.pbm`, more `.lua` modules). File ▸ New Project makes one from a
@@ -25,6 +25,23 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   takes any simulator command (`settime 2026-12-25T09:00`, `power battery 3500`,
   `power source usb`, `nfc tag ntag213`...: `os/sim/README.md`); the Device menu has the
   common ones.
+- **Form designer** (Project ▸ New Form, or open a file in `forms/`): choose a control
+  from the palette and click to place it; drag to move, drag the handles to size, arrows
+  nudge; set each control's name, id, fields, tab and which screen edges it follows (for
+  apps with `"screen": "any"`). The canvas is the device itself drawing the form (a
+  preview app on the simulated device), so what you see is what the app shows. Forms are
+  saved as plain Lua (`forms/<name>.lua`) that the app `require`s:
+
+  ```lua
+  local form = require("forms.main")
+  function app.start() form.create(on) end   -- on: functions tables and gadgets name
+  function app.control(id, value) if id == form.SAVE then ... end end
+  ```
+
+  Studio rewrites that file when the form is saved, so app code goes in `main.lua`
+  (Project ▸ Form as Text shows the Lua).
+
+  ![The form designer](docs/designer.png)
 - **Project menu:** *App Details* edits `manifest.json` (name, version, author, API,
   categories, screen) and warns about anything the device would cut off or refuse;
   *App Icon* draws `icon.pbm` (1-bit, up to 32 × 32: pencil, fill, move, invert, undo,

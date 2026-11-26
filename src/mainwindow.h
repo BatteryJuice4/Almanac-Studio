@@ -7,6 +7,8 @@
 #include "project.h"
 
 class CodeEditor;
+class FormDesigner;
+class QTimer;
 class ConsoleView;
 class QComboBox;
 class QCheckBox;
@@ -26,8 +28,12 @@ class MainWindow : public QMainWindow
     ~MainWindow() override;
 
     bool openProject(const QString &dir);
-    CodeEditor *openFile(const QString &rel); // package-relative
-    bool run();                               // save, check, install, start
+    // Opens a package file (relative path): forms the designer made open in it, unless
+    // asText; returns the text editor, or nullptr for a form or on failure.
+    CodeEditor *openFile(const QString &rel, bool asText = false);
+    FormDesigner *openForm(const QString &rel);
+    void newForm();
+    bool run(); // save, check, install, start
     void setPanel(const QString &name);
     void editIcon();
     void editDetails();
@@ -57,6 +63,9 @@ class MainWindow : public QMainWindow
     void runCommand(const QString &line);
     QString projectsFolder() const;
     void reloadFile(const QString &rel); // an open editor, after a dialog changed the file
+    void previewForm(FormDesigner *d);   // shows the form on the device, as it draws it
+    void endPreview();
+    QWidget *addDocTab(QWidget *w, const QString &rel);
 
     Project project_;
     SimDevice *device_;
@@ -70,4 +79,8 @@ class MainWindow : public QMainWindow
     QCheckBox *color_;
     QLabel *state_;
     QAction *runAct_, *stopAct_;
+    QTimer *previewTimer_;
+    class QSplitter *split_;
+    QList<int> splitSizes_;
+    bool previewing_ = false, previewAny_ = false;
 };

@@ -17,6 +17,9 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QInputDialog>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenuBar>
@@ -27,6 +30,7 @@
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QTabWidget>
+#include <QTimer>
 #include <QToolBar>
 #include <QTreeView>
 #include <QUrl>
@@ -34,13 +38,75 @@
 
 #include "codeeditor.h"
 #include "consoleview.h"
+#include "form.h"
+#include "formdesigner.h"
 #include "iconeditor.h"
 #include "manifestdialog.h"
 #include "packagecheck.h"
 #include "luacheck.h"
+#include "manifest.h"
 #include "simdevice.h"
 #include "simlib.h"
 #include "simview.h"
+
+namespace
+{
+// Tabs hold text editors or form designers.
+QString tabPath(QWidget *w)
+{
+    if (auto *e = qobject_cast<CodeEditor *>(w)) {
+        return e->path();
+    }
+    if (auto *d = qobject_cast<FormDesigner *>(w)) {
+        return d->path();
+    }
+    return QString();
+}
+bool tabModified(QWidget *w)
+{
+    auto *e = qobject_cast<CodeEditor *>(w);
+    auto *d = qobject_cast<FormDesigner *>(w);
+    return (e && e->isModified()) || (d && d->isModified());
+}
+bool saveTab(QWidget *w, QString *err)
+{
+    if (auto *e = qobject_cast<CodeEditor *>(w)) {
+        return !e->isModified() || e->save(err);
+    }
+    if (auto *d = qobject_cast<FormDesigner *>(w)) {
+        return !d->isModified() || d->save(err);
+    }
+    return true;
+}
+
+// The preview app Studio puts on its own simulated device (never on a real card): it
+// makes the form being designed, with stand-ins for the app's table and gadget functions.
+const char *kPreviewMain =
+    R"(-- Almanac Studio's form preview: shows the form being designed. Not part of any app.
+local app = {}
+
+local function stand_in(...)
+  if select("#", ...) >= 7 then -- a table cell: row, col, x, y, w, h, selected
+    local row, col, x, y, w, h, sel = ...
+    pda.text(x + 2, y + 1, row .. "," .. col, "small", sel and pda.SELECT_TEXT or pda.TEXT)
+  else -- a gadget: id, x, y, w, h
+    local _, x, y, w, h = ...
+    pda.rect(x, y, w, h)
+    pda.line(x, y, x + w - 1, y + h - 1)
+    pda.line(x + w - 1, y, x, y + h - 1)
+  end
+end
+
+function app.start()
+  local s = pda.screen()
+  print("area " .. s.width .. " " .. s.height)
+  require("form").create(setmetatable({}, {__index = function() return stand_in end}))
+end
+
+return app
+)";
+const char *kPreviewId = "studio-form";
+} // namespace
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 {
@@ -74,24 +140,24 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     tabs_->setTabsClosable(true);
     tabs_->setDocumentMode(true);
     connect(tabs_, &QTabWidget::tabCloseRequested, this, [this](int i) {
-        auto *ed = qobject_cast<CodeEditor *>(tabs_->widget(i));
-        if (ed && ed->isModified()) {
+        QWidget *w = tabs_->widget(i);
+        if (tabModified(w)) {
             auto b = QMessageBox::question(
                 this, tr("Close"),
-                tr("Save the changes to %1?").arg(QFileInfo(ed->path()).fileName()),
+                tr("Save the changes to %1?").arg(QFileInfo(tabPath(w)).fileName()),
                 QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
             QString err;
-            if (b == QMessageBox::Cancel || (b == QMessageBox::Save && !ed->save(&err))) {
+            if (b == QMessageBox::Cancel || (b == QMessageBox::Save && !saveTab(w, &err))) {
                 return;
             }
         }
         tabs_->removeTab(i);
-        delete ed;
+        delete w;
     });
 
     console_ = new ConsoleView;
     connect(console_, &ConsoleView::locationClicked, this, [this](const QString &file, int line) {
-        if (CodeEditor *ed = openFile(file)) {
+        if (CodeEditor *ed = openFile(file, true)) {
             ed->goToLine(line);
         }
     });
@@ -154,7 +220,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     panel_->setToolTip(tr("The screen to simulate. Changing it restarts the device."));
     connect(panel_, &QComboBox::activated, this, [this]() {
         view_->setPanelSize(QSize());
-        if (device_->isRunning()) {
+        if (previewing_) {
+            previewing_ = false; // restart on the new panel
+            previewForm(qobject_cast<FormDesigner *>(tabs_->currentWidget()));
+        } else if (device_->isRunning()) {
             run();
         }
     });
@@ -167,7 +236,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     state_ = new QLabel(tr("Not running"));
     dl->addWidget(state_);
 
-    auto *split = new QSplitter;
+    auto *split = split_ = new QSplitter;
     split->addWidget(tree_);
     split->addWidget(middle);
     split->addWidget(deviceBox);
@@ -181,8 +250,31 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(device_, &SimDevice::runningChanged, this, [this](bool on) {
         runAct_->setText(on ? tr("Restart") : tr("Run"));
         stopAct_->setEnabled(on);
-        state_->setText(on ? tr("Running %1").arg(project_.name) : tr("Not running"));
+        state_->setText(!on           ? tr("Not running")
+                        : previewing_ ? tr("Showing the form preview")
+                                      : tr("Running %1").arg(project_.name));
         view_->update();
+    });
+
+    previewTimer_ = new QTimer(this);
+    previewTimer_->setSingleShot(true);
+    previewTimer_->setInterval(250);
+    connect(previewTimer_, &QTimer::timeout, this,
+            [this]() { previewForm(qobject_cast<FormDesigner *>(tabs_->currentWidget())); });
+    connect(tabs_, &QTabWidget::currentChanged, this, [this]() {
+        auto *d = qobject_cast<FormDesigner *>(tabs_->currentWidget());
+        if (d && !d->canvas()->isLive() && (previewing_ || !device_->isRunning())) {
+            previewForm(d);
+        }
+        // The designer's canvas is the device's screen: fold the device pane away
+        // while designing, and bring it back for code.
+        QList<int> sizes = split_->sizes();
+        if (d && sizes.value(2) > 0) {
+            splitSizes_ = sizes;
+            split_->setSizes({sizes[0], sizes[1] + sizes[2], 0});
+        } else if (!d && sizes.value(2) == 0 && !splitSizes_.isEmpty()) {
+            split_->setSizes(splitSizes_);
+        }
     });
 
     buildMenus();
@@ -208,6 +300,14 @@ void MainWindow::buildMenus()
     file->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);
 
     QMenu *proj = menuBar()->addMenu(tr("&Project"));
+    proj->addAction(tr("New &Form..."), this, &MainWindow::newForm);
+    proj->addAction(tr("Form as &Text"), this, [this]() {
+        if (auto *d = qobject_cast<FormDesigner *>(tabs_->currentWidget())) {
+            saveAll();
+            openFile(QDir(project_.dir).relativeFilePath(d->path()), true);
+        }
+    });
+    proj->addSeparator();
     proj->addAction(tr("App &Details..."), this, &MainWindow::editDetails);
     proj->addAction(tr("App &Icon..."), this, &MainWindow::editIcon);
     proj->addSeparator();
@@ -219,8 +319,10 @@ void MainWindow::buildMenus()
 
     QMenu *runMenu = menuBar()->addMenu(tr("&Run"));
     runAct_ = runMenu->addAction(tr("Run"), QKeySequence(Qt::Key_F5), this, [this]() { run(); });
-    stopAct_ = runMenu->addAction(tr("Stop"), QKeySequence(Qt::SHIFT | Qt::Key_F5), this,
-                                  &MainWindow::stopDevice);
+    stopAct_ = runMenu->addAction(tr("Stop"), QKeySequence(Qt::SHIFT | Qt::Key_F5), this, [this]() {
+        stopDevice();
+        endPreview();
+    });
     stopAct_->setEnabled(false);
     runMenu->addAction(tr("Check Syntax"), QKeySequence(Qt::CTRL | Qt::Key_B), this, [this]() {
         saveAll();
@@ -381,6 +483,7 @@ bool MainWindow::openProject(const QString &dir)
         return false;
     }
     stopDevice();
+    endPreview();
     while (tabs_->count()) {
         QWidget *w = tabs_->widget(0);
         tabs_->removeTab(0);
@@ -398,12 +501,26 @@ bool MainWindow::openProject(const QString &dir)
     return true;
 }
 
-CodeEditor *MainWindow::openFile(const QString &rel)
+QWidget *MainWindow::addDocTab(QWidget *w, const QString &rel)
+{
+    int i = tabs_->addTab(w, rel);
+    tabs_->setCurrentIndex(i);
+    return w;
+}
+
+CodeEditor *MainWindow::openFile(const QString &rel, bool asText)
 {
     if (!project_.isOpen()) {
         return nullptr;
     }
     QString path = QDir::cleanPath(project_.path(rel));
+    if (!asText && rel.startsWith("forms/") && rel.endsWith(".lua")) {
+        QFile f(path);
+        if (f.open(QIODevice::ReadOnly) && Form::isGenerated(f.read(1024))) {
+            openForm(rel);
+            return nullptr;
+        }
+    }
     for (int i = 0; i < tabs_->count(); i++) {
         auto *ed = qobject_cast<CodeEditor *>(tabs_->widget(i));
         if (ed && ed->path() == path) {
@@ -423,23 +540,144 @@ CodeEditor *MainWindow::openFile(const QString &rel)
         QMessageBox::warning(this, tr("Open"), err);
         return nullptr;
     }
-    int i = tabs_->addTab(ed, rel);
+    addDocTab(ed, rel);
     connect(ed->document(), &QTextDocument::modificationChanged, this, [this, ed, rel](bool m) {
         int at = tabs_->indexOf(ed);
         if (at >= 0) {
             tabs_->setTabText(at, m ? rel + " *" : rel);
         }
     });
-    tabs_->setCurrentIndex(i);
     return ed;
+}
+
+FormDesigner *MainWindow::openForm(const QString &rel)
+{
+    QString path = QDir::cleanPath(project_.path(rel));
+    for (int i = 0; i < tabs_->count(); i++) {
+        auto *d = qobject_cast<FormDesigner *>(tabs_->widget(i));
+        if (d && d->path() == path) {
+            tabs_->setCurrentIndex(i);
+            return d;
+        }
+    }
+    auto *d = new FormDesigner(path, device_);
+    QString err;
+    if (!d->load(&err)) {
+        delete d;
+        QMessageBox::warning(this, tr("Open Form"), tr("%1\nIt opens as text instead.").arg(err));
+        openFile(rel, true);
+        return nullptr;
+    }
+    QString label = tr("%1 (form)").arg(rel);
+    connect(d, &FormDesigner::modificationChanged, this, [this, d, label](bool m) {
+        int at = tabs_->indexOf(d);
+        if (at >= 0) {
+            tabs_->setTabText(at, m ? label + " *" : label);
+        }
+    });
+    connect(d, &FormDesigner::formChanged, previewTimer_, qOverload<>(&QTimer::start));
+    addDocTab(d, label);
+    previewForm(d);
+    return d;
+}
+
+void MainWindow::newForm()
+{
+    if (!project_.isOpen()) {
+        return;
+    }
+    QString name =
+        QFileInfo::exists(project_.path("forms/main.lua")) ? QString() : QStringLiteral("main");
+    bool ok;
+    name = QInputDialog::getText(this, tr("New Form"),
+                                 tr("Name (a-z, 0-9 and _; the file is forms/<name>.lua):"),
+                                 QLineEdit::Normal, name, &ok)
+               .trimmed();
+    if (!ok) {
+        return;
+    }
+    QString rel = "forms/" + name + ".lua";
+    if (!Form::validFormName(name)) {
+        QMessageBox::warning(this, tr("New Form"), tr("Use a-z, 0-9 and _ for the name."));
+        return;
+    }
+    if (QFileInfo::exists(project_.path(rel))) {
+        QMessageBox::warning(this, tr("New Form"), tr("%1 already exists.").arg(rel));
+        return;
+    }
+    Form f;
+    f.title = project_.name;
+    QDir(project_.dir).mkpath("forms");
+    QFile out(project_.path(rel));
+    QByteArray data = f.toLua(name);
+    if (!out.open(QIODevice::WriteOnly) || out.write(data) != data.size()) {
+        QMessageBox::warning(this, tr("New Form"), tr("Cannot write %1.").arg(rel));
+        return;
+    }
+    out.close();
+    openForm(rel);
+    console_->addNote(tr("New form %1. Use it from main.lua: local form = require(\"forms.%2\") "
+                         "and form.create(on) in app.start().")
+                          .arg(rel, name));
+}
+
+void MainWindow::previewForm(FormDesigner *d)
+{
+    if (!d || !project_.isOpen()) {
+        return;
+    }
+    Manifest m;
+    QString err;
+    bool any = Manifest::load(project_.path("manifest.json"), &m, &err) && m.anyScreen;
+    QString dir = device_->cardRoot() + "/PDA/apps/" + kPreviewId + ".pda";
+    QDir().mkpath(dir);
+    QJsonObject manifest{{"name", "Form Preview"},
+                         {"version", "1"},
+                         {"api", 1},
+                         {"categories", QJsonArray{"System"}}};
+    if (any) {
+        manifest["screen"] = "any";
+    }
+    auto write = [](const QString &path, const QByteArray &data) {
+        QFile f(path);
+        return f.open(QIODevice::WriteOnly | QIODevice::Truncate) && f.write(data) == data.size();
+    };
+    if (!write(dir + "/main.lua", kPreviewMain) ||
+        !write(dir + "/manifest.json", QJsonDocument(manifest).toJson()) ||
+        !write(dir + "/form.lua", d->previewForm().toLua(d->formName()))) {
+        statusBar()->showMessage(tr("Cannot write the preview onto the simulated card."));
+        return;
+    }
+    for (int i = 0; i < tabs_->count(); i++) {
+        if (auto *o = qobject_cast<FormDesigner *>(tabs_->widget(i))) {
+            o->canvas()->setLive(o == d);
+        }
+    }
+    if (device_->isRunning() && previewing_ && previewAny_ == any) {
+        device_->command(QString("app ") + kPreviewId); // restarts it: the form is read again
+    } else {
+        // The package list is read when the device starts: start it on the preview.
+        previewing_ = true;
+        previewAny_ = any;
+        device_->start(kPreviewId, panel_->currentData().toString(), color_->isChecked());
+    }
+}
+
+void MainWindow::endPreview()
+{
+    previewing_ = false;
+    for (int i = 0; i < tabs_->count(); i++) {
+        if (auto *o = qobject_cast<FormDesigner *>(tabs_->widget(i))) {
+            o->canvas()->setLive(false);
+        }
+    }
 }
 
 bool MainWindow::saveAll()
 {
     for (int i = 0; i < tabs_->count(); i++) {
-        auto *ed = qobject_cast<CodeEditor *>(tabs_->widget(i));
         QString err;
-        if (ed && ed->isModified() && !ed->save(&err)) {
+        if (!saveTab(tabs_->widget(i), &err)) {
             QMessageBox::warning(this, tr("Save"), err);
             return false;
         }
@@ -477,6 +715,7 @@ bool MainWindow::run()
         return false;
     }
     stopDevice();
+    endPreview();
     QString err;
     if (!project_.installTo(device_->cardRoot(), &err)) {
         QMessageBox::warning(this, tr("Run"), err);
@@ -620,6 +859,20 @@ void MainWindow::stopDevice()
 
 void MainWindow::onLog(int level, const QString &tag, const QString &msg)
 {
+    if (tag == "lua" && msg.startsWith(QString(kPreviewId) + ": area ")) {
+        QStringList p = msg.split(' ');
+        QSize area(p.value(2).toInt(), p.value(3).toInt());
+        for (int i = 0; i < tabs_->count(); i++) {
+            if (auto *d = qobject_cast<FormDesigner *>(tabs_->widget(i))) {
+                d->setArea(area);
+            }
+        }
+        return;
+    }
+    if (tag == "lua" && msg.startsWith(QString(kPreviewId) + " stopped: ")) {
+        console_->addLine(3, "form", msg.mid(QString(kPreviewId).size() + 10).section('\n', 0, 0));
+        return;
+    }
     console_->addLine(level, tag, msg);
     if (tag == "lua" && msg.startsWith(project_.id + " stopped: ")) {
         SourceLocation loc = findLocation(msg, project_.id);
@@ -634,7 +887,7 @@ void MainWindow::onLog(int level, const QString &tag, const QString &msg)
 
 void MainWindow::showError(const QString &file, int line, const QString &message)
 {
-    if (CodeEditor *ed = openFile(file)) {
+    if (CodeEditor *ed = openFile(file, true)) {
         ed->markError(line, message);
         if (line > 0) {
             ed->goToLine(line);
@@ -669,8 +922,7 @@ bool MainWindow::confirmUnsaved()
 {
     bool any = false;
     for (int i = 0; i < tabs_->count(); i++) {
-        auto *ed = qobject_cast<CodeEditor *>(tabs_->widget(i));
-        any = any || (ed && ed->isModified());
+        any = any || tabModified(tabs_->widget(i));
     }
     if (!any) {
         return true;

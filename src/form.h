@@ -1,0 +1,79 @@
+// form.h — a form for the designer: controls with their places and fields, saved as a
+// generated Lua module (forms/<name>.lua) that makes them with the ordinary pda.* calls
+// (os/docs/decisions.md 2026-11-26, "Studio's form designer saves generated Lua").
+//
+// Forms are designed at 240 x 240; a control may follow the right or bottom edge of a
+// bigger app area, or stretch with it (only apps with "screen": "any" get one).
+#pragma once
+
+#include <QByteArray>
+#include <QRect>
+#include <QString>
+#include <QStringList>
+#include <QVariantMap>
+#include <QVector>
+
+enum class PropType { Text, Int, Bool, Items, Choice, Handler, IntList };
+
+struct PropDef {
+    QString key; // the Lua field
+    PropType type;
+    QVariant def; // the device's default (fields equal to it are not written)
+    QString label;
+    QStringList choices;  // Choice
+    int min = 0, max = 0; // Int (when max > min)
+};
+
+struct KindDef {
+    QString kind;   // the pda.* function
+    QString label;  // shown in the palette
+    int revision;   // PDA_API_REVISION that added it
+    bool textSized; // default size from its text (like the device)
+    QSize size;     // default size otherwise
+    QVector<PropDef> props;
+};
+
+const QVector<KindDef> &formKinds();
+const KindDef *findKind(const QString &kind);
+
+struct FormControl {
+    enum HAnchor { Left, Right, FillW };
+    enum VAnchor { Top, Bottom, FillH };
+
+    QString kind, name; // name: the id's constant in the module (F.NAME)
+    int id = 0;
+    QRect r; // at 240 x 240
+    HAnchor h = Left;
+    VAnchor v = Top;
+    QString tabs; // the name of the tab row it sits on, or empty
+    int tab = 1;
+    QVariantMap props;
+
+    QVariant prop(const QString &key) const; // the value or the kind's default
+    // Its place in an app area of the given size (anchors applied).
+    QRect rectFor(QSize area) const;
+};
+
+struct Form {
+    static constexpr int kDesign = 240;     // forms are designed at 240 x 240
+    static constexpr int kMaxControls = 32; // the device's limit per app
+
+    QString title;
+    QVector<FormControl> controls;
+
+    // A new control of `kind` at `at`: free name and id, the device's default size.
+    FormControl make(const QString &kind, QPoint at) const;
+    QString freeName(const QString &base) const;
+    int freeId() const;
+    int indexOf(const QString &name) const;
+    // Keeps the default size of text-sized controls in step with their text and font.
+    static QSize defaultSize(const FormControl &c);
+    QStringList problems() const;
+
+    QByteArray toLua(const QString &formName) const;
+    static bool isGenerated(const QByteArray &source);
+    // Reads a file toLua() wrote, by running it with the device's Lua.
+    static bool fromLua(const QByteArray &source, Form *out, QString *error);
+    static bool validName(const QString &name);     // F.NAME: A-Z, 0-9, _
+    static bool validFormName(const QString &name); // forms/<name>.lua: a-z, 0-9, _
+};

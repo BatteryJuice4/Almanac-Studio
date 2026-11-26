@@ -1,0 +1,157 @@
+// test_form.cpp — forms: generated Lua compiles with the device's Lua and reads back the
+// same (places, anchors, tabs, fields, handlers); problems are found.
+#include <QtTest>
+
+#include "form.h"
+#include "luacheck.h"
+
+class TestForm : public QObject
+{
+    Q_OBJECT
+  private:
+    static Form sample()
+    {
+        Form f;
+        f.title = "Tally \"Pro\"";
+        FormControl tabs = f.make("tabs", {4, 18});
+        tabs.name = "PAGES";
+        tabs.props["items"] = QStringList{"Count", "Laps", "Notes"};
+        tabs.h = FormControl::FillW; // 228 wide on 240, grows with the screen
+        f.controls << tabs;
+        FormControl plus = f.make("button", {150, 200});
+        plus.name = "PLUS";
+        plus.props["text"] = "+";
+        plus.props["font"] = "large";
+        plus.h = FormControl::Right;
+        plus.v = FormControl::Bottom;
+        plus.tabs = "PAGES";
+        plus.tab = 1;
+        f.controls << plus;
+        FormControl list = f.make("list", {8, 40});
+        list.name = "LAPS";
+        list.props["items"] = QStringList{"Lap 1", "Lap, 2", "Ünïcode\nline"};
+        list.props["sel"] = 2;
+        list.v = FormControl::FillH;
+        list.tabs = "PAGES";
+        list.tab = 2;
+        f.controls << list;
+        FormControl t = f.make("table", {8, 40});
+        t.name = "GRID";
+        t.props["rows"] = 12;
+        t.props["cols"] = 2;
+        t.props["widths"] = QVariantList{80, 0};
+        t.props["cell"] = "grid_cell";
+        t.tabs = "PAGES";
+        t.tab = 3;
+        f.controls << t;
+        FormControl g = f.make("gadget", {170, 40});
+        g.name = "PAD"; // draw function left to its default name
+        f.controls << g;
+        FormControl fld = f.make("field", {60, 60});
+        fld.name = "NOTE";
+        fld.props["multiline"] = true;
+        fld.props["max"] = 500;
+        f.controls << fld;
+        return f;
+    }
+
+  private slots:
+    void roundTrip()
+    {
+        Form f = sample();
+        QVERIFY2(f.problems().isEmpty(), qPrintable(f.problems().join("; ")));
+        QByteArray lua = f.toLua("main");
+        QVERIFY(Form::isGenerated(lua));
+        QCOMPARE(luaSyntaxError(lua, "app/forms/main.lua"), QString());
+        QVERIFY(lua.contains("x = W - "));
+        QVERIFY(lua.contains("w = W - 12")); // 228 = W - 12
+        QVERIFY(lua.contains("cell = on.grid_cell"));
+        QVERIFY(lua.contains("draw = on.draw_pad"));
+
+        Form g;
+        QString err;
+        QVERIFY2(Form::fromLua(lua, &g, &err), qPrintable(err));
+        QCOMPARE(g.title, f.title);
+        QCOMPARE(g.controls.size(), f.controls.size());
+        for (const FormControl &a : f.controls) {
+            int i = g.indexOf(a.name);
+            QVERIFY2(i >= 0, qPrintable(a.name));
+            const FormControl &b = g.controls[i];
+            QCOMPARE(b.kind, a.kind);
+            QCOMPARE(b.id, a.id);
+            QCOMPARE(b.r, a.r);
+            QCOMPARE((int)b.h, (int)a.h);
+            QCOMPARE((int)b.v, (int)a.v);
+            QCOMPARE(b.tabs, a.tabs);
+            if (!a.tabs.isEmpty()) {
+                QCOMPARE(b.tab, a.tab);
+            }
+            for (auto it = a.props.begin(); it != a.props.end(); ++it) {
+                QCOMPARE(b.prop(it.key()), it.value());
+            }
+        }
+        QCOMPARE(g.controls[g.indexOf("PAD")].prop("draw").toString(), QString("draw_pad"));
+        // Saving what was read gives the same file.
+        QCOMPARE(QString(g.toLua("main")), QString(lua));
+    }
+
+    void anchorsPlace()
+    {
+        Form f = sample();
+        const FormControl &plus = f.controls[f.indexOf("PLUS")];
+        QRect r = plus.rectFor({336, 336});
+        QCOMPARE(r.topLeft(), plus.r.topLeft() + QPoint(96, 96));
+        QCOMPARE(r.size(), plus.r.size());
+        const FormControl &tabs = f.controls[f.indexOf("PAGES")];
+        QCOMPARE(tabs.rectFor({336, 336}).width(), 228 + 96);
+    }
+
+    void defaults()
+    {
+        Form f;
+        FormControl b = f.make("button", {0, 0});
+        QVERIFY(b.r.width() > 16 && b.r.height() > 8); // sized from its text by the OS's fonts
+        QCOMPARE(b.name, QString("BUTTON1"));
+        f.controls << b;
+        FormControl b2 = f.make("button", {230, 230});
+        QCOMPARE(b2.name, QString("BUTTON2"));
+        QCOMPARE(b2.id, 2);
+        QVERIFY(QRect(0, 0, 240, 240).contains(b2.r));               // kept inside
+        QCOMPARE(f.make("table", {0, 0}).r.size(), QSize(228, 132)); // the device's default
+    }
+
+    void problems()
+    {
+        Form f = sample();
+        f.controls[1].name = "PAGES";
+        f.controls[2].id = f.controls[0].id;
+        f.controls[3].r.moveLeft(200);
+        f.controls[4].tabs = "NOPE";
+        f.controls[3].tab = 9;
+        QString all = f.problems().join("\n");
+        QVERIFY(all.contains("Two controls are called PAGES"));
+        QVERIFY(all.contains("used twice"));
+        QVERIFY(all.contains("outside"));
+        QVERIFY(all.contains("NOPE"));
+        QVERIFY(all.contains("fewer tabs"));
+        QVERIFY(!Form::validName("lower"));
+        QVERIFY(Form::validFormName("main"));
+        QVERIFY(!Form::validFormName("Main"));
+    }
+
+    void badFiles()
+    {
+        Form f;
+        QString err;
+        QVERIFY(!Form::isGenerated("local F = {}\nreturn F\n"));
+        QVERIFY(!Form::fromLua("return 1", &f, &err));
+        QVERIFY(!Form::fromLua("local F = {}\nfunction F.create() while true do end end\nreturn F",
+                               &f, &err));
+        QVERIFY(err.contains("too long"));
+        QVERIFY(!Form::fromLua(
+            "local F = {}\nfunction F.create() pda.draw_stuff{id = 1} end\nreturn F", &f, &err));
+    }
+};
+
+QTEST_GUILESS_MAIN(TestForm)
+#include "test_form.moc"

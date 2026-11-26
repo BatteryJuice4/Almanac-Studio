@@ -35,9 +35,10 @@ nearly full: check free space before installing anything large.
 2. **Never edit files under `os/` here.** Simulator or OS changes are made in the OS repo,
    committed there, then the submodule is moved forward (`git -C os pull`, build, test,
    `git add os`). For trying an OS change first: `-DALMANAC_OS_DIR=<checkout>`.
-3. **A forms file format (for the form designer) is a file-format change: ask the user
-   first** (os/CLAUDE.md Phase 14). Projects are plain `.pda` packages as the device
-   installs them; nothing Studio-specific goes in them without approval.
+3. **Projects are plain `.pda` packages**; nothing Studio-specific goes in them without
+   asking the user. Forms are plain Lua modules that the designer writes (marked
+   `-- almanac-studio-form 1`); changing what it writes is a file-format change: ask
+   first. Studio's `studio-form` preview package lives only on its own simulated device.
 4. **One simulated device per process** (the OS has global state): one `SimDevice`.
 5. Qt is **LGPLv3**: link it dynamically; any new Qt module or library is recorded in
    `os/docs/third-party.md` and `os/docs/licensing.md` (via the OS repo).
@@ -53,9 +54,11 @@ nearly full: check free space before installing anything large.
 src/        project (packages, install), luacheck (device Lua), simdevice (the embedded
             simulator on a thread), simview (its screen), codeeditor + luahighlighter,
             consoleview, pbmicon + iconeditor, manifest + manifestdialog, packagecheck,
+            form (model, Lua out and in) + formdesigner (palette, canvas, fields),
             mainwindow, main (command line, --screenshot, --show icon|details)
 tests/      test_project (template, ids, install, syntax, error locations),
-            test_package (icons, manifests, package check),
+            test_package (icons, manifests, package check), test_form (Lua round trip),
+            test_designer (the designer driven by mouse and keys),
             test_device (runs Tally and a failing app on the embedded device)
 os/         the Almanac OS repo (submodule, pinned)
 ```
@@ -67,8 +70,11 @@ os/         the Almanac OS repo (submodule, pinned)
       highlighting and API completion, Run / Restart / Stop on the embedded device,
       syntax check before running, console with clickable errors, simulator commands,
       panel and color choice, erase the device.
-- [ ] Form designer (drag controls, ids, anchors, preview per panel, mono/color): needs a
-      forms format decision (ask first).
+- [x] Form designer (2026-11-26): forms are generated Lua, `forms/<name>.lua` (user's
+      choice; `os/docs/decisions.md` 2026-11-26). Read back by running the file with the
+      device's Lua against a recording `pda`, twice at two screen sizes (anchors). Live
+      preview: the `studio-form` package on Studio's simulated device. Not yet: the image
+      control (needs a bitmap editor), aligning several controls at once.
 - [x] Icon editor (1-bit `icon.pbm`, read as the device reads it), App Details (manifest,
       with the device's limits and `pkg_category_ok()`), Check Package (the device's
       package rules; Run stops on errors), Install to Card (a mounted card, as a USB copy
