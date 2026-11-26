@@ -56,6 +56,9 @@ add_library(studio_core STATIC
     src/project.cpp
     src/luacheck.cpp
     src/simdevice.cpp
+    src/pbmicon.cpp
+    src/manifest.cpp
+    src/packagecheck.cpp
 )
 target_include_directories(studio_core PUBLIC src)
 target_link_libraries(studio_core PUBLIC almanac_device Qt6::Core Qt6::Gui)
@@ -69,6 +72,8 @@ add_executable(almanac-studio
     src/codeeditor.cpp
     src/luahighlighter.cpp
     src/consoleview.cpp
+    src/iconeditor.cpp
+    src/manifestdialog.cpp
 )
 target_link_libraries(almanac-studio PRIVATE studio_core Qt6::Widgets)
 target_compile_options(almanac-studio PRIVATE -Wall -Wextra)
@@ -79,7 +84,7 @@ target_include_directories(almanac-studio PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/ge
 enable_testing()
 find_package(Qt6 COMPONENTS Test)
 if(Qt6Test_FOUND)
-    foreach(t test_project test_device)
+    foreach(t test_project test_package test_device)
         add_executable(${t} tests/${t}.cpp)
         target_link_libraries(${t} PRIVATE studio_core Qt6::Test)
         target_compile_definitions(${t} PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")

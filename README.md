@@ -6,7 +6,7 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
 
 ![Studio running an app with an error marked](docs/studio.png)
 
-## What it does (version 0.1)
+## What it does (version 0.2)
 
 - **Projects** are app packages: a folder named `<id>.pda` (`main.lua`,
   `manifest.json`, `icon.pbm`, more `.lua` modules). File ▸ New Project makes one from a
@@ -25,6 +25,13 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   takes any simulator command (`settime 2026-12-25T09:00`, `power battery 3500`,
   `power source usb`, `nfc tag ntag213`...: `os/sim/README.md`); the Device menu has the
   common ones.
+- **Project menu:** *App Details* edits `manifest.json` (name, version, author, API,
+  categories, screen) and warns about anything the device would cut off or refuse;
+  *App Icon* draws `icon.pbm` (1-bit, up to 32 × 32: pencil, fill, move, invert, undo,
+  previews as the launcher shows it; opening `icon.pbm` in the file list does the same);
+  *Check Package* lists problems against the device's package rules (Run checks too, and
+  stops on errors); *Install to Card* copies the app onto a mounted Almanac card (USB
+  Sync or a card reader), keeping its saved data.
 - The simulated device keeps its settings and data between runs, like a real one;
   Device ▸ Erase Device starts it fresh.
 

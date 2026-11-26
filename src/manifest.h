@@ -1,0 +1,27 @@
+// manifest.h — an app's manifest.json (os/sdk/README.md, "Packages"): read, edit, write,
+// keeping keys Studio doesn't know about.
+#pragma once
+
+#include <QJsonObject>
+#include <QString>
+#include <QStringList>
+
+struct Manifest {
+    // The device's limits (pkg_info_t in os/firmware/os/pkg.h): longer text is cut off.
+    static constexpr int kNameMax = 31, kVersionMax = 15, kAuthorMax = 31;
+    static constexpr int kFileMax = 1023;    // the device reads 1 KB of manifest
+    static QStringList standardCategories(); // PDA_CAT_* in pda.h
+    static int currentApi();                 // PDA_API_VERSION
+
+    QString name, version = "1.0", author;
+    int api = 1;
+    QStringList categories; // best first, up to PDA_CATS_MAX
+    bool anyScreen = false; // "screen": "any"
+    QJsonObject extra;      // other keys, written back unchanged
+
+    static bool load(const QString &path, Manifest *out, QString *error);
+    bool save(const QString &path, QString *error) const;
+    QByteArray toJson() const;
+    // What the device would object to or silently change (empty if none).
+    QStringList problems() const;
+};

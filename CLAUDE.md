@@ -52,8 +52,10 @@ nearly full: check free space before installing anything large.
 ```
 src/        project (packages, install), luacheck (device Lua), simdevice (the embedded
             simulator on a thread), simview (its screen), codeeditor + luahighlighter,
-            consoleview, mainwindow, main (command line, --screenshot)
+            consoleview, pbmicon + iconeditor, manifest + manifestdialog, packagecheck,
+            mainwindow, main (command line, --screenshot, --show icon|details)
 tests/      test_project (template, ids, install, syntax, error locations),
+            test_package (icons, manifests, package check),
             test_device (runs Tally and a failing app on the embedded device)
 os/         the Almanac OS repo (submodule, pinned)
 ```
@@ -67,8 +69,10 @@ os/         the Almanac OS repo (submodule, pinned)
       panel and color choice, erase the device.
 - [ ] Form designer (drag controls, ids, anchors, preview per panel, mono/color): needs a
       forms format decision (ask first).
-- [ ] Icon editor (1-bit, `icon.pbm`).
-- [ ] Manifest editor (name, categories, screen) instead of editing the JSON.
-- [ ] Package and install to a card (share Almanac Desktop's app install).
+- [x] Icon editor (1-bit `icon.pbm`, read as the device reads it), App Details (manifest,
+      with the device's limits and `pkg_category_ok()`), Check Package (the device's
+      package rules; Run stops on errors), Install to Card (a mounted card, as a USB copy
+      would; Almanac Desktop's Apps on Card does the same with the device's `pkg.c`).
+      2026-11-26.
 - [ ] Breakpoints (Lua debug hooks), C/Rust templates (Phase 10), the docs built in.
 - [ ] Windows and macOS (port the simulator's POSIX bits; CI).

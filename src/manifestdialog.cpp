@@ -1,0 +1,148 @@
+// manifestdialog.cpp — App Details.
+#include "manifestdialog.h"
+
+#include <QCheckBox>
+#include <QDialogButtonBox>
+#include <QFileInfo>
+#include <QFormLayout>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QSpinBox>
+#include <QVBoxLayout>
+
+ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *parent)
+    : QDialog(parent), path_(path)
+{
+    setWindowTitle(tr("App Details"));
+    QString err;
+    if (QFileInfo::exists(path) && !Manifest::load(path, &base_, &err)) {
+        QMessageBox::warning(parent, tr("App Details"),
+                             tr("%1\nOpen manifest.json in the editor to fix it.").arg(err));
+        loaded_ = false;
+        return;
+    }
+    name_ = new QLineEdit(base_.name);
+    name_->setPlaceholderText(id);
+    name_->setToolTip(tr("Shown under the icon in the launcher, and in the title. About 8 "
+                         "characters fit under an icon."));
+    version_ = new QLineEdit(base_.version);
+    author_ = new QLineEdit(base_.author);
+    api_ = new QSpinBox;
+    api_->setRange(1, qMax(Manifest::currentApi(), base_.api));
+    api_->setValue(qMax(1, base_.api));
+    api_->setToolTip(tr("The app API version the app needs. The device skips apps that need "
+                        "a newer one. This OS has API %1.")
+                         .arg(Manifest::currentApi()));
+
+    // Categories: the standard ones (ticked if listed) plus the app's own, in order.
+    cats_ = new QListWidget;
+    QStringList names = base_.categories;
+    for (const QString &s : Manifest::standardCategories()) {
+        if (!names.contains(s)) {
+            names << s;
+        }
+    }
+    for (const QString &n : names) {
+        auto *item = new QListWidgetItem(n, cats_);
+        item->setFlags(item->flags() | Qt::ItemIsUserCheckable | Qt::ItemIsDragEnabled);
+        item->setCheckState(base_.categories.contains(n) ? Qt::Checked : Qt::Unchecked);
+    }
+    cats_->setDragDropMode(QAbstractItemView::InternalMove);
+    cats_->setToolTip(tr("Tick up to 4, best first (drag to reorder). The launcher files the "
+                         "app under the first one the user has."));
+    cats_->setMaximumHeight(170);
+    custom_ = new QLineEdit;
+    custom_->setPlaceholderText(tr("Your own category"));
+    auto *add = new QPushButton(tr("Add"));
+    add->setAutoDefault(false);
+    connect(add, &QPushButton::clicked, this, [this]() {
+        QString n = custom_->text().trimmed();
+        if (n.isEmpty() || !cats_->findItems(n, Qt::MatchFixedString).isEmpty()) {
+            return;
+        }
+        auto *item = new QListWidgetItem(n);
+        item->setFlags(item->flags() | Qt::ItemIsUserCheckable | Qt::ItemIsDragEnabled);
+        item->setCheckState(Qt::Checked);
+        cats_->insertItem(0, item);
+        custom_->clear();
+        updateProblems();
+    });
+    connect(custom_, &QLineEdit::returnPressed, add, &QPushButton::click);
+    auto *customRow = new QHBoxLayout;
+    customRow->addWidget(custom_, 1);
+    customRow->addWidget(add);
+
+    anyScreen_ = new QCheckBox(tr("Lays itself out for any screen size"));
+    anyScreen_->setChecked(base_.anyScreen);
+    anyScreen_->setToolTip(tr("Tick if the app reads pda.screen() and places its controls "
+                              "to fit: it then gets the whole app area of bigger screens. "
+                              "Otherwise it always gets 240 × 240."));
+
+    problems_ = new QLabel;
+    problems_->setWordWrap(true);
+    problems_->setStyleSheet("color: #b03a00");
+
+    auto *form = new QFormLayout;
+    form->addRow(tr("Name:"), name_);
+    form->addRow(tr("Version:"), version_);
+    form->addRow(tr("Author:"), author_);
+    form->addRow(tr("Needs API:"), api_);
+    form->addRow(tr("Categories:"), cats_);
+    form->addRow(QString(), customRow);
+    form->addRow(tr("Screen:"), anyScreen_);
+    auto *bb = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel);
+    connect(bb, &QDialogButtonBox::accepted, this, &ManifestDialog::accept);
+    connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    auto *main = new QVBoxLayout(this);
+    main->addWidget(new QLabel(tr("App id: <b>%1</b> (the package folder's name)").arg(id)));
+    main->addLayout(form);
+    main->addWidget(problems_);
+    main->addStretch(1);
+    main->addWidget(bb);
+
+    for (QLineEdit *e : {name_, version_, author_}) {
+        connect(e, &QLineEdit::textChanged, this, &ManifestDialog::updateProblems);
+    }
+    connect(api_, &QSpinBox::valueChanged, this, &ManifestDialog::updateProblems);
+    connect(cats_, &QListWidget::itemChanged, this, &ManifestDialog::updateProblems);
+    connect(cats_->model(), &QAbstractItemModel::rowsMoved, this, &ManifestDialog::updateProblems);
+    updateProblems();
+    resize(460, 540);
+}
+
+Manifest ManifestDialog::current() const
+{
+    Manifest m = base_;
+    m.name = name_->text().trimmed();
+    m.version = version_->text().trimmed();
+    m.author = author_->text().trimmed();
+    m.api = api_->value();
+    m.categories.clear();
+    for (int i = 0; i < cats_->count(); i++) {
+        if (cats_->item(i)->checkState() == Qt::Checked) {
+            m.categories << cats_->item(i)->text();
+        }
+    }
+    m.anyScreen = anyScreen_->isChecked();
+    return m;
+}
+
+void ManifestDialog::updateProblems()
+{
+    QStringList p = current().problems();
+    problems_->setText(p.isEmpty() ? QString() : "• " + p.join("\n• "));
+}
+
+void ManifestDialog::accept()
+{
+    QString err;
+    if (!current().save(path_, &err)) {
+        QMessageBox::warning(this, tr("App Details"), err);
+        return;
+    }
+    QDialog::accept();
+}

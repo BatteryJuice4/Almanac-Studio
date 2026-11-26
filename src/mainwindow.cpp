@@ -34,6 +34,9 @@
 
 #include "codeeditor.h"
 #include "consoleview.h"
+#include "iconeditor.h"
+#include "manifestdialog.h"
+#include "packagecheck.h"
 #include "luacheck.h"
 #include "simdevice.h"
 #include "simlib.h"
@@ -55,8 +58,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     tree_->header()->hide();
     tree_->setMinimumWidth(140);
     connect(tree_, &QTreeView::activated, this, [this](const QModelIndex &i) {
-        if (!files_->isDir(i)) {
-            openFile(QDir(project_.dir).relativeFilePath(files_->filePath(i)));
+        if (files_->isDir(i)) {
+            return;
+        }
+        QString rel = QDir(project_.dir).relativeFilePath(files_->filePath(i));
+        if (rel == "icon.pbm") {
+            editIcon();
+        } else {
+            openFile(rel);
         }
     });
 
@@ -197,6 +206,16 @@ void MainWindow::buildMenus()
     file->addAction(tr("&Save All"), QKeySequence::Save, this, [this]() { saveAll(); });
     file->addSeparator();
     file->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);
+
+    QMenu *proj = menuBar()->addMenu(tr("&Project"));
+    proj->addAction(tr("App &Details..."), this, &MainWindow::editDetails);
+    proj->addAction(tr("App &Icon..."), this, &MainWindow::editIcon);
+    proj->addSeparator();
+    proj->addAction(tr("&Check Package"), this, [this]() {
+        saveAll();
+        checkPackageNow(false);
+    });
+    proj->addAction(tr("Install to &Card..."), this, &MainWindow::installToCard);
 
     QMenu *runMenu = menuBar()->addMenu(tr("&Run"));
     runAct_ = runMenu->addAction(tr("Run"), QKeySequence(Qt::Key_F5), this, [this]() { run(); });
@@ -454,7 +473,7 @@ bool MainWindow::run()
         statusBar()->showMessage(tr("Open or make a project first."), 4000);
         return false;
     }
-    if (!saveAll() || !checkSyntax()) {
+    if (!saveAll() || !checkSyntax() || !checkPackageNow(true)) {
         return false;
     }
     stopDevice();
@@ -478,6 +497,114 @@ void MainWindow::setPanel(const QString &name)
     if (i >= 0) {
         panel_->setCurrentIndex(i);
     }
+}
+
+void MainWindow::reloadFile(const QString &rel)
+{
+    QString path = QDir::cleanPath(project_.path(rel));
+    for (int i = 0; i < tabs_->count(); i++) {
+        auto *ed = qobject_cast<CodeEditor *>(tabs_->widget(i));
+        QString err;
+        if (ed && ed->path() == path) {
+            ed->load(&err);
+        }
+    }
+}
+
+void MainWindow::editIcon()
+{
+    if (!project_.isOpen()) {
+        return;
+    }
+    IconEditor dlg(project_.path("icon.pbm"), this);
+    if (dlg.exec() == QDialog::Accepted) {
+        reloadFile("icon.pbm");
+        statusBar()->showMessage(
+            tr("Icon saved. Run the app and press Home to see it in the launcher."), 6000);
+    }
+}
+
+void MainWindow::editDetails()
+{
+    if (!project_.isOpen()) {
+        return;
+    }
+    // Unsaved edits to manifest.json in the editor would be overwritten: save them first.
+    if (!saveAll()) {
+        return;
+    }
+    ManifestDialog dlg(project_.path("manifest.json"), project_.id, this);
+    if (dlg.loadedOk() && dlg.exec() == QDialog::Accepted) {
+        reloadFile("manifest.json");
+        Project p;
+        QString err;
+        if (Project::open(project_.dir, &p, &err)) {
+            project_ = p;
+        }
+        updateTitle();
+    }
+}
+
+bool MainWindow::checkPackageNow(bool quietIfClean)
+{
+    if (!project_.isOpen()) {
+        return false;
+    }
+    QVector<PackageIssue> issues = checkPackage(project_);
+    bool errors = false;
+    for (const PackageIssue &i : issues) {
+        errors = errors || i.level == PackageIssue::Error;
+        QString where = i.file.isEmpty() ? QString() : i.file + ": ";
+        console_->addLine(i.level == PackageIssue::Error ? 3 : 2, "package", where + i.message);
+    }
+    if (errors) {
+        statusBar()->showMessage(tr("The package has errors (see the console): the device "
+                                    "would not run it."));
+    } else if (!quietIfClean) {
+        statusBar()->showMessage(issues.isEmpty()
+                                     ? tr("The package is ready for the device.")
+                                     : tr("The package works; see the console for hints."),
+                                 6000);
+    }
+    return !errors;
+}
+
+void MainWindow::installToCard()
+{
+    if (!project_.isOpen() || !saveAll() || !checkSyntax() || !checkPackageNow(true)) {
+        return;
+    }
+    QString dir = QFileDialog::getExistingDirectory(
+        this, tr("The Almanac's card (USB Sync on the device, or a card reader)"),
+        QSettings().value("lastCard", QDir::homePath()).toString());
+    if (dir.isEmpty()) {
+        return;
+    }
+    // Accept the card itself, its PDA folder, or PDA/apps.
+    QDir d(dir);
+    QString root = dir;
+    if (d.dirName() == "apps" && QFileInfo(d.absolutePath() + "/..").fileName() == "PDA") {
+        root = QDir::cleanPath(dir + "/../..");
+    } else if (d.dirName() == "PDA") {
+        root = QDir::cleanPath(dir + "/..");
+    } else if (!QFileInfo(dir + "/PDA").isDir() &&
+               QMessageBox::question(this, tr("Install to Card"),
+                                     tr("%1 has no PDA folder, so it may not be an Almanac's "
+                                        "card. Install there anyway?")
+                                         .arg(dir)) != QMessageBox::Yes) {
+        return;
+    }
+    QString err;
+    if (!project_.installTo(root, &err)) {
+        QMessageBox::warning(this, tr("Install to Card"), err);
+        return;
+    }
+    QSettings().setValue("lastCard", root);
+    console_->addNote(tr("Installed in %1/PDA/apps/%2.pda.").arg(root, project_.id));
+    QMessageBox::information(this, tr("Install to Card"),
+                             tr("%1 is on the card. Eject it (or end USB Sync on the device) and "
+                                "it appears in the launcher; its saved data is kept.")
+                                 .arg(project_.name));
 }
 
 void MainWindow::stopDevice()

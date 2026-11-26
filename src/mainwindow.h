@@ -29,6 +29,10 @@ class MainWindow : public QMainWindow
     CodeEditor *openFile(const QString &rel); // package-relative
     bool run();                               // save, check, install, start
     void setPanel(const QString &name);
+    void editIcon();
+    void editDetails();
+    bool checkPackageNow(bool quietIfClean); // false if an error would stop the device
+    void installToCard();
     SimDevice *device() const
     {
         return device_;
@@ -52,6 +56,7 @@ class MainWindow : public QMainWindow
     void updateTitle();
     void runCommand(const QString &line);
     QString projectsFolder() const;
+    void reloadFile(const QString &rel); // an open editor, after a dialog changed the file
 
     Project project_;
     SimDevice *device_;
