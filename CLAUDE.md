@@ -1,0 +1,74 @@
+# CLAUDE.md — Almanac Studio
+
+The app-making tool for the **Almanac** handheld (a DIY PDA in the Palm IIIxe spirit;
+"Almanac" is a placeholder product name): like GB Studio or an IDE for this device.
+Qt 6 Widgets, C++17, Linux first, later Windows and macOS. Its own repository (user,
+2026-11-26), like Almanac Desktop; never put Studio code in the OS repo.
+
+The device OS lives in its own repository, included here as the git submodule `os/`,
+pinned to a commit. Its `os/CLAUDE.md` is the project-wide plan (roadmap **Phase 14** is
+this app) and holds the rules on file formats, licensing and trademarks that apply here.
+
+---
+
+## Build and test
+
+```bash
+git submodule update --init os
+cmake -S . -B build -G Ninja && cmake --build build
+./build/almanac-studio [PROJECT.pda] [--run] [--panel ls044|jdi027|ls032]
+QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+# Without a screen: the window after a run, as a PNG (taps optional)
+QT_QPA_PLATFORM=offscreen ./build/almanac-studio P.pda --run --screenshot out.png --wait 2500 --tap 120,110
+```
+
+Studio keeps the simulated device in `QStandardPaths::AppLocalDataLocation/device`; for
+screenshots and experiments, point `XDG_DATA_HOME`, `XDG_CONFIG_HOME` and `HOME` at a
+scratch folder so the user's own device and settings are untouched. The project drive is
+nearly full: check free space before installing anything large.
+
+## Rules
+
+1. **Apps run on the device's own code.** The simulator is the OS repo's library
+   (`os/sim/simlib.h`), and syntax checks use the device's Lua (`os/third_party/lua`).
+   Never a second implementation of anything the device does.
+2. **Never edit files under `os/` here.** Simulator or OS changes are made in the OS repo,
+   committed there, then the submodule is moved forward (`git -C os pull`, build, test,
+   `git add os`). For trying an OS change first: `-DALMANAC_OS_DIR=<checkout>`.
+3. **A forms file format (for the form designer) is a file-format change: ask the user
+   first** (os/CLAUDE.md Phase 14). Projects are plain `.pda` packages as the device
+   installs them; nothing Studio-specific goes in them without approval.
+4. **One simulated device per process** (the OS has global state): one `SimDevice`.
+5. Qt is **LGPLv3**: link it dynamically; any new Qt module or library is recorded in
+   `os/docs/third-party.md` and `os/docs/licensing.md` (via the OS repo).
+6. Look at a screenshot (`--screenshot`) of any new window or dialog before calling it done.
+7. Small commits that build and pass `ctest`. End commit messages with the
+   Co-Authored-By line the session asks for.
+8. Style: the repo's `.clang-format` (4-space indent); classes `CamelCase`, members
+   `name_`; user-facing text in plain, short sentences, wrapped in `tr()`.
+
+## Layout
+
+```
+src/        project (packages, install), luacheck (device Lua), simdevice (the embedded
+            simulator on a thread), simview (its screen), codeeditor + luahighlighter,
+            consoleview, mainwindow, main (command line, --screenshot)
+tests/      test_project (template, ids, install, syntax, error locations),
+            test_device (runs Tally and a failing app on the embedded device)
+os/         the Almanac OS repo (submodule, pinned)
+```
+
+## Progress (Phase 14 in `os/CLAUDE.md`)
+
+- [x] The simulator as a library (in the OS repo, 2026-11-26: `sim/simlib.h`).
+- [x] First version (2026-11-26): projects from a template or an example, editor with
+      highlighting and API completion, Run / Restart / Stop on the embedded device,
+      syntax check before running, console with clickable errors, simulator commands,
+      panel and color choice, erase the device.
+- [ ] Form designer (drag controls, ids, anchors, preview per panel, mono/color): needs a
+      forms format decision (ask first).
+- [ ] Icon editor (1-bit, `icon.pbm`).
+- [ ] Manifest editor (name, categories, screen) instead of editing the JSON.
+- [ ] Package and install to a card (share Almanac Desktop's app install).
+- [ ] Breakpoints (Lua debug hooks), C/Rust templates (Phase 10), the docs built in.
+- [ ] Windows and macOS (port the simulator's POSIX bits; CI).

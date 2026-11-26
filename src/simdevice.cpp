@@ -1,0 +1,129 @@
+// simdevice.cpp — the embedded simulator (sim/simlib.h in the OS repo).
+#include "simdevice.h"
+
+#include <QDir>
+#include <QMetaObject>
+
+#include <cstring>
+
+#include "simlib.h"
+
+SimDevice::SimDevice(const QString &dataDir, QObject *parent) : QObject(parent), dataDir_(dataDir)
+{
+    QDir().mkpath(dataDir_);
+}
+
+SimDevice::~SimDevice()
+{
+    stop();
+}
+
+void SimDevice::start(const QString &app, const QString &panel, bool color)
+{
+    stop();
+    dataUtf8_ = dataDir_.toUtf8();
+    appUtf8_ = app.toUtf8();
+    panelUtf8_ = (panel.isEmpty() ? QStringLiteral("ls044") : panel).toUtf8();
+    simlib_options_t opt = {};
+    opt.data_dir = dataUtf8_.constData();
+    opt.app = appUtf8_.constData();
+    opt.panel = panelUtf8_.constData();
+    opt.color = color;
+    running_ = true;
+    emit runningChanged(true);
+    thread_ = std::thread([this, opt]() {
+        simlib_host_t host = {this, &SimDevice::onFrame, &SimDevice::onLog}; // lives for the run
+        simlib_run(&opt, &host);
+        running_ = false;
+        QMetaObject::invokeMethod(
+            this, [this]() { emit runningChanged(false); }, Qt::QueuedConnection);
+    });
+}
+
+void SimDevice::stop()
+{
+    if (thread_.joinable()) {
+        simlib_quit();
+        thread_.join();
+    }
+    running_ = false;
+}
+
+bool SimDevice::erase()
+{
+    stop();
+    QDir d(dataDir_);
+    bool ok = d.removeRecursively();
+    QDir().mkpath(dataDir_);
+    QMutexLocker lock(&mutex_);
+    frame_ = QImage();
+    return ok;
+}
+
+void SimDevice::pen(Pen what, int x, int y)
+{
+    if (running_) {
+        simlib_pen(what == PenDown   ? SIMLIB_PEN_DOWN
+                   : what == PenMove ? SIMLIB_PEN_MOVE
+                                     : SIMLIB_PEN_UP,
+                   x, y);
+    }
+}
+
+void SimDevice::key(int simlibKey, bool down)
+{
+    if (running_) {
+        simlib_key((simlib_key_t)simlibKey, down);
+    }
+}
+
+void SimDevice::command(const QString &line)
+{
+    if (running_) {
+        simlib_command(line.toUtf8().constData());
+    }
+}
+
+void SimDevice::setColor(bool color)
+{
+    if (running_) {
+        simlib_set_color(color);
+    }
+}
+
+QImage SimDevice::frame() const
+{
+    QMutexLocker lock(&mutex_);
+    return frame_;
+}
+
+void SimDevice::onFrame(void *ctx, const uint32_t *rgb, int w, int h)
+{
+    auto *self = static_cast<SimDevice *>(ctx);
+    {
+        QMutexLocker lock(&self->mutex_);
+        if (self->frame_.width() != w || self->frame_.height() != h) {
+            self->frame_ = QImage(w, h, QImage::Format_RGB32);
+        }
+        for (int y = 0; y < h; y++) {
+            memcpy(self->frame_.scanLine(y), rgb + (size_t)y * w, (size_t)w * 4);
+        }
+    }
+    if (!self->framePending_.exchange(true)) {
+        QMetaObject::invokeMethod(
+            self,
+            [self]() {
+                self->framePending_ = false;
+                emit self->frameReady();
+            },
+            Qt::QueuedConnection);
+    }
+}
+
+void SimDevice::onLog(void *ctx, int level, const char *tag, const char *msg)
+{
+    auto *self = static_cast<SimDevice *>(ctx);
+    QString t = QString::fromUtf8(tag), m = QString::fromUtf8(msg);
+    QMetaObject::invokeMethod(
+        self, [self, level, t, m]() { emit self->logLine(level, t, m); }, Qt::QueuedConnection);
+}

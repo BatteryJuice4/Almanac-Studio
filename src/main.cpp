@@ -1,0 +1,80 @@
+// main.cpp — Almanac Studio.
+//
+//   almanac-studio [PROJECT.pda] [--run] [--panel NAME] [--open FILE]
+//                  [--screenshot OUT.png [--wait MS]] [--tap X,Y]...
+//
+// --screenshot saves the window after --wait milliseconds (default 1500) and quits: with
+// QT_QPA_PLATFORM=offscreen it checks the window without a screen.
+#include <QApplication>
+#include <QCommandLineParser>
+#include <QSettings>
+#include <QTimer>
+
+#include "api_names.h"
+#include "codeeditor.h"
+#include "mainwindow.h"
+#include "simdevice.h"
+
+int main(int argc, char **argv)
+{
+    QApplication app(argc, argv);
+    QApplication::setOrganizationName("Almanac");
+    QApplication::setApplicationName("Almanac Studio");
+    QApplication::setApplicationVersion("0.1");
+
+    QCommandLineParser cli;
+    cli.setApplicationDescription("The app-making tool for the Almanac handheld.");
+    cli.addHelpOption();
+    cli.addPositionalArgument("project", "An app project: a folder named <id>.pda.");
+    QCommandLineOption runOpt("run", "Run the project on the simulated device.");
+    QCommandLineOption panelOpt("panel", "Screen: ls044 (default), jdi027, ls032.", "name");
+    QCommandLineOption openOpt("open", "Also open this file of the project.", "file");
+    QCommandLineOption shotOpt("screenshot", "Save the window as a PNG and quit.", "file");
+    QCommandLineOption waitOpt("wait", "Milliseconds before --screenshot (1500).", "ms", "1500");
+    QCommandLineOption tapOpt("tap", "Tap the device at X,Y before the screenshot.", "x,y");
+    cli.addOptions({runOpt, panelOpt, openOpt, shotOpt, waitOpt, tapOpt});
+    cli.process(app);
+
+    QStringList api;
+    for (const char *n : kApiNames) {
+        api << QString::fromLatin1(n);
+    }
+    api.sort();
+    CodeEditor::setApiNames(api);
+
+    MainWindow w;
+    if (cli.isSet(panelOpt)) {
+        w.setPanel(cli.value(panelOpt));
+    }
+    w.show();
+    QString project = cli.positionalArguments().value(0);
+    if (project.isEmpty() && !cli.isSet(shotOpt)) {
+        project = QSettings().value("lastProject").toString();
+    }
+    if (!project.isEmpty() && w.openProject(project)) {
+        if (cli.isSet(openOpt)) {
+            w.openFile(cli.value(openOpt));
+        }
+        if (cli.isSet(runOpt)) {
+            w.run();
+        }
+    }
+    if (cli.isSet(shotOpt)) {
+        int wait = cli.value(waitOpt).toInt();
+        QStringList taps = cli.values(tapOpt);
+        QTimer::singleShot(wait / 2, &w, [&w, taps]() {
+            for (const QString &t : taps) {
+                int x = t.section(',', 0, 0).toInt(), y = t.section(',', 1, 1).toInt();
+                w.device()->pen(SimDevice::PenDown, x, y);
+                w.device()->pen(SimDevice::PenUp, x, y);
+            }
+        });
+        QString out = cli.value(shotOpt);
+        QTimer::singleShot(wait, &w, [&w, out]() {
+            w.grab().save(out);
+            w.device()->stop();
+            QApplication::quit();
+        });
+    }
+    return app.exec();
+}

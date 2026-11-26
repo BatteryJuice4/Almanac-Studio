@@ -1,0 +1,88 @@
+# Almanac Studio: the app-making tool for Almanac (Qt 6, C++17). See README.md.
+#
+# It embeds the device's own simulator (the OS repo's sim/simlib.h) so apps run exactly
+# as they do on the device, and checks Lua with the device's own Lua.
+cmake_minimum_required(VERSION 3.21)
+project(almanac_studio VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS ON)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Debug)
+endif()
+
+# The device OS repo, as a git submodule pinned to a commit.
+set(ALMANAC_OS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/os CACHE PATH "Almanac OS checkout")
+get_filename_component(PDA_ROOT ${ALMANAC_OS_DIR} ABSOLUTE)
+if(NOT EXISTS ${PDA_ROOT}/sim/simlib.cmake)
+    message(FATAL_ERROR "No Almanac OS code (with sim/simlib.cmake) in ${PDA_ROOT}: run "
+                        "'git submodule update --init os' (or set ALMANAC_OS_DIR)")
+endif()
+include(${PDA_ROOT}/firmware/shared.cmake)
+include(${PDA_ROOT}/sim/simlib.cmake)
+
+# Qt is LGPLv3: link it dynamically (the default for distro and official Qt builds).
+find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(PNG REQUIRED IMPORTED_TARGET libpng)
+find_package(Threads REQUIRED)
+
+# ---- The simulated device (the OS, its apps, Lua, the simulator's HAL) ------------------
+add_library(almanac_device STATIC ${PDA_SHARED_SOURCES} ${PDA_SIMLIB_SOURCES})
+target_include_directories(almanac_device PUBLIC ${PDA_SHARED_INCLUDE_DIRS} ${PDA_SIMLIB_INCLUDE_DIRS})
+target_compile_definitions(almanac_device PUBLIC ${PDA_SHARED_DEFINITIONS} ${PDA_SIMLIB_DEFINITIONS}
+    PRIVATE PDA_SIM_REF_DIR="${PDA_ROOT}/tests/ui/ref" PDA_SIM_ROOT_DIR="${PDA_ROOT}")
+target_compile_options(almanac_device PRIVATE -Wno-unused-parameter -Wno-missing-field-initializers)
+target_link_libraries(almanac_device PUBLIC PkgConfig::PNG Threads::Threads m)
+
+# ---- The app API's names, for the editor's completion: read from the OS's Lua bindings --
+file(STRINGS ${PDA_ROOT}/firmware/lua/lua_pda.c PDA_API_LINES REGEX "^ +\\{\"[A-Za-z_]+\", (l_|PDA_)")
+set(PDA_API_NAMES "")
+foreach(line ${PDA_API_LINES})
+    string(REGEX REPLACE "^ +\\{\"([A-Za-z_]+)\".*" "\\1" name "${line}")
+    string(APPEND PDA_API_NAMES "    \"pda.${name}\",\n")
+endforeach()
+file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/gen/api_names.h
+     CONTENT "// Generated from the OS's firmware/lua/lua_pda.c by CMakeLists.txt.\nstatic const char *const kApiNames[] = {\n${PDA_API_NAMES}};\n")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PDA_ROOT}/firmware/lua/lua_pda.c)
+
+# ---- Studio's own code, without windows (tested on its own) -----------------------------
+add_library(studio_core STATIC
+    src/project.cpp
+    src/luacheck.cpp
+    src/simdevice.cpp
+)
+target_include_directories(studio_core PUBLIC src)
+target_link_libraries(studio_core PUBLIC almanac_device Qt6::Core Qt6::Gui)
+target_compile_options(studio_core PRIVATE -Wall -Wextra)
+
+# ---- The app ---------------------------------------------------------------------------
+add_executable(almanac-studio
+    src/main.cpp
+    src/mainwindow.cpp
+    src/simview.cpp
+    src/codeeditor.cpp
+    src/luahighlighter.cpp
+    src/consoleview.cpp
+)
+target_link_libraries(almanac-studio PRIVATE studio_core Qt6::Widgets)
+target_compile_options(almanac-studio PRIVATE -Wall -Wextra)
+target_compile_definitions(almanac-studio PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")
+target_include_directories(almanac-studio PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/gen)
+
+# ---- Tests -------------------------------------------------------------------------------
+enable_testing()
+find_package(Qt6 COMPONENTS Test)
+if(Qt6Test_FOUND)
+    foreach(t test_project test_device)
+        add_executable(${t} tests/${t}.cpp)
+        target_link_libraries(${t} PRIVATE studio_core Qt6::Test)
+        target_compile_definitions(${t} PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")
+        add_test(NAME ${t} COMMAND ${t})
+    endforeach()
+endif()
