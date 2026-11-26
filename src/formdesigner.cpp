@@ -9,9 +9,12 @@
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QGridLayout>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMouseEvent>
+#include <QContextMenuEvent>
+#include <QMenu>
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -87,7 +90,7 @@ QRect FormCanvas::toWidget(const QRect &r) const
 int FormCanvas::handleAt(QPoint p) const
 {
     int s = d_->selected();
-    if (s < 0) {
+    if (s < 0 || d_->selection().size() > 1) {
         return -1;
     }
     QRect r = toWidget(d_->form().controls[s].rectFor(d_->area()));
@@ -134,10 +137,21 @@ void FormCanvas::paintEvent(QPaintEvent *)
             QString t = cs[i].prop("text").toString();
             p.drawText(r, Qt::AlignCenter, t.isEmpty() ? cs[i].kind : t);
         }
-        if (i != d_->selected()) {
-            p.setPen(QPen(kOutline, 1, Qt::DotLine));
-            p.drawRect(r.adjusted(-1, -1, 0, 0));
+        if (i == d_->selected()) {
+            continue;
         }
+        if (d_->selection().contains(i)) {
+            p.setPen(QPen(kSelect, 2, Qt::DashLine));
+        } else {
+            p.setPen(QPen(kOutline, 1, Qt::DotLine));
+        }
+        p.drawRect(r.adjusted(-1, -1, 0, 0));
+    }
+    if (drag_ == Band && !band_.isEmpty()) {
+        p.setPen(QPen(kSelect, 1, Qt::DashLine));
+        p.setBrush(QColor(kSelect.red(), kSelect.green(), kSelect.blue(), 30));
+        p.drawRect(toWidget(band_));
+        p.setBrush(Qt::NoBrush);
     }
     int s = d_->selected();
     if (s >= 0 && s < cs.size()) {
@@ -146,25 +160,32 @@ void FormCanvas::paintEvent(QPaintEvent *)
         p.drawRect(r);
         p.setPen(kSelect);
         p.setBrush(Qt::white);
+        int nsel = d_->selection().size();
         QPoint pts[8] = {r.topLeft(),     {r.center().x(), r.top()},
                          r.topRight(),    {r.right(), r.center().y()},
                          r.bottomRight(), {r.center().x(), r.bottom()},
                          r.bottomLeft(),  {r.left(), r.center().y()}};
-        for (QPoint pt : pts) {
-            p.drawRect(QRect(pt - QPoint(3, 3), QSize(6, 6)));
+        if (nsel == 1) {
+            for (QPoint pt : pts) {
+                p.drawRect(QRect(pt - QPoint(3, 3), QSize(6, 6)));
+            }
         }
         // Name and place, above the control.
-        QString label = QString("%1  %2,%3  %4×%5")
-                            .arg(cs[s].name)
-                            .arg(cs[s].r.x())
-                            .arg(cs[s].r.y())
-                            .arg(cs[s].r.width())
-                            .arg(cs[s].r.height());
+        QString label = nsel > 1 ? tr("%1 + %2 more").arg(cs[s].name).arg(nsel - 1)
+                                 : QString("%1  %2,%3  %4×%5")
+                                       .arg(cs[s].name)
+                                       .arg(cs[s].r.x())
+                                       .arg(cs[s].r.y())
+                                       .arg(cs[s].r.width())
+                                       .arg(cs[s].r.height());
         QFontMetrics fm(font());
         QRect lr(r.left(), r.top() - fm.height() - 4, fm.horizontalAdvance(label) + 8,
                  fm.height() + 2);
         if (lr.top() < 0) {
             lr.moveTop(r.bottom() + 3);
+        }
+        if (lr.right() > width() - 2) {
+            lr.moveRight(width() - 2);
         }
         p.fillRect(lr, kSelect);
         p.setPen(Qt::white);
@@ -209,12 +230,35 @@ void FormCanvas::mousePressEvent(QMouseEvent *e)
             d_->showTab(cs[hit].name,
                         1 + qBound(0, (ap.x() - tr.x()) * n / qMax(1, tr.width()), n - 1));
         }
-        d_->select(hit);
-        drag_ = hit >= 0 ? Move : None;
+        bool add = e->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier);
+        if (add && hit >= 0) {
+            d_->toggleSelect(hit); // no drag: a click adds or takes away
+            return;
+        }
+        if (hit < 0) {
+            if (!add) {
+                d_->select(-1);
+            }
+            drag_ = Band; // a rubber band from empty space
+            pressApp_ = ap;
+            band_ = QRect();
+            return;
+        }
+        if (!d_->selection().contains(hit)) {
+            d_->select(hit);
+        } else if (hit != d_->selected()) {
+            d_->toggleSelect(hit); // make it the main one: off...
+            d_->toggleSelect(hit); // ...and back on, last
+        }
+        drag_ = Move;
     }
     if (drag_ != None) {
         pressApp_ = ap;
         pressRect_ = d_->form().controls[d_->selected()].r;
+        pressRects_.clear();
+        for (int i : d_->selection()) {
+            pressRects_[i] = d_->form().controls[i].r;
+        }
     }
 }
 
@@ -234,9 +278,33 @@ void FormCanvas::mouseMoveEvent(QMouseEvent *e)
     QPoint dlt = toApp(pos) - pressApp_;
     QRect r = pressRect_;
     const int D = Form::kDesign;
+    if (drag_ == Band) {
+        band_ = QRect(pressApp_, toApp(pos)).normalized();
+        update();
+        return;
+    }
     if (drag_ == Move) {
-        r.moveTo(qBound(0, r.x() + dlt.x(), qMax(0, D - r.width())),
-                 qBound(0, r.y() + dlt.y(), qMax(0, D - r.height())));
+        // The whole selection moves together, kept inside the design area.
+        QRect all;
+        for (const QRect &pr : pressRects_) {
+            all |= pr;
+        }
+        int dx = qBound(-all.x(), dlt.x(), D - (all.x() + all.width()));
+        int dy = qBound(-all.y(), dlt.y(), D - (all.y() + all.height()));
+        QMap<int, QRect> moved;
+        for (auto it = pressRects_.begin(); it != pressRects_.end(); ++it) {
+            moved[it.key()] = it.value().translated(dx, dy);
+        }
+        QString key =
+            QString("drag:%1:%2").arg(d_->selected()).arg(pressApp_.x() * 1000 + pressApp_.y());
+        d_->edit(
+            [moved](Form &f) {
+                for (auto it = moved.begin(); it != moved.end(); ++it) {
+                    f.controls[it.key()].r = it.value();
+                }
+            },
+            key);
+        return;
     } else {
         int l = r.left(), t = r.top(), ri = r.right(), b = r.bottom();
         bool left = handle_ == 0 || handle_ == 6 || handle_ == 7;
@@ -262,9 +330,60 @@ void FormCanvas::mouseMoveEvent(QMouseEvent *e)
     d_->edit([i, r](Form &f) { f.controls[i].r = r; }, key);
 }
 
-void FormCanvas::mouseReleaseEvent(QMouseEvent *)
+void FormCanvas::mouseReleaseEvent(QMouseEvent *e)
 {
+    if (drag_ == Band) {
+        drag_ = None;
+        if (band_.width() > 1 || band_.height() > 1) {
+            d_->selectArea(band_, e->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier));
+        }
+        band_ = QRect();
+        update();
+        return;
+    }
     drag_ = None;
+}
+
+void FormCanvas::contextMenuEvent(QContextMenuEvent *e)
+{
+    QMenu menu(this);
+    int n = d_->selection().size();
+    QMenu *al = menu.addMenu(tr("Align"));
+    struct {
+        const char *text;
+        Align how;
+        int need;
+    } acts[] = {{QT_TR_NOOP("Left Edges"), Align::Left, 2},
+                {QT_TR_NOOP("Centres (Across)"), Align::HCenter, 2},
+                {QT_TR_NOOP("Right Edges"), Align::Right, 2},
+                {nullptr, Align::Left, 0},
+                {QT_TR_NOOP("Top Edges"), Align::Top, 2},
+                {QT_TR_NOOP("Middles (Down)"), Align::VCenter, 2},
+                {QT_TR_NOOP("Bottom Edges"), Align::Bottom, 2},
+                {nullptr, Align::Left, 0},
+                {QT_TR_NOOP("Same Width"), Align::SameWidth, 2},
+                {QT_TR_NOOP("Same Height"), Align::SameHeight, 2},
+                {nullptr, Align::Left, 0},
+                {QT_TR_NOOP("Spread Across"), Align::SpreadH, 3},
+                {QT_TR_NOOP("Spread Down"), Align::SpreadV, 3}};
+    for (auto a : acts) {
+        if (!a.text) {
+            al->addSeparator();
+            continue;
+        }
+        Align how = a.how;
+        QAction *act = al->addAction(tr(a.text), [this, how]() { d_->align(how); });
+        act->setEnabled(n >= a.need);
+    }
+    al->setEnabled(n >= 2);
+    menu.addSeparator();
+    menu.addAction(tr("Select All"), QKeySequence::SelectAll, [this]() { d_->selectAll(); });
+    menu.addAction(tr("Copy"), QKeySequence(Qt::CTRL | Qt::Key_D),
+                   [this]() { d_->duplicateSelected(); })
+        ->setEnabled(n > 0);
+    menu.addAction(tr("Delete"), QKeySequence::Delete, [this]() { d_->removeSelected(); })
+        ->setEnabled(n > 0);
+    menu.exec(e->globalPos());
 }
 
 void FormCanvas::keyPressEvent(QKeyEvent *e)
@@ -359,6 +478,7 @@ FormDesigner::FormDesigner(const QString &path, SimDevice *device, QWidget *pare
     sc(QKeySequence::Undo, [this]() { undo(); });
     sc(QKeySequence::Redo, [this]() { redo(); });
     sc(QKeySequence(Qt::CTRL | Qt::Key_D), [this]() { duplicateSelected(); });
+    sc(QKeySequence::SelectAll, [this]() { selectAll(); });
 }
 
 QString FormDesigner::formName() const
@@ -427,9 +547,74 @@ void FormDesigner::select(int index)
     placing_.clear();
     palette_->clearSelection();
     sel_ = index >= 0 && index < form_.controls.size() ? index : -1;
+    multi_.clear();
+    if (sel_ >= 0) {
+        multi_ << sel_;
+    }
     lastMerge_.clear();
     buildProps();
     canvas_->update();
+}
+
+void FormDesigner::toggleSelect(int index)
+{
+    if (index < 0 || index >= form_.controls.size()) {
+        return;
+    }
+    placing_.clear();
+    if (multi_.contains(index)) {
+        multi_.removeAll(index);
+    } else {
+        multi_ << index;
+    }
+    sel_ = multi_.isEmpty() ? -1 : multi_.last();
+    lastMerge_.clear();
+    buildProps();
+    canvas_->update();
+}
+
+void FormDesigner::selectArea(const QRect &app, bool add)
+{
+    if (!add) {
+        multi_.clear();
+    }
+    for (int i = 0; i < form_.controls.size(); i++) {
+        if (isShown(form_.controls[i]) && form_.controls[i].rectFor(area_).intersects(app) &&
+            !multi_.contains(i)) {
+            multi_ << i;
+        }
+    }
+    sel_ = multi_.isEmpty() ? -1 : multi_.last();
+    lastMerge_.clear();
+    buildProps();
+    canvas_->update();
+}
+
+void FormDesigner::selectAll()
+{
+    selectArea(QRect(-10000, -10000, 20000, 20000), false);
+}
+
+void FormDesigner::align(Align how)
+{
+    if (multi_.size() < 2) {
+        return;
+    }
+    QList<int> which = multi_;
+    int ref = sel_;
+    edit([which, ref, how](Form &f) { f.align(which, ref, how); });
+}
+
+void FormDesigner::fixSelection()
+{
+    QList<int> keep;
+    for (int i : multi_) {
+        if (i >= 0 && i < form_.controls.size()) {
+            keep << i;
+        }
+    }
+    multi_ = keep;
+    sel_ = multi_.contains(sel_) ? sel_ : (multi_.isEmpty() ? -1 : multi_.last());
 }
 
 void FormDesigner::place(QPoint at)
@@ -476,9 +661,7 @@ void FormDesigner::undo()
     redo_.append(form_);
     form_ = undo_.takeLast();
     lastMerge_.clear();
-    if (sel_ >= form_.controls.size()) {
-        sel_ = -1;
-    }
+    fixSelection();
     setModified(true);
     buildProps();
     updateProblems();
@@ -494,9 +677,7 @@ void FormDesigner::redo()
     undo_.append(form_);
     form_ = redo_.takeLast();
     lastMerge_.clear();
-    if (sel_ >= form_.controls.size()) {
-        sel_ = -1;
-    }
+    fixSelection();
     setModified(true);
     buildProps();
     updateProblems();
@@ -506,16 +687,22 @@ void FormDesigner::redo()
 
 void FormDesigner::removeSelected()
 {
-    if (sel_ < 0) {
+    if (multi_.isEmpty()) {
         return;
     }
-    int i = sel_;
-    QString name = form_.controls[i].name;
-    select(-1); // before the edit: the index is gone after it
-    edit([i, name](Form &f) {
-        f.controls.remove(i);
+    QList<int> gone = multi_;
+    std::sort(gone.begin(), gone.end(), std::greater<int>());
+    QStringList names;
+    for (int i : gone) {
+        names << form_.controls[i].name;
+    }
+    select(-1); // before the edit: the indexes are gone after it
+    edit([gone, names](Form &f) {
+        for (int i : gone) {
+            f.controls.remove(i);
+        }
         for (FormControl &c : f.controls) {
-            if (c.tabs == name) {
+            if (names.contains(c.tabs)) {
                 c.tabs.clear(); // its tab row is gone
             }
         }
@@ -524,38 +711,62 @@ void FormDesigner::removeSelected()
 
 void FormDesigner::duplicateSelected()
 {
-    if (sel_ < 0) {
+    if (multi_.isEmpty()) {
         return;
     }
-    FormControl c = form_.controls[sel_];
-    c.name = form_.freeName(c.kind == "checkbox"       ? "check"
-                            : c.kind == "repeatbutton" ? "repeat"
-                                                       : c.kind);
-    c.id = form_.freeId();
-    c.r.translate(6, 6);
-    c.r.moveLeft(qMin(c.r.x(), qMax(0, Form::kDesign - c.r.width())));
-    c.r.moveTop(qMin(c.r.y(), qMax(0, Form::kDesign - c.r.height())));
-    if (c.props.contains("cell") || c.props.contains("draw")) {
+    // Copies keep their places relative to each other, 6 pixels down and right.
+    QList<int> from = multi_;
+    std::sort(from.begin(), from.end());
+    QRect all;
+    for (int i : from) {
+        all |= form_.controls[i].r;
+    }
+    int dx = qMin(6, Form::kDesign - (all.x() + all.width()));
+    int dy = qMin(6, Form::kDesign - (all.y() + all.height()));
+    Form scratch = form_;
+    QVector<FormControl> copies;
+    for (int i : from) {
+        FormControl c = form_.controls[i];
+        c.name = scratch.freeName(c.kind == "checkbox"       ? "check"
+                                  : c.kind == "repeatbutton" ? "repeat"
+                                                             : c.kind);
+        c.id = scratch.freeId();
+        c.r.translate(dx, dy);
         c.props.remove("cell");
         c.props.remove("draw");
+        scratch.controls << c; // so the next copy gets another name and id
+        copies << c;
     }
-    edit([c](Form &f) { f.controls << c; });
-    select(form_.controls.size() - 1);
+    int first = form_.controls.size();
+    edit([copies](Form &f) { f.controls << copies; });
+    select(-1);
+    for (int k = 0; k < copies.size(); k++) {
+        multi_ << first + k;
+    }
+    sel_ = multi_.last();
+    buildProps();
+    canvas_->update();
 }
 
 void FormDesigner::nudge(int dx, int dy)
 {
-    if (sel_ < 0) {
+    if (multi_.isEmpty()) {
         return;
     }
-    int i = sel_;
+    QList<int> which = multi_;
+    QRect all;
+    for (int i : which) {
+        all |= form_.controls[i].r;
+    }
+    dx = qBound(-all.x(), dx, Form::kDesign - (all.x() + all.width()));
+    dy = qBound(-all.y(), dy, Form::kDesign - (all.y() + all.height()));
     edit(
-        [i, dx, dy](Form &f) {
-            QRect &r = f.controls[i].r;
-            r.moveTo(qBound(0, r.x() + dx, qMax(0, Form::kDesign - r.width())),
-                     qBound(0, r.y() + dy, qMax(0, Form::kDesign - r.height())));
+        [which, dx, dy](Form &f) {
+            for (int i : which) {
+                f.controls[i].r.translate(dx, dy);
+            }
         },
-        QString("nudge:%1").arg(i));
+        QString("nudge:%1").arg(sel_));
 }
 
 int FormDesigner::shownTab(const FormControl &tabs) const
@@ -572,8 +783,11 @@ void FormDesigner::showTab(const QString &tabsName, int tab)
         return;
     }
     shown_[tabsName] = tab;
-    if (sel_ >= 0 && !isShown(form_.controls[sel_])) {
-        select(-1);
+    for (int i : multi_) {
+        if (!isShown(form_.controls[i])) {
+            select(-1);
+            break;
+        }
     }
     canvas_->update();
     emit formChanged();
@@ -628,6 +842,58 @@ void FormDesigner::updateProblems()
                        .arg(Form::kMaxControls));
 }
 
+void FormDesigner::buildAlignPanel(QFormLayout *form)
+{
+    form->addRow(new QLabel(tr("<b>%1 controls</b>").arg(multi_.size())));
+    auto *note = new QLabel(tr("The others line up with <b>%1</b>, the one chosen last (click "
+                               "another of them to choose it). Drag or use the arrows to move "
+                               "them all.")
+                                .arg(form_.controls[sel_].name));
+    note->setWordWrap(true);
+    form->addRow(note);
+    struct {
+        const char *text, *tip;
+        Align how;
+        int need;
+    } acts[] = {
+        {QT_TR_NOOP("Left"), QT_TR_NOOP("Line up the left edges"), Align::Left, 2},
+        {QT_TR_NOOP("Centre"), QT_TR_NOOP("Line up the centres, across"), Align::HCenter, 2},
+        {QT_TR_NOOP("Right"), QT_TR_NOOP("Line up the right edges"), Align::Right, 2},
+        {QT_TR_NOOP("Top"), QT_TR_NOOP("Line up the top edges"), Align::Top, 2},
+        {QT_TR_NOOP("Middle"), QT_TR_NOOP("Line up the middles, down"), Align::VCenter, 2},
+        {QT_TR_NOOP("Bottom"), QT_TR_NOOP("Line up the bottom edges"), Align::Bottom, 2},
+        {QT_TR_NOOP("Same width"), QT_TR_NOOP("Make them as wide as the main one"),
+         Align::SameWidth, 2},
+        {QT_TR_NOOP("Same height"), QT_TR_NOOP("Make them as tall as the main one"),
+         Align::SameHeight, 2},
+        {QT_TR_NOOP("Spread across"),
+         QT_TR_NOOP("Equal gaps between them, left to right (3 or more)"), Align::SpreadH, 3},
+        {QT_TR_NOOP("Spread down"),
+         QT_TR_NOOP("Equal gaps between them, top to bottom (3 or more)"), Align::SpreadV, 3}};
+    auto *grid = new QGridLayout;
+    int k = 0;
+    for (auto a : acts) {
+        auto *b = new QPushButton(tr(a.text));
+        b->setToolTip(tr(a.tip));
+        b->setEnabled(multi_.size() >= a.need);
+        Align how = a.how;
+        connect(b, &QPushButton::clicked, this, [this, how]() { align(how); });
+        // Rows: left/centre/right, top/middle/bottom, sizes, spreads.
+        int row = k < 3 ? 0 : k < 6 ? 1 : k < 8 ? 2 : 3;
+        int col = k < 6 ? k % 3 : (k - (k < 8 ? 6 : 8));
+        grid->addWidget(b, row, col);
+        k++;
+    }
+    auto *box = new QWidget;
+    box->setLayout(grid);
+    grid->setContentsMargins(0, 0, 0, 0);
+    form->addRow(box);
+    auto *more = new QLabel(tr("Delete removes them, Ctrl+D copies them. Right-click for the "
+                               "same in a menu."));
+    more->setWordWrap(true);
+    form->addRow(more);
+}
+
 void FormDesigner::buildProps()
 {
     delete props_->layout();
@@ -655,9 +921,14 @@ void FormDesigner::buildProps()
         auto *help =
             new QLabel(tr("Choose a control on the left and click on the form to place it. "
                           "Drag to move, drag the handles to size; arrows nudge (Shift: 4 "
-                          "pixels); Delete removes, Ctrl+D copies, Ctrl+Z undoes."));
+                          "pixels); Delete removes, Ctrl+D copies, Ctrl+Z undoes. Shift+click "
+                          "or drag a box around controls to choose several and line them up."));
         help->setWordWrap(true);
         form->addRow(help);
+        return;
+    }
+    if (multi_.size() > 1) {
+        buildAlignPanel(form);
         return;
     }
     const int i = sel_;

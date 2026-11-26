@@ -54,6 +54,20 @@ struct FormControl {
     QRect rectFor(QSize area) const;
 };
 
+// Lining up several controls (the designer's Align actions).
+enum class Align {
+    Left,
+    HCenter,
+    Right, // with the reference control's edge or centre
+    Top,
+    VCenter,
+    Bottom,
+    SameWidth,
+    SameHeight, // as the reference control
+    SpreadH,
+    SpreadV // equal gaps between the outermost two (3 or more controls)
+};
+
 struct Form {
     static constexpr int kDesign = 240;     // forms are designed at 240 x 240
     static constexpr int kMaxControls = 32; // the device's limit per app
@@ -76,4 +90,7 @@ struct Form {
     static bool fromLua(const QByteArray &source, Form *out, QString *error);
     static bool validName(const QString &name);     // F.NAME: A-Z, 0-9, _
     static bool validFormName(const QString &name); // forms/<name>.lua: a-z, 0-9, _
+    // Lines up the controls at `which` (indexes) with the one at `ref` (one of them).
+    // Rectangles stay inside the 240 x 240 design area.
+    void align(const QList<int> &which, int ref, Align how);
 };

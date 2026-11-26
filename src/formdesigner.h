@@ -35,6 +35,7 @@ class FormCanvas : public QWidget
     void mouseMoveEvent(QMouseEvent *) override;
     void mouseReleaseEvent(QMouseEvent *) override;
     void keyPressEvent(QKeyEvent *) override;
+    void contextMenuEvent(QContextMenuEvent *) override;
 
   private:
     int zoom() const;
@@ -46,10 +47,12 @@ class FormCanvas : public QWidget
     FormDesigner *d_;
     SimDevice *device_;
     bool live_ = false;
-    enum { None, Move, Resize } drag_ = None;
+    enum { None, Move, Resize, Band } drag_ = None;
     int handle_ = -1;
     QPoint pressApp_;
     QRect pressRect_;
+    QMap<int, QRect> pressRects_; // every selected control, when moving several
+    QRect band_;                  // the rubber band, in app pixels
 };
 
 class FormDesigner : public QWidget
@@ -83,11 +86,21 @@ class FormDesigner : public QWidget
         return canvas_;
     }
 
+    // The selection: `selected()` is the main control (its fields show, others line up
+    // with it); `selection()` is all of them, the main one last.
     int selected() const
     {
         return sel_;
     }
+    QList<int> selection() const
+    {
+        return multi_;
+    }
     void select(int index);
+    void toggleSelect(int index);                // Shift/Ctrl+click
+    void selectArea(const QRect &app, bool add); // the rubber band
+    void selectAll();
+    void align(Align how);
     QString placing() const
     {
         return placing_;
@@ -114,7 +127,9 @@ class FormDesigner : public QWidget
     void formChanged(); // for the preview
 
   private:
-    void buildProps();      // rebuilds the fields panel for the selection
+    void buildProps(); // rebuilds the fields panel for the selection
+    void buildAlignPanel(QFormLayout *form);
+    void fixSelection();    // after undo/redo: drop indexes that are gone
     void refreshGeometry(); // updates x/y/w/h fields after a drag
     void setModified(bool m);
     void updateProblems();
@@ -126,6 +141,7 @@ class FormDesigner : public QWidget
     QString lastMerge_;
     bool modified_ = false;
     int sel_ = -1;
+    QList<int> multi_;
     QString placing_;
     QSize area_{Form::kDesign, Form::kDesign};
     QMap<QString, int> shown_;

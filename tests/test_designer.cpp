@@ -136,6 +136,103 @@ class TestDesigner : public QObject
         QCOMPARE(back.controls[back.indexOf("LIST1")].tabs, QString("TABS1"));
     }
 
+    void severalAtOnce()
+    {
+        QTemporaryDir tmp;
+        QString path = tmp.path() + "/main.lua";
+        Form start;
+        for (QPoint p : {QPoint(10, 20), QPoint(60, 80), QPoint(120, 140), QPoint(200, 200)}) {
+            FormControl c = start.make("button", p);
+            c.r.setSize({30, 15});
+            start.controls << c;
+        }
+        start.controls[3].r = QRect(180, 200, 50, 20);
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(start.toLua("main"));
+        f.close();
+
+        SimDevice dev(tmp.path() + "/device");
+        FormDesigner d(path, &dev);
+        QString err;
+        QVERIFY2(d.load(&err), qPrintable(err));
+        d.resize(1000, 700);
+        d.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&d));
+        FormCanvas *c = d.canvas();
+        auto rect = [&](int i) { return d.form().controls[i].r; };
+
+        // Click one, Shift+click another: both chosen, the last is the main one.
+        QTest::mouseClick(c, Qt::LeftButton, {}, at(c, &d, {15, 25}));
+        QTest::mouseClick(c, Qt::LeftButton, Qt::ShiftModifier, at(c, &d, {65, 85}));
+        QCOMPARE(d.selection(), QList<int>({0, 1}));
+        QCOMPARE(d.selected(), 1);
+        // Shift+click again takes it away.
+        QTest::mouseClick(c, Qt::LeftButton, Qt::ShiftModifier, at(c, &d, {65, 85}));
+        QCOMPARE(d.selection(), QList<int>({0}));
+        QCOMPARE(d.selected(), 0);
+
+        // A rubber band from empty space around the first three.
+        QTest::mousePress(c, Qt::LeftButton, {}, at(c, &d, {2, 2}));
+        QTest::mouseMove(c, at(c, &d, {100, 100}));
+        QTest::mouseMove(c, at(c, &d, {150, 160}));
+        QTest::mouseRelease(c, Qt::LeftButton, {}, at(c, &d, {150, 160}));
+        QCOMPARE(d.selection().size(), 3);
+        QVERIFY(!d.selection().contains(3));
+
+        // Align left with the main one (the last chosen: index 2, x 120).
+        int ref = d.selected();
+        d.align(Align::Left);
+        for (int i : d.selection()) {
+            QCOMPARE(rect(i).x(), rect(ref).x());
+        }
+        d.undo();
+        QCOMPARE(rect(0).x(), 10);
+        QCOMPARE(d.selection().size(), 3); // still chosen after undo
+
+        // The panel offers the align buttons.
+        if (qEnvironmentVariableIsSet("STUDIO_MULTI_SHOT")) {
+            QTest::qWait(50);
+            d.grab().save(qEnvironmentVariable("STUDIO_MULTI_SHOT"));
+        }
+
+        // Dragging one drags them all; the group stops at the edge.
+        QTest::mousePress(c, Qt::LeftButton, {}, at(c, &d, {65, 85}));
+        QTest::mouseMove(c, at(c, &d, {70, 90}));
+        QTest::mouseMove(c, at(c, &d, {75, 95}));
+        QTest::mouseRelease(c, Qt::LeftButton, {}, at(c, &d, {75, 95}));
+        QCOMPARE(rect(0).topLeft(), QPoint(20, 30));
+        QCOMPARE(rect(2).topLeft(), QPoint(130, 150));
+        QCOMPARE(rect(3).topLeft(), QPoint(180, 200)); // not chosen
+        QCOMPARE(d.selected(), 1);                     // the one dragged became the main one
+        c->setFocus();
+        for (int k = 0; k < 40; k++) {
+            QTest::keyClick(c, Qt::Key_Left, Qt::ShiftModifier);
+        }
+        QCOMPARE(rect(0).x(), 0);
+        QCOMPARE(rect(1).x(), 50); // kept their distance
+        d.undo();                  // the nudges are one step
+        QCOMPARE(rect(0).x(), 20);
+
+        // Copy them all, then delete the copies.
+        int n = d.form().controls.size();
+        QTest::keyClick(c, Qt::Key_D, Qt::ControlModifier);
+        QCOMPARE(d.form().controls.size(), n + 3);
+        QCOMPARE(d.selection().size(), 3);
+        QSet<QString> names;
+        for (const FormControl &fc : d.form().controls) {
+            names << fc.name;
+        }
+        QCOMPARE(names.size(), n + 3);
+        QTest::keyClick(c, Qt::Key_Delete);
+        QCOMPARE(d.form().controls.size(), n);
+        QVERIFY(d.selection().isEmpty());
+
+        // Ctrl+A chooses every control.
+        QTest::keyClick(c, Qt::Key_A, Qt::ControlModifier);
+        QCOMPARE(d.selection().size(), n);
+    }
+
     void imageEditor()
     {
         PbmIcon img(60, 20);

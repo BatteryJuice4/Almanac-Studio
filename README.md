@@ -35,7 +35,10 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   common ones.
 - **Form designer** (Project ▸ New Form, or open a file in `forms/`): choose a control
   from the palette and click to place it; drag to move, drag the handles to size, arrows
-  nudge; set each control's name, id, fields, tab and which screen edges it follows (for
+  nudge. Shift+click, a box dragged around them, or Ctrl+A chooses several: they move,
+  copy and delete together, and line up with the one chosen last (left, centre, right,
+  top, middle, bottom, same width or height, spread evenly; buttons in the fields panel or
+  a right-click menu). Set each control's name, id, fields, tab and which screen edges it follows (for
   apps with `"screen": "any"`). An **Image** control has a Draw button that opens the
   bitmap editor (1 bit, up to 160 × 160); its bits are written into the form as hex. The canvas is the device itself drawing the form (a
   preview app on the simulated device), so what you see is what the app shows. Forms are

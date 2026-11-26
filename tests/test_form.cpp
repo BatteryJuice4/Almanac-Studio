@@ -95,6 +95,47 @@ class TestForm : public QObject
         QCOMPARE(QString(g.toLua("main")), QString(lua));
     }
 
+    void aligns()
+    {
+        Form f;
+        for (QRect r : {QRect(10, 10, 50, 20), QRect(40, 60, 30, 10), QRect(100, 100, 80, 40)}) {
+            FormControl c = f.make("button", r.topLeft());
+            c.r = r;
+            f.controls << c;
+        }
+        Form g = f;
+        g.align({0, 1, 2}, 0, Align::Left);
+        QCOMPARE(g.controls[1].r.x(), 10);
+        QCOMPARE(g.controls[2].r.x(), 10);
+        QCOMPARE(g.controls[0].r, f.controls[0].r); // the reference stays
+        g = f;
+        g.align({0, 2}, 2, Align::Right);
+        QCOMPARE(g.controls[0].r.x() + 50, 180);
+        QCOMPARE(g.controls[1].r, f.controls[1].r); // not in the selection
+        g = f;
+        g.align({0, 1}, 0, Align::VCenter);
+        QCOMPARE(g.controls[1].r.y(), 15);
+        g = f;
+        g.align({0, 1, 2}, 2, Align::SameWidth);
+        QCOMPARE(g.controls[0].r.width(), 80);
+        QCOMPARE(g.controls[1].r.size(), QSize(80, 10));
+        // Spread: outermost stay, equal gaps between.
+        g = f;
+        g.align({2, 0, 1}, 0, Align::SpreadH);
+        QCOMPARE(g.controls[0].r.x(), 10);
+        QCOMPARE(g.controls[2].r.x(), 100);
+        // span 10..180 = 170, widths 160, gaps 5: 10-60, 65-95, 100-180
+        QCOMPARE(g.controls[1].r.x(), 65);
+        g = f;
+        g.align({0, 1}, 0, Align::SpreadV); // needs three
+        QCOMPARE(g.controls[1].r, f.controls[1].r);
+        // Stays inside the design area.
+        g = f;
+        g.controls[0].r = QRect(200, 0, 40, 10);
+        g.align({0, 2}, 0, Align::Left);
+        QCOMPARE(g.controls[2].r.x(), Form::kDesign - 80);
+    }
+
     void images()
     {
         Form f;

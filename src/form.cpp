@@ -763,3 +763,84 @@ bool Form::fromLua(const QByteArray &source, Form *out, QString *error)
     *out = f;
     return true;
 }
+
+void Form::align(const QList<int> &which, int ref, Align how)
+{
+    if (which.size() < 2 || ref < 0 || ref >= controls.size()) {
+        return;
+    }
+    const QRect R = controls[ref].r;
+    auto inside = [](QRect r) {
+        r.setWidth(qMin(r.width(), kDesign));
+        r.setHeight(qMin(r.height(), kDesign));
+        r.moveLeft(qBound(0, r.x(), kDesign - r.width()));
+        r.moveTop(qBound(0, r.y(), kDesign - r.height()));
+        return r;
+    };
+    if (how == Align::SpreadH || how == Align::SpreadV) {
+        if (which.size() < 3) {
+            return;
+        }
+        bool h = how == Align::SpreadH;
+        QList<int> order = which;
+        std::sort(order.begin(), order.end(), [&](int a, int b) {
+            const QRect &ra = controls[a].r, &rb = controls[b].r;
+            return h ? ra.x() < rb.x() : ra.y() < rb.y();
+        });
+        const QRect &first = controls[order.first()].r, &last = controls[order.last()].r;
+        int span = h ? last.x() + last.width() - first.x() : last.y() + last.height() - first.y();
+        int sizes = 0;
+        for (int i : order) {
+            sizes += h ? controls[i].r.width() : controls[i].r.height();
+        }
+        double gap = double(span - sizes) / (order.size() - 1);
+        double at = h ? first.x() : first.y();
+        for (int i : order) {
+            QRect &r = controls[i].r;
+            if (h) {
+                r.moveLeft(qRound(at));
+                at += r.width() + gap;
+            } else {
+                r.moveTop(qRound(at));
+                at += r.height() + gap;
+            }
+            r = inside(r);
+        }
+        return;
+    }
+    for (int i : which) {
+        if (i < 0 || i >= controls.size() || i == ref) {
+            continue;
+        }
+        QRect &r = controls[i].r;
+        switch (how) {
+        case Align::Left:
+            r.moveLeft(R.left());
+            break;
+        case Align::HCenter:
+            r.moveLeft(R.x() + (R.width() - r.width()) / 2);
+            break;
+        case Align::Right:
+            r.moveLeft(R.x() + R.width() - r.width());
+            break;
+        case Align::Top:
+            r.moveTop(R.top());
+            break;
+        case Align::VCenter:
+            r.moveTop(R.y() + (R.height() - r.height()) / 2);
+            break;
+        case Align::Bottom:
+            r.moveTop(R.y() + R.height() - r.height());
+            break;
+        case Align::SameWidth:
+            r.setWidth(R.width());
+            break;
+        case Align::SameHeight:
+            r.setHeight(R.height());
+            break;
+        default:
+            break;
+        }
+        r = inside(r);
+    }
+}

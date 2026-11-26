@@ -75,7 +75,8 @@ os/         the Almanac OS repo (submodule, pinned)
       device's Lua against a recording `pda`, twice at two screen sizes (anchors). Live
       preview: the `studio-form` package on Studio's simulated device. Image control
       (2026-11-26): the icon editor in image mode, bits written as hex through a local
-      `hex()` in the form. Not yet: aligning several controls at once.
+      `hex()` in the form. Several controls at once (2026-11-26): Shift+click, rubber band, Ctrl+A;
+      move, nudge, copy, delete together; align, same size, spread (`Form::align`).
 - [x] Icon editor (1-bit `icon.pbm`, read as the device reads it), App Details (manifest,
       with the device's limits and `pkg_category_ok()`), Check Package (the device's
       package rules; Run stops on errors), Install to Card (a mounted card, as a USB copy
