@@ -67,14 +67,16 @@ void IconCanvas::redo()
 // a smaller icon is seen at its real place.
 int IconCanvas::cell() const
 {
-    return qMax(4, qMin(width() - 2, height() - 2) / PbmIcon::kMax);
+    int side = qMax(frame_, qMax(icon_.width(), icon_.height()));
+    return qMax(2, qMin(width() - 2, height() - 2) / side);
 }
 
 QPoint IconCanvas::origin() const
 {
-    int s = cell() * PbmIcon::kMax;
-    return {(width() - s) / 2 + cell() * ((PbmIcon::kMax - icon_.width()) / 2),
-            (height() - s) / 2 + cell() * ((PbmIcon::kMax - icon_.height()) / 2)};
+    int side = qMax(frame_, qMax(icon_.width(), icon_.height()));
+    int s = cell() * side;
+    return {(width() - s) / 2 + cell() * ((side - icon_.width()) / 2),
+            (height() - s) / 2 + cell() * ((side - icon_.height()) / 2)};
 }
 
 bool IconCanvas::cellAt(QPoint p, int *x, int *y) const
@@ -93,7 +95,7 @@ bool IconCanvas::cellAt(QPoint p, int *x, int *y) const
 void IconCanvas::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
-    int c = cell(), s = c * PbmIcon::kMax;
+    int c = cell(), s = c * qMax(frame_, qMax(icon_.width(), icon_.height()));
     QRect full((width() - s) / 2, (height() - s) / 2, s, s);
     p.fillRect(rect(), palette().window());
     p.fillRect(full, QColor(225, 225, 225)); // outside the icon but inside the launcher's 32 x 32
@@ -193,6 +195,19 @@ IconEditor::IconEditor(const QString &path, QWidget *parent) : QDialog(parent), 
             loaded_ = false;
         }
     }
+    build(icon, PbmIcon::kMax);
+}
+
+IconEditor::IconEditor(const PbmIcon &bitmap, QWidget *parent) : QDialog(parent), image_(true)
+{
+    setWindowTitle(tr("Image"));
+    canvas_ = new IconCanvas;
+    canvas_->setFrame(1);
+    build(bitmap, PbmIcon::kMaxImage);
+}
+
+void IconEditor::build(const PbmIcon &icon, int maxSide)
+{
     canvas_->setIcon(icon);
 
     auto *pencil = new QToolButton;
@@ -242,7 +257,7 @@ IconEditor::IconEditor(const QString &path, QWidget *parent) : QDialog(parent), 
     w_ = new QSpinBox;
     h_ = new QSpinBox;
     for (QSpinBox *s : {w_, h_}) {
-        s->setRange(8, PbmIcon::kMax);
+        s->setRange(image_ ? 1 : 8, maxSide);
     }
     w_->setValue(icon.width());
     h_->setValue(icon.height());
@@ -265,7 +280,10 @@ IconEditor::IconEditor(const QString &path, QWidget *parent) : QDialog(parent), 
     preview_ = new QLabel;
     size_ = new QLabel;
     size_->setWordWrap(true);
-    auto *help = new QLabel(tr("Left button draws, right button erases. The grey border is "
+    auto *help =
+        new QLabel(image_ ? tr("Left button draws, right button erases. The image is "
+                               "drawn in the middle of its control.")
+                          : tr("Left button draws, right button erases. The grey border is "
                                "the rest of the launcher's 32 × 32 space; 24 × 24 to 32 × 32 "
                                "looks right."));
     help->setWordWrap(true);
@@ -285,7 +303,7 @@ IconEditor::IconEditor(const QString &path, QWidget *parent) : QDialog(parent), 
     tools->addLayout(moves);
     tools->addWidget(new QLabel(tr("Size:")));
     tools->addLayout(sizeRow);
-    tools->addWidget(new QLabel(tr("In the launcher:")));
+    tools->addWidget(new QLabel(image_ ? tr("Actual size:") : tr("In the launcher:")));
     tools->addWidget(preview_);
     tools->addWidget(size_);
     tools->addStretch(1);
@@ -297,7 +315,8 @@ IconEditor::IconEditor(const QString &path, QWidget *parent) : QDialog(parent), 
     side->setFixedWidth(190);
     body->addWidget(side);
 
-    auto *bb = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel);
+    auto *bb = new QDialogButtonBox((image_ ? QDialogButtonBox::Ok : QDialogButtonBox::Save) |
+                                    QDialogButtonBox::Cancel);
     connect(bb, &QDialogButtonBox::accepted, this, &IconEditor::accept);
     connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
     auto *main = new QVBoxLayout(this);
@@ -318,6 +337,15 @@ void IconEditor::updatePreview()
         w_->setValue(i.width());
         h_->setValue(i.height());
     }
+    if (image_) {
+        QImage img = i.toImage(false).copy((qMax(32, qMax(i.width(), i.height())) - i.width()) / 2,
+                                           (qMax(32, qMax(i.width(), i.height())) - i.height()) / 2,
+                                           i.width(), i.height());
+        preview_->setPixmap(QPixmap::fromImage(img));
+        size_->setText(
+            tr("%1 × %2, %3 bytes").arg(i.width()).arg(i.height()).arg(i.toBits().size()));
+        return;
+    }
     // As shown (1x and 2x, the device's pixels are ~0.28 mm), and selected.
     QImage n = i.toImage(false), s = i.toImage(true);
     QImage strip(32 * 2 + 8 + 64 + 8 + 64, 64, QImage::Format_RGB32);
@@ -334,6 +362,10 @@ void IconEditor::updatePreview()
 
 void IconEditor::accept()
 {
+    if (image_) {
+        QDialog::accept();
+        return;
+    }
     QFile f(path_);
     QByteArray data = canvas_->icon().toPbm();
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(data) != data.size()) {

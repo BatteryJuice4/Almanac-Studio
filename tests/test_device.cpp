@@ -6,6 +6,7 @@
 #include <QtTest>
 
 #include "form.h"
+#include "pbmicon.h"
 #include "project.h"
 #include "simdevice.h"
 
@@ -108,13 +109,18 @@ class TestDevice : public QObject
         QVERIFY(Project::create(tmp.path(), "formy", "Formy", &p, &err));
         Form f;
         f.title = "Formy";
-        for (const FormControl &k :
-             {f.make("tabs", {4, 18}), f.make("button", {8, 50}), f.make("slider", {8, 80}),
-              f.make("gadget", {170, 100}), f.make("table", {8, 100})}) {
+        for (const FormControl &k : {f.make("tabs", {4, 18}), f.make("button", {8, 50}),
+                                     f.make("slider", {8, 80}), f.make("gadget", {170, 100}),
+                                     f.make("table", {8, 100}), f.make("image", {200, 200})}) {
             f.controls << k;
             f.controls.last().id = f.controls.size(); // make() already picks these
         }
         f.controls[1].tabs = f.controls[0].name;
+        PbmIcon dot(8, 8);
+        dot.flood(0, 0, true);
+        f.controls[5].props["bits"] = dot.toBits();
+        f.controls[5].props["width"] = 8;
+        f.controls[5].props["height"] = 8;
         f.controls[1].v = FormControl::Bottom;
         QDir(p.dir).mkpath("forms");
         QFile out(p.path("forms/main.lua"));

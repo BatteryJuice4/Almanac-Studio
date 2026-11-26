@@ -13,7 +13,7 @@
 #include <QVariantMap>
 #include <QVector>
 
-enum class PropType { Text, Int, Bool, Items, Choice, Handler, IntList };
+enum class PropType { Text, Int, Bool, Items, Choice, Handler, IntList, Bitmap };
 
 struct PropDef {
     QString key; // the Lua field

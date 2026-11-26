@@ -4,7 +4,7 @@
 #include <QObject>
 
 PbmIcon::PbmIcon(int w, int h)
-    : w_(qBound(1, w, kMax)), h_(qBound(1, h, kMax)), bits_(w_ * h_, false)
+    : w_(qBound(1, w, kMaxImage)), h_(qBound(1, h, kMaxImage)), bits_(w_ * h_, false)
 {
 }
 
@@ -166,13 +166,41 @@ QByteArray PbmIcon::toPbm() const
     return b;
 }
 
+QByteArray PbmIcon::toBits() const
+{
+    int stride = (w_ + 7) / 8;
+    QByteArray b(stride * h_, '\0');
+    for (int y = 0; y < h_; y++) {
+        for (int x = 0; x < w_; x++) {
+            if (ink(x, y)) {
+                b[y * stride + x / 8] = char((uchar)b[y * stride + x / 8] | (0x80 >> (x % 8)));
+            }
+        }
+    }
+    return b;
+}
+
+PbmIcon PbmIcon::fromBits(const QByteArray &bits, int w, int h)
+{
+    PbmIcon icon(w, h);
+    int stride = (icon.w_ + 7) / 8;
+    for (int y = 0; y < icon.h_; y++) {
+        for (int x = 0; x < icon.w_; x++) {
+            int at = y * stride + x / 8;
+            icon.set(x, y, at < bits.size() && ((uchar)bits[at] & (0x80 >> (x % 8))));
+        }
+    }
+    return icon;
+}
+
 QImage PbmIcon::toImage(bool selected) const
 {
-    QImage img(kMax, kMax, QImage::Format_RGB32);
+    int side = qMax(kMax, qMax(w_, h_));
+    QImage img(side, side, QImage::Format_RGB32);
     QRgb paper = selected ? qRgb(0, 0, 0) : qRgb(255, 255, 255);
     QRgb inkc = selected ? qRgb(255, 255, 255) : qRgb(0, 0, 0);
     img.fill(paper);
-    int ox = (kMax - w_) / 2, oy = (kMax - h_) / 2;
+    int ox = (side - w_) / 2, oy = (side - h_) / 2;
     for (int y = 0; y < h_; y++) {
         for (int x = 0; x < w_; x++) {
             if (ink(x, y)) {

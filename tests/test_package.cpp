@@ -102,6 +102,21 @@ class TestPackage : public QObject
         QCOMPARE(img.pixel(12 + 3, 12 + 4), qRgb(255, 255, 255)); // selected: white ink
     }
 
+    void bits()
+    {
+        PbmIcon a(10, 3);
+        a.set(0, 0, true);
+        a.set(9, 0, true);
+        a.set(8, 2, true);
+        QByteArray b = a.toBits();
+        QCOMPARE(b.size(), 6); // two bytes a row
+        QCOMPARE((uchar)b[0], (uchar)0x80);
+        QCOMPARE((uchar)b[1], (uchar)0x40);
+        QCOMPARE((uchar)b[5], (uchar)0x80);
+        QVERIFY(PbmIcon::fromBits(b, 10, 3) == a);
+        QCOMPARE(PbmIcon(100, 100).width(), 100); // images may be bigger than icons
+    }
+
     void manifest()
     {
         QTemporaryDir tmp;

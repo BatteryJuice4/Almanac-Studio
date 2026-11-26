@@ -36,7 +36,8 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
 - **Form designer** (Project ▸ New Form, or open a file in `forms/`): choose a control
   from the palette and click to place it; drag to move, drag the handles to size, arrows
   nudge; set each control's name, id, fields, tab and which screen edges it follows (for
-  apps with `"screen": "any"`). The canvas is the device itself drawing the form (a
+  apps with `"screen": "any"`). An **Image** control has a Draw button that opens the
+  bitmap editor (1 bit, up to 160 × 160); its bits are written into the form as hex. The canvas is the device itself drawing the form (a
   preview app on the simulated device), so what you see is what the app shows. Forms are
   saved as plain Lua (`forms/<name>.lua`) that the app `require`s:
 

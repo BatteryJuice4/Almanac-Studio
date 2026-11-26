@@ -7,6 +7,8 @@
 
 #include "form.h"
 #include "formdesigner.h"
+#include "iconeditor.h"
+#include "pbmicon.h"
 #include "simdevice.h"
 
 class TestDesigner : public QObject
@@ -132,6 +134,22 @@ class TestDesigner : public QObject
         QCOMPARE(back.controls[back.indexOf("BUTTON1")].r,
                  QRect(QPoint(50, 150), r.size() + QSize(20, 6)));
         QCOMPARE(back.controls[back.indexOf("LIST1")].tabs, QString("TABS1"));
+    }
+
+    void imageEditor()
+    {
+        PbmIcon img(60, 20);
+        for (int x = 0; x < 60; x++) {
+            img.set(x, 0, true);
+            img.set(x, 19, true);
+        }
+        IconEditor dlg(img, nullptr);
+        dlg.show();
+        QTest::qWait(50);
+        QCOMPARE(dlg.canvas()->icon().width(), 60); // wider than an icon may be
+        if (qEnvironmentVariableIsSet("STUDIO_IMG_SHOT")) {
+            dlg.grab().save(qEnvironmentVariable("STUDIO_IMG_SHOT"));
+        }
     }
 };
 

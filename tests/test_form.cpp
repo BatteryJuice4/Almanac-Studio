@@ -95,6 +95,40 @@ class TestForm : public QObject
         QCOMPARE(QString(g.toLua("main")), QString(lua));
     }
 
+    void images()
+    {
+        Form f;
+        FormControl img = f.make("image", {100, 60});
+        img.name = "LOGO";
+        QByteArray bits;
+        for (int i = 0; i < 2 * 12; i++) {
+            bits += char(i % 3 == 0 ? 0x00 : i % 3 == 1 ? 0xff : 0x5a);
+        }
+        img.props["bits"] = bits;
+        img.props["width"] = 12;
+        img.props["height"] = 12;
+        f.controls << img;
+        QVERIFY(f.problems().isEmpty());
+        QByteArray lua = f.toLua("main");
+        if (!lua.contains("hex(\"00ff5a")) {
+            qWarning("%s", lua.constData());
+        }
+        QVERIFY(lua.contains("local function hex(s)"));
+        QVERIFY(lua.contains("bits = hex(\"00ff5a"));
+        QCOMPARE(luaSyntaxError(lua, "app/forms/main.lua"), QString());
+        Form g;
+        QString err;
+        QVERIFY2(Form::fromLua(lua, &g, &err), qPrintable(err));
+        QCOMPARE(g.controls[0].prop("bits").toByteArray(), bits);
+        QCOMPARE(g.controls[0].prop("width").toInt(), 12);
+        QCOMPARE(QString(g.toLua("main")), QString(lua));
+        // Too few bytes for the size is a problem.
+        f.controls[0].props["height"] = 40;
+        QVERIFY(f.problems().join(" ").contains("bitmap is smaller"));
+        // No image, no helper.
+        QVERIFY(!Form().toLua("x").contains("hex("));
+    }
+
     void anchorsPlace()
     {
         Form f = sample();

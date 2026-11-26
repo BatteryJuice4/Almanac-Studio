@@ -20,8 +20,11 @@
 #include <QShortcut>
 #include <QSpinBox>
 #include <QSplitter>
+#include <QTimer>
 #include <QVBoxLayout>
 
+#include "iconeditor.h"
+#include "pbmicon.h"
 #include "simdevice.h"
 
 namespace
@@ -853,6 +856,36 @@ void FormDesigner::buildProps()
                 setProp(l);
             });
             form->addRow(p.label + ":", e);
+            break;
+        }
+        case PropType::Bitmap: {
+            QByteArray bits = v.toByteArray();
+            int bw = c.prop("width").toInt() > 0 ? c.prop("width").toInt()
+                                                 : qMin(c.r.width(), PbmIcon::kMaxImage);
+            int bh = c.prop("height").toInt() > 0 ? c.prop("height").toInt()
+                                                  : qMin(c.r.height(), PbmIcon::kMaxImage);
+            auto *b = new QPushButton(bits.isEmpty() ? tr("Draw...")
+                                                     : tr("Edit (%1 × %2)...").arg(bw).arg(bh));
+            b->setToolTip(tr("Draw the image (1 bit). It is shown in the middle of the control."));
+            connect(b, &QPushButton::clicked, this, [this, i, bits, bw, bh]() {
+                IconEditor dlg(PbmIcon::fromBits(bits, bw, bh), this);
+                if (dlg.exec() != QDialog::Accepted) {
+                    return;
+                }
+                PbmIcon img = dlg.canvas()->icon();
+                edit([i, img](Form &f) {
+                    FormControl &fc = f.controls[i];
+                    fc.props["bits"] = img.toBits();
+                    fc.props["width"] = img.width();
+                    fc.props["height"] = img.height();
+                    // Grow the control to hold the image.
+                    fc.r.setWidth(qMax(fc.r.width(), img.width()));
+                    fc.r.setHeight(qMax(fc.r.height(), img.height()));
+                });
+                // Not now: this button is in the panel being rebuilt.
+                QTimer::singleShot(0, this, &FormDesigner::buildProps);
+            });
+            form->addRow(p.label + ":", b);
             break;
         }
         case PropType::Handler: {

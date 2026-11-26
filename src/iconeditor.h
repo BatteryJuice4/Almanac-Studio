@@ -18,6 +18,11 @@ class IconCanvas : public QWidget
     enum Tool { Pencil, Fill };
     explicit IconCanvas(QWidget *parent = nullptr);
     void setIcon(const PbmIcon &icon);
+    void setFrame(int side)
+    {
+        frame_ = side;
+        update();
+    } // the square shown around it
     const PbmIcon &icon() const
     {
         return icon_;
@@ -52,6 +57,7 @@ class IconCanvas : public QWidget
     PbmIcon icon_;
     QVector<PbmIcon> undo_, redo_;
     Tool tool_ = Pencil;
+    int frame_ = PbmIcon::kMax;
     bool drawing_ = false, ink_ = true;
     QPoint last_{-1, -1};
 };
@@ -62,6 +68,8 @@ class IconEditor : public QDialog
   public:
     // Edits <dir>/icon.pbm (made if missing). Saves on OK.
     explicit IconEditor(const QString &path, QWidget *parent = nullptr);
+    // Edits a bitmap for the image control (no file): read canvas()->icon() after OK.
+    IconEditor(const PbmIcon &bitmap, QWidget *parent);
     bool loadedOk() const
     {
         return loaded_;
@@ -73,10 +81,12 @@ class IconEditor : public QDialog
     }
 
   private:
+    void build(const PbmIcon &icon, int maxSide);
     void updatePreview();
 
     QString path_;
     bool loaded_ = true;
+    bool image_ = false;
     IconCanvas *canvas_;
     QSpinBox *w_, *h_;
     QLabel *preview_, *size_;

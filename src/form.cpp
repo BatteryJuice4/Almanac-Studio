@@ -160,6 +160,14 @@ const QVector<KindDef> &formKinds()
          false,
          {60, 60},
          {handler("draw", QObject::tr("Draw function"))}},
+        {"image",
+         QObject::tr("Image"),
+         3,
+         false,
+         {32, 32},
+         {integer("width", 0, QObject::tr("Bitmap width"), 0, 240),
+          integer("height", 0, QObject::tr("Bitmap height"), 0, 240),
+          {"bits", PropType::Bitmap, QByteArray(), QObject::tr("Bitmap")}}},
     };
     return kinds;
 }
@@ -325,6 +333,17 @@ QStringList Form::problems() const
         if (!QRect(0, 0, kDesign, kDesign).contains(c.r)) {
             out << QObject::tr("%1 goes outside the 240 × 240 app area.").arg(c.name);
         }
+        if (c.kind == "image") {
+            QByteArray b = c.prop("bits").toByteArray();
+            int bw = c.prop("width").toInt() > 0 ? c.prop("width").toInt() : c.r.width();
+            int bh = c.prop("height").toInt() > 0 ? c.prop("height").toInt() : c.r.height();
+            if (!b.isEmpty() && b.size() < (bw + 7) / 8 * bh) {
+                out << QObject::tr("%1: the bitmap is smaller than %2 × %3.")
+                           .arg(c.name)
+                           .arg(bw)
+                           .arg(bh);
+            }
+        }
         if (!c.tabs.isEmpty()) {
             int t = indexOf(c.tabs);
             if (t < 0 || controls[t].kind != "tabs") {
@@ -398,6 +417,16 @@ QByteArray Form::toLua(const QString &formName) const
         o += QString("  %1 = %2,\n").arg(c.name).arg(c.id);
     }
     o += "}\n\n";
+    bool images = false;
+    for (const FormControl &c : controls) {
+        images = images || (c.kind == "image" && !c.prop("bits").toByteArray().isEmpty());
+    }
+    if (images) {
+        o += "-- Images' bits, written as hex: two digits a byte.\n";
+        o += "local function hex(s)\n";
+        o += "  return (s:gsub(\"%x%x\", function(h) return string.char(tonumber(h, 16)) end))\n";
+        o += "end\n\n";
+    }
     o += "function F.create(on)\n";
     o += "  on = on or {}\n";
     o += "  local S = pda.screen()\n";
@@ -462,6 +491,13 @@ QByteArray Form::toLua(const QString &formName) const
                 }
                 if (!q.isEmpty()) {
                     f << QString("%1 = {%2}").arg(p.key, q.join(", "));
+                }
+                break;
+            }
+            case PropType::Bitmap: {
+                QByteArray b = v.toByteArray();
+                if (!b.isEmpty()) {
+                    f << QString("%1 = hex(\"%2\")").arg(p.key, QString::fromLatin1(b.toHex()));
                 }
                 break;
             }
@@ -626,7 +662,14 @@ bool runForm(const QByteArray &src, int w, int h, Run *out, QString *error)
                 lua_pushnil(L);
                 while (lua_next(L, -2)) {
                     if (lua_type(L, -2) == LUA_TSTRING) {
-                        r.t[QString::fromUtf8(lua_tostring(L, -2))] = toVariant(L, -1);
+                        QString key = QString::fromUtf8(lua_tostring(L, -2));
+                        if (key == "bits" && lua_type(L, -1) == LUA_TSTRING) {
+                            size_t n;
+                            const char *b = lua_tolstring(L, -1, &n);
+                            r.t[key] = QByteArray(b, (int)n); // bytes, not text
+                        } else {
+                            r.t[key] = toVariant(L, -1);
+                        }
                     }
                     lua_pop(L, 1);
                 }
@@ -695,6 +738,9 @@ bool Form::fromLua(const QByteArray &source, Form *out, QString *error)
                 break;
             case PropType::IntList:
                 c.props[p.key] = v.toList();
+                break;
+            case PropType::Bitmap:
+                c.props[p.key] = v.toByteArray();
                 break;
             case PropType::Int:
                 c.props[p.key] = v.toInt();
