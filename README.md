@@ -6,7 +6,7 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
 
 ![Studio running an app with an error marked](docs/studio.png)
 
-## What it does (version 0.4)
+## What it does (version 0.5)
 
 - **Projects** are app packages: a folder named `<id>.pda` (`main.lua`,
   `manifest.json`, `icon.pbm`, more `.lua` modules). File ▸ New Project makes one from a
@@ -28,6 +28,12 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   move with your edits and are kept per project.
 
   ![Stopped at a breakpoint](docs/debugger.png)
+- **Guide** (Help ▸ Guide, Ctrl+F1): the SDK guide, *Making Apps for Almanac*, in a tab,
+  read straight from `os/sdk/docs` (no mdBook or browser needed), with its screenshots,
+  contents, links and find. **F1** on a `pda.*` or `app.*` name in the editor opens its
+  description in the reference.
+
+  ![The guide in Studio](docs/guide.png)
 - **Console**: the app's `print()` output and errors (red; click one to open the file at
   the line). Untick "App output only" for the whole OS log. The command line under it
   takes any simulator command (`settime 2026-12-25T09:00`, `power battery 3500`,

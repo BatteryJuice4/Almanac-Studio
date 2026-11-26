@@ -60,6 +60,7 @@ add_library(studio_core STATIC
     src/manifest.cpp
     src/packagecheck.cpp
     src/form.cpp
+    src/guide.cpp
 )
 target_include_directories(studio_core PUBLIC src)
 target_link_libraries(studio_core PUBLIC almanac_device Qt6::Core Qt6::Gui)
@@ -75,6 +76,7 @@ add_library(studio_ui STATIC
     src/iconeditor.cpp
     src/manifestdialog.cpp
     src/formdesigner.cpp
+    src/guideview.cpp
 )
 target_link_libraries(studio_ui PUBLIC studio_core Qt6::Widgets)
 target_compile_options(studio_ui PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
@@ -90,7 +92,7 @@ target_include_directories(almanac-studio PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/ge
 enable_testing()
 find_package(Qt6 COMPONENTS Test)
 if(Qt6Test_FOUND)
-    foreach(t test_project test_package test_form test_designer test_device)
+    foreach(t test_project test_package test_form test_designer test_device test_guide)
         add_executable(${t} tests/${t}.cpp)
         target_link_libraries(${t} PRIVATE studio_ui Qt6::Test)
         target_compile_definitions(${t} PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")

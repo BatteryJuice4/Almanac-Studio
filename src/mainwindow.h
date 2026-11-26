@@ -4,6 +4,7 @@
 
 #include <QMainWindow>
 #include <QMap>
+#include <QPointer>
 
 #include "simdevice.h"
 
@@ -46,6 +47,9 @@ class MainWindow : public QMainWindow
     void installToCard();
     void debugCommand(int simlibDebug);
     void addBreakpoint(const QString &rel, int line);
+    // The Guide tab (the SDK guide), on a page or on a call's description.
+    class GuideView *showGuide(const QString &page = QString());
+    void helpOnCall();
     SimDevice *device() const
     {
         return device_;
@@ -106,4 +110,5 @@ class MainWindow : public QMainWindow
     QAction *pauseAct_;
     QVector<DebugFrame> frames_;
     QString execPath_;
+    QPointer<class GuideView> guide_;
 };

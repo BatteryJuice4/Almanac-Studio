@@ -42,6 +42,7 @@
 #include "consoleview.h"
 #include "form.h"
 #include "formdesigner.h"
+#include "guideview.h"
 #include "iconeditor.h"
 #include "manifestdialog.h"
 #include "packagecheck.h"
@@ -438,20 +439,14 @@ void MainWindow::buildMenus()
     });
 
     QMenu *help = menuBar()->addMenu(tr("&Help"));
-    help->addAction(tr("App API Reference"), this, []() {
-        QDesktopServices::openUrl(
-            QUrl::fromLocalFile(QStringLiteral(ALMANAC_OS_DIR "/sdk/README.md")));
-    });
-    help->addAction(tr("Guide (Making Apps for Almanac)"), this, [this]() {
-        QString built = QStringLiteral(ALMANAC_OS_DIR "/build-docs/index.html");
-        if (QFileInfo::exists(built)) {
-            QDesktopServices::openUrl(QUrl::fromLocalFile(built));
-        } else {
-            QMessageBox::information(this, tr("Guide"),
-                                     tr("The guide isn't built yet. In the OS folder, run "
-                                        "tools/docs.sh (it needs mdBook)."));
-        }
-    });
+    help->addAction(tr("Guide (Making Apps for Almanac)"), QKeySequence(Qt::CTRL | Qt::Key_F1),
+                    this, [this]() { showGuide(); });
+    help->addAction(tr("Lua API Reference"), this, [this]() { showGuide("reference.md"); });
+    help->addAction(tr("Help on This Call"), QKeySequence::HelpContents, this,
+                    &MainWindow::helpOnCall)
+        ->setToolTip(
+            tr("The guide's description of the pda.* or app.* name under the cursor (F1)"));
+    help->addSeparator();
     help->addAction(tr("Simulator Commands"), this, []() {
         QDesktopServices::openUrl(
             QUrl::fromLocalFile(QStringLiteral(ALMANAC_OS_DIR "/sim/README.md")));
@@ -984,6 +979,40 @@ void MainWindow::saveBreakpoints()
         }
     }
     QSettings().setValue("breakpoints/" + project_.dir, out);
+}
+
+GuideView *MainWindow::showGuide(const QString &page)
+{
+    if (!guide_) {
+        guide_ = new GuideView(QStringLiteral(ALMANAC_OS_DIR));
+        tabs_->addTab(guide_, tr("Guide"));
+    }
+    tabs_->setCurrentWidget(guide_);
+    if (!page.isEmpty()) {
+        guide_->showPage(page);
+    }
+    return guide_;
+}
+
+void MainWindow::helpOnCall()
+{
+    auto *ed = qobject_cast<CodeEditor *>(tabs_->currentWidget());
+    QString call = ed ? ed->callAtCursor() : QString();
+    if (call.isEmpty()) {
+        showGuide(ed ? "reference.md" : QString());
+        if (ed) {
+            statusBar()->showMessage(tr("Put the cursor on a pda.* or app.* name for help on it."),
+                                     5000);
+        }
+        return;
+    }
+    GuideView *g = showGuide();
+    if (!g->showApi(call)) {
+        g->showPage("reference.md");
+        statusBar()->showMessage(tr("%1 isn't in the guide.").arg(call), 5000);
+    } else {
+        statusBar()->showMessage(tr("%1 in \"%2\"").arg(call, g->guide().title(g->page())), 5000);
+    }
 }
 
 void MainWindow::addBreakpoint(const QString &rel, int line)

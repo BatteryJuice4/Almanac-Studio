@@ -10,6 +10,7 @@
 #include <QStringListModel>
 #include <QTextBlock>
 #include <QMouseEvent>
+#include <QRegularExpression>
 #include <QToolTip>
 
 #include "luahighlighter.h"
@@ -152,6 +153,21 @@ void CodeEditor::gutterClicked(int y)
     b.setUserData(on ? new BreakMark : nullptr);
     gutter_->update();
     emit breakpointToggled(b.blockNumber() + 1, on);
+}
+
+QString CodeEditor::callAtCursor() const
+{
+    QTextCursor c = textCursor();
+    QString line = c.block().text();
+    int at = c.positionInBlock();
+    static const QRegularExpression call(R"(\b(pda|app)\s*\.\s*([A-Za-z_][A-Za-z0-9_]*))");
+    for (auto it = call.globalMatch(line); it.hasNext();) {
+        QRegularExpressionMatch m = it.next();
+        if (at >= m.capturedStart() && at <= m.capturedEnd()) {
+            return m.captured(1) + "." + m.captured(2);
+        }
+    }
+    return QString();
 }
 
 void CodeEditor::markExecution(int line)

@@ -59,7 +59,8 @@ src/        project (packages, install), luacheck (device Lua), simdevice (the e
 tests/      test_project (template, ids, install, syntax, error locations),
             test_package (icons, manifests, package check), test_form (Lua round trip),
             test_designer (the designer driven by mouse and keys),
-            test_device (runs Tally, a failing app, a generated form; the debugger)
+            test_device (runs Tally, a failing app, a generated form; the debugger),
+            test_guide (the guide's pages, pictures, call lookup, F1)
 os/         the Almanac OS repo (submodule, pinned)
 ```
 
@@ -85,5 +86,9 @@ os/         the Almanac OS repo (submodule, pinned)
 - [x] Debugger (2026-11-26): breakpoints in the gutter, step in/over/out, pause, call
       stack and variables; the OS side is `os/sim/debug.c` through the Lua runtime's line
       hook (simlib.h "Debugging Lua apps").
-- [ ] C/Rust templates (Phase 10), the docs built in.
+- [x] The guide built in (2026-11-26): `guide.cpp` reads `os/sdk/docs` (SUMMARY.md,
+      `{{#include}}`, figures; screenshots cropped from `tests/ui/ref` per `images.txt`,
+      as `tools/docimages.py` does), `guideview.cpp` shows it; F1 = help on a call.
+      Keep `guide.cpp` in step if the docs' conventions (`sdk/docs/README.md`) change.
+- [ ] C/Rust templates (Phase 10).
 - [ ] Windows and macOS (port the simulator's POSIX bits; CI).

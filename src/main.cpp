@@ -2,7 +2,7 @@
 //
 //   almanac-studio [PROJECT.pda] [--run] [--panel NAME] [--open FILE]
 //                  [--screenshot OUT.png [--wait MS]] [--tap X,Y]... [--show icon|details]
-//                  [--break FILE:LINE]...
+//                  [--break FILE:LINE]... [--guide PAGE.md|pda.CALL]
 //
 // --screenshot saves the window after --wait milliseconds (default 1500) and quits: with
 // QT_QPA_PLATFORM=offscreen it checks the window without a screen.
@@ -13,6 +13,7 @@
 
 #include "api_names.h"
 #include "codeeditor.h"
+#include "guideview.h"
 #include "mainwindow.h"
 #include "simdevice.h"
 
@@ -21,7 +22,7 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     QApplication::setOrganizationName("Almanac");
     QApplication::setApplicationName("Almanac Studio");
-    QApplication::setApplicationVersion("0.4");
+    QApplication::setApplicationVersion("0.5");
 
     QCommandLineParser cli;
     cli.setApplicationDescription("The app-making tool for the Almanac handheld.");
@@ -33,10 +34,13 @@ int main(int argc, char **argv)
     QCommandLineOption shotOpt("screenshot", "Save the window as a PNG and quit.", "file");
     QCommandLineOption waitOpt("wait", "Milliseconds before --screenshot (1500).", "ms", "1500");
     QCommandLineOption tapOpt("tap", "Tap the device at X,Y before the screenshot.", "x,y");
+    QCommandLineOption guideOpt(
+        "guide", "Show the guide: a page (tutorial.md) or a call (pda.button).", "page|call");
     QCommandLineOption breakOpt("break", "Set a breakpoint before --run.", "file:line");
     QCommandLineOption showOpt("show", "Open a dialog (icon, details) for the screenshot.",
                                "dialog");
-    cli.addOptions({runOpt, panelOpt, openOpt, shotOpt, waitOpt, tapOpt, showOpt, breakOpt});
+    cli.addOptions(
+        {runOpt, panelOpt, openOpt, shotOpt, waitOpt, tapOpt, showOpt, breakOpt, guideOpt});
     cli.process(app);
 
     QStringList api;
@@ -58,6 +62,14 @@ int main(int argc, char **argv)
     if (!project.isEmpty() && w.openProject(project)) {
         if (cli.isSet(openOpt)) {
             w.openFile(cli.value(openOpt));
+        }
+        if (cli.isSet(guideOpt)) {
+            QString g = cli.value(guideOpt);
+            if (g.endsWith(".md")) {
+                w.showGuide(g);
+            } else {
+                w.showGuide()->showApi(g);
+            }
         }
         for (const QString &b : cli.values(breakOpt)) {
             w.addBreakpoint(b.section(':', 0, 0), b.section(':', 1, 1).toInt());

@@ -30,6 +30,8 @@ class CodeEditor : public QPlainTextEdit
     QList<int> breakpoints() const;
     void setBreakpoints(const QList<int> &lines);
     void markExecution(int line); // where the app is stopped; 0 clears
+    // "pda.button" or "app.control" at the text cursor (for F1), or empty.
+    QString callAtCursor() const;
     int errorLine() const
     {
         return errorLine_;
