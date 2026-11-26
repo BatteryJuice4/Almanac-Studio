@@ -59,7 +59,7 @@ src/        project (packages, install), luacheck (device Lua), simdevice (the e
 tests/      test_project (template, ids, install, syntax, error locations),
             test_package (icons, manifests, package check), test_form (Lua round trip),
             test_designer (the designer driven by mouse and keys),
-            test_device (runs Tally and a failing app on the embedded device)
+            test_device (runs Tally, a failing app, a generated form; the debugger)
 os/         the Almanac OS repo (submodule, pinned)
 ```
 
@@ -80,5 +80,8 @@ os/         the Almanac OS repo (submodule, pinned)
       package rules; Run stops on errors), Install to Card (a mounted card, as a USB copy
       would; Almanac Desktop's Apps on Card does the same with the device's `pkg.c`).
       2026-11-26.
-- [ ] Breakpoints (Lua debug hooks), C/Rust templates (Phase 10), the docs built in.
+- [x] Debugger (2026-11-26): breakpoints in the gutter, step in/over/out, pause, call
+      stack and variables; the OS side is `os/sim/debug.c` through the Lua runtime's line
+      hook (simlib.h "Debugging Lua apps").
+- [ ] C/Rust templates (Phase 10), the docs built in.
 - [ ] Windows and macOS (port the simulator's POSIX bits; CI).

@@ -33,6 +33,8 @@
 #include <QTimer>
 #include <QToolBar>
 #include <QTreeView>
+#include <QTreeWidget>
+#include <QListWidget>
 #include <QUrl>
 #include <QVBoxLayout>
 
@@ -185,7 +187,24 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 
     auto *middle = new QSplitter(Qt::Vertical);
     middle->addWidget(tabs_);
-    middle->addWidget(consoleBox);
+    // The debugger: where the app stopped (call stack) and that frame's variables.
+    stack_ = new QListWidget;
+    stack_->setToolTip(tr("Where the app stopped, and the calls that led there."));
+    connect(stack_, &QListWidget::currentRowChanged, this, &MainWindow::showFrame);
+    vars_ = new QTreeWidget;
+    vars_->setHeaderLabels({tr("Variable"), tr("Value")});
+    vars_->setRootIsDecorated(false);
+    vars_->setColumnWidth(0, 140);
+    vars_->setToolTip(tr("Local variables, then (grey) the enclosing functions' variables."));
+    auto *dbg = new QSplitter;
+    dbg->addWidget(stack_);
+    dbg->addWidget(vars_);
+    dbg->setSizes({240, 460});
+    bottom_ = new QTabWidget;
+    bottom_->setDocumentMode(true);
+    bottom_->addTab(consoleBox, tr("Console"));
+    bottom_->addTab(dbg, tr("Debugger"));
+    middle->addWidget(bottom_);
     middle->setStretchFactor(0, 3);
     middle->setStretchFactor(1, 1);
     middle->setSizes({600, 180});
@@ -247,7 +266,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     setCentralWidget(split);
 
     connect(device_, &SimDevice::logLine, this, &MainWindow::onLog);
+    connect(device_, &SimDevice::paused, this, &MainWindow::onPaused);
+    connect(device_, &SimDevice::resumed, this, &MainWindow::onResumed);
     connect(device_, &SimDevice::runningChanged, this, [this](bool on) {
+        if (!on) {
+            onResumed();
+        }
+        updateDebugActions();
         runAct_->setText(on ? tr("Restart") : tr("Run"));
         stopAct_->setEnabled(on);
         state_->setText(!on           ? tr("Not running")
@@ -331,6 +356,57 @@ void MainWindow::buildMenus()
         }
     });
 
+    QMenu *dbgMenu = menuBar()->addMenu(tr("De&bug"));
+    struct {
+        const char *text;
+        QKeySequence key;
+        int cmd;
+        const char *tip;
+    } acts[] = {
+        {QT_TR_NOOP("Continue"), QKeySequence(Qt::Key_F8), SIMLIB_DEBUG_CONTINUE,
+         QT_TR_NOOP("Run on to the next breakpoint (F8)")},
+        {QT_TR_NOOP("Step Over"), QKeySequence(Qt::Key_F10), SIMLIB_DEBUG_STEP_OVER,
+         QT_TR_NOOP("Run this line, then stop (F10)")},
+        {QT_TR_NOOP("Step In"), QKeySequence(Qt::Key_F11), SIMLIB_DEBUG_STEP_IN,
+         QT_TR_NOOP("Stop at the next line, inside a function this line calls (F11)")},
+        {QT_TR_NOOP("Step Out"), QKeySequence(Qt::SHIFT | Qt::Key_F11), SIMLIB_DEBUG_STEP_OUT,
+         QT_TR_NOOP("Run until this function returns (Shift+F11)")},
+    };
+    for (auto a : acts) {
+        int cmd = a.cmd;
+        QAction *act =
+            dbgMenu->addAction(tr(a.text), a.key, this, [this, cmd]() { debugCommand(cmd); });
+        act->setToolTip(tr(a.tip));
+        debugActs_ << act;
+    }
+    pauseAct_ = dbgMenu->addAction(tr("Pause"), QKeySequence(Qt::Key_Pause), this,
+                                   [this]() { debugCommand(SIMLIB_DEBUG_PAUSE); });
+    pauseAct_->setToolTip(tr("Stop at the next line the app runs"));
+    dbgMenu->addSeparator();
+    dbgMenu->addAction(tr("Toggle Breakpoint"), QKeySequence(Qt::Key_F9), this, [this]() {
+        if (auto *ed = qobject_cast<CodeEditor *>(tabs_->currentWidget())) {
+            int line = ed->textCursor().blockNumber() + 1;
+            QList<int> b = ed->breakpoints();
+            if (b.contains(line)) {
+                b.removeAll(line);
+            } else {
+                b.append(line);
+            }
+            ed->setBreakpoints(b);
+            emit ed->breakpointToggled(line, b.contains(line));
+        }
+    });
+    dbgMenu->addAction(tr("Remove All Breakpoints"), this, [this]() {
+        breaks_.clear();
+        for (int i = 0; i < tabs_->count(); i++) {
+            if (auto *ed = qobject_cast<CodeEditor *>(tabs_->widget(i))) {
+                ed->setBreakpoints({});
+            }
+        }
+        device_->clearBreakpoints();
+        saveBreakpoints();
+    });
+
     QMenu *dev = menuBar()->addMenu(tr("&Device"));
     dev->addAction(tr("Set the Clock..."), this, [this]() {
         bool ok;
@@ -386,6 +462,12 @@ void MainWindow::buildMenus()
     tb->setMovable(false);
     tb->addAction(runAct_);
     tb->addAction(stopAct_);
+    tb->addSeparator();
+    tb->addAction(pauseAct_);
+    for (QAction *a : debugActs_) {
+        tb->addAction(a);
+    }
+    updateDebugActions();
 }
 
 QString MainWindow::projectsFolder() const
@@ -490,6 +572,14 @@ bool MainWindow::openProject(const QString &dir)
         delete w;
     }
     project_ = p;
+    breaks_.clear();
+    for (const QString &b : QSettings().value("breakpoints/" + p.dir).toStringList()) {
+        QString file = b.section(':', 0, 0);
+        int line = b.section(':', 1, 1).toInt();
+        if (line > 0) {
+            breaks_[file].append(line);
+        }
+    }
     files_->setRootPath(p.dir);
     tree_->setRootIndex(files_->index(p.dir));
     console_->clear();
@@ -541,6 +631,17 @@ CodeEditor *MainWindow::openFile(const QString &rel, bool asText)
         return nullptr;
     }
     addDocTab(ed, rel);
+    if (rel.endsWith(".lua")) {
+        ed->setBreakpoints(breaks_.value(rel));
+        if (path == execPath_ && !frames_.isEmpty()) {
+            ed->markExecution(frames_.value(qMax(0, stack_->currentRow())).line);
+        }
+        connect(ed, &CodeEditor::breakpointToggled, this, [this, ed, rel](int line, bool on) {
+            breaks_[rel] = ed->breakpoints();
+            device_->setBreakpoint(project_.id + "/" + rel, line, on);
+            saveBreakpoints();
+        });
+    }
     connect(ed->document(), &QTextDocument::modificationChanged, this, [this, ed, rel](bool m) {
         int at = tabs_->indexOf(ed);
         if (at >= 0) {
@@ -723,6 +824,7 @@ bool MainWindow::run()
     }
     console_->addNote(
         tr("Running %1 on the %2 panel...").arg(project_.name, panel_->currentText()));
+    sendBreakpoints();
     device_->start(project_.id, panel_->currentData().toString(), color_->isChecked());
     view_->setFocus();
     statusBar()->showMessage(tr("Running. Click the device to use it: the mouse is the stylus, "
@@ -844,6 +946,155 @@ void MainWindow::installToCard()
                              tr("%1 is on the card. Eject it (or end USB Sync on the device) and "
                                 "it appears in the launcher; its saved data is kept.")
                                  .arg(project_.name));
+}
+
+QMap<QString, QList<int>> MainWindow::collectBreakpoints()
+{
+    for (int i = 0; i < tabs_->count(); i++) {
+        if (auto *ed = qobject_cast<CodeEditor *>(tabs_->widget(i))) {
+            if (ed->path().endsWith(".lua")) {
+                breaks_[QDir(project_.dir).relativeFilePath(ed->path())] = ed->breakpoints();
+            }
+        }
+    }
+    return breaks_;
+}
+
+void MainWindow::sendBreakpoints()
+{
+    device_->clearBreakpoints();
+    QMap<QString, QList<int>> all = collectBreakpoints();
+    for (auto it = all.begin(); it != all.end(); ++it) {
+        for (int line : it.value()) {
+            device_->setBreakpoint(project_.id + "/" + it.key(), line, true);
+        }
+    }
+    saveBreakpoints();
+}
+
+void MainWindow::saveBreakpoints()
+{
+    if (!project_.isOpen()) {
+        return;
+    }
+    QStringList out;
+    for (auto it = breaks_.begin(); it != breaks_.end(); ++it) {
+        for (int line : it.value()) {
+            out << QString("%1:%2").arg(it.key()).arg(line);
+        }
+    }
+    QSettings().setValue("breakpoints/" + project_.dir, out);
+}
+
+void MainWindow::addBreakpoint(const QString &rel, int line)
+{
+    collectBreakpoints();
+    if (!breaks_[rel].contains(line)) {
+        breaks_[rel].append(line);
+    }
+    for (int i = 0; i < tabs_->count(); i++) {
+        auto *ed = qobject_cast<CodeEditor *>(tabs_->widget(i));
+        if (ed && ed->path() == QDir::cleanPath(project_.path(rel))) {
+            ed->setBreakpoints(breaks_[rel]);
+        }
+    }
+    saveBreakpoints();
+}
+
+void MainWindow::debugCommand(int cmd)
+{
+    if (!device_->isRunning() || previewing_) {
+        return;
+    }
+    if (cmd == SIMLIB_DEBUG_PAUSE) {
+        statusBar()->showMessage(
+            tr("Pausing at the next line the app runs (tap the device if it's waiting)..."));
+    }
+    device_->debug(cmd);
+}
+
+void MainWindow::onPaused(const DebugStop &stop)
+{
+    frames_ = stop.frames;
+    stack_->clear();
+    for (const DebugFrame &f : frames_) {
+        QString file = f.file.section('/', 1);
+        stack_->addItem(QString("%1   %2:%3").arg(f.function, file).arg(f.line));
+    }
+    bottom_->setCurrentIndex(1);
+    if (!frames_.isEmpty()) {
+        stack_->setCurrentRow(0); // shows its variables and the line
+        const DebugFrame &f = frames_[0];
+        QString why = stop.reason == "breakpoint" ? tr("at a breakpoint")
+                      : stop.reason == "pause"    ? tr("paused")
+                                                  : tr("after a step");
+        statusBar()->showMessage(
+            tr("Stopped %1: %2, line %3. F8 continues, F10 steps over, F11 steps in.")
+                .arg(why, f.file.section('/', 1))
+                .arg(f.line));
+    }
+    state_->setText(tr("Stopped in the debugger"));
+    view_->update();
+    updateDebugActions();
+    raise();
+}
+
+void MainWindow::onResumed()
+{
+    frames_.clear();
+    stack_->clear();
+    vars_->clear();
+    for (int i = 0; i < tabs_->count(); i++) {
+        if (auto *ed = qobject_cast<CodeEditor *>(tabs_->widget(i))) {
+            ed->markExecution(0);
+        }
+    }
+    execPath_.clear();
+    if (device_->isRunning() && !previewing_) {
+        state_->setText(tr("Running %1").arg(project_.name));
+    }
+    updateDebugActions();
+}
+
+void MainWindow::showFrame(int index)
+{
+    vars_->clear();
+    if (index < 0 || index >= frames_.size()) {
+        return;
+    }
+    const DebugFrame &f = frames_[index];
+    for (const DebugVar &v : f.vars) {
+        auto *item = new QTreeWidgetItem(vars_, {v.name, v.value});
+        item->setToolTip(1, v.value);
+        if (v.upvalue) {
+            item->setForeground(0, palette().placeholderText());
+            item->setForeground(1, palette().placeholderText());
+        }
+    }
+    // Show the line: only the app's own files.
+    for (int i = 0; i < tabs_->count(); i++) {
+        if (auto *ed = qobject_cast<CodeEditor *>(tabs_->widget(i))) {
+            ed->markExecution(0);
+        }
+    }
+    QString rel = f.file.section('/', 1);
+    if (f.file.section('/', 0, 0) == project_.id && f.line > 0) {
+        if (CodeEditor *ed = openFile(rel, true)) {
+            execPath_ = ed->path();
+            ed->markExecution(f.line);
+            ed->goToLine(f.line);
+        }
+    }
+}
+
+void MainWindow::updateDebugActions()
+{
+    bool running = device_->isRunning() && !previewing_;
+    bool paused = running && device_->isPaused();
+    for (QAction *a : debugActs_) {
+        a->setEnabled(paused);
+    }
+    pauseAct_->setEnabled(running && !paused);
 }
 
 void MainWindow::stopDevice()

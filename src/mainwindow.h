@@ -3,12 +3,17 @@
 #pragma once
 
 #include <QMainWindow>
+#include <QMap>
+
+#include "simdevice.h"
 
 #include "project.h"
 
 class CodeEditor;
 class FormDesigner;
 class QTimer;
+class QTreeWidget;
+class QListWidget;
 class ConsoleView;
 class QComboBox;
 class QCheckBox;
@@ -39,6 +44,8 @@ class MainWindow : public QMainWindow
     void editDetails();
     bool checkPackageNow(bool quietIfClean); // false if an error would stop the device
     void installToCard();
+    void debugCommand(int simlibDebug);
+    void addBreakpoint(const QString &rel, int line);
     SimDevice *device() const
     {
         return device_;
@@ -66,6 +73,14 @@ class MainWindow : public QMainWindow
     void previewForm(FormDesigner *d);   // shows the form on the device, as it draws it
     void endPreview();
     QWidget *addDocTab(QWidget *w, const QString &rel);
+    // Breakpoints: package-relative file -> lines; open editors hold the live ones.
+    QMap<QString, QList<int>> collectBreakpoints();
+    void sendBreakpoints();
+    void saveBreakpoints();
+    void onPaused(const DebugStop &stop);
+    void onResumed();
+    void showFrame(int index);
+    void updateDebugActions();
 
     Project project_;
     SimDevice *device_;
@@ -83,4 +98,12 @@ class MainWindow : public QMainWindow
     class QSplitter *split_;
     QList<int> splitSizes_;
     bool previewing_ = false, previewAny_ = false;
+    QMap<QString, QList<int>> breaks_;
+    class QTabWidget *bottom_;
+    QListWidget *stack_;
+    QTreeWidget *vars_;
+    QList<QAction *> debugActs_; // continue, over, in, out
+    QAction *pauseAct_;
+    QVector<DebugFrame> frames_;
+    QString execPath_;
 };

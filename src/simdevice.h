@@ -5,12 +5,30 @@
 #pragma once
 
 #include <QImage>
+#include <QMetaType>
 #include <QMutex>
 #include <QObject>
 #include <QString>
+#include <QVector>
 
 #include <atomic>
 #include <thread>
+
+// Where an app stopped in the debugger: the call stack, each frame with its variables.
+struct DebugVar {
+    QString name, value;
+    bool upvalue = false;
+};
+struct DebugFrame {
+    QString function, file; // file: "<id>/main.lua"
+    int line = 0;
+    QVector<DebugVar> vars;
+};
+struct DebugStop {
+    QString reason; // "breakpoint", "step", "pause"
+    QVector<DebugFrame> frames;
+};
+Q_DECLARE_METATYPE(DebugStop)
 
 class SimDevice : public QObject
 {
@@ -49,19 +67,33 @@ class SimDevice : public QObject
 
     QImage frame() const; // the panel as last drawn
 
+    // The debugger (os/sim/simlib.h): breakpoints on "<id>/<file>.lua" lines (kept
+    // across runs), and what to do when the app is stopped (SIMLIB_DEBUG_*).
+    void setBreakpoint(const QString &file, int line, bool on);
+    void clearBreakpoints();
+    void debug(int simlibDebug);
+    bool isPaused() const
+    {
+        return paused_;
+    }
+
   signals:
     void frameReady(); // a new frame (coalesced: read frame())
     void logLine(int level, const QString &tag, const QString &message);
     void runningChanged(bool running);
+    void paused(const DebugStop &stop); // the app stopped in the debugger
+    void resumed();
 
   private:
     static void onFrame(void *ctx, const uint32_t *rgb, int w, int h);
     static void onLog(void *ctx, int level, const char *tag, const char *msg);
+    static void onPaused(void *ctx, const struct simlib_stop *stop);
 
     QString dataDir_;
     std::thread thread_;
     std::atomic<bool> running_{false};
     std::atomic<bool> framePending_{false};
+    std::atomic<bool> paused_{false};
     mutable QMutex mutex_;
     QImage frame_;
     QByteArray dataUtf8_, appUtf8_, panelUtf8_;

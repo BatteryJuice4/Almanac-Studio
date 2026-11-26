@@ -25,6 +25,11 @@ class CodeEditor : public QPlainTextEdit
 
     void goToLine(int line);
     void markError(int line, const QString &message); // 0 clears
+    // Breakpoints (Lua files): a click in the line numbers toggles one. They move with
+    // the text as it is edited.
+    QList<int> breakpoints() const;
+    void setBreakpoints(const QList<int> &lines);
+    void markExecution(int line); // where the app is stopped; 0 clears
     int errorLine() const
     {
         return errorLine_;
@@ -35,6 +40,10 @@ class CodeEditor : public QPlainTextEdit
 
     int lineNumberWidth() const;
     void paintLineNumbers(QPaintEvent *e);
+    void gutterClicked(int y);
+
+  signals:
+    void breakpointToggled(int line, bool on);
 
   protected:
     void resizeEvent(QResizeEvent *e) override;
@@ -48,5 +57,6 @@ class CodeEditor : public QPlainTextEdit
     QWidget *gutter_;
     QCompleter *completer_ = nullptr;
     int errorLine_ = 0;
+    int execLine_ = 0;
     QString errorMessage_;
 };

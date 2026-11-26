@@ -1,5 +1,6 @@
 // test_device.cpp — the embedded device: a project installed on its card runs, draws,
 // takes a tap, reports an app's error with its file and line, and stops.
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -136,6 +137,54 @@ class TestDevice : public QObject
             QVERIFY2(!l.contains("stopped"), qPrintable(l));
         }
         dev.stop();
+    }
+
+    void debugs()
+    {
+        QTemporaryDir tmp;
+        SimDevice dev(tmp.path() + "/device");
+        QSignalSpy paused(&dev, &SimDevice::paused);
+        QSignalSpy resumed(&dev, &SimDevice::resumed);
+        log_.clear();
+        connect(&dev, &SimDevice::logLine, this,
+                [this](int, const QString &tag, const QString &m) { log_ << tag + ": " + m; });
+        Project tally;
+        QString err;
+        QVERIFY(Project::open(ALMANAC_OS_DIR "/sdk/examples/tally.pda", &tally, &err));
+        QVERIFY(tally.installTo(dev.cardRoot(), &err));
+        // A breakpoint on the first line of Tally's start().
+        QFile f(tally.path("main.lua"));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QStringList lines = QString::fromUtf8(f.readAll()).split('\n');
+        int startLine = lines.indexOf(QRegularExpression("^function app\\.start\\(\\).*")) + 1;
+        QVERIFY(startLine > 0);
+        dev.clearBreakpoints();
+        dev.setBreakpoint("tally/main.lua", startLine + 1, true);
+        dev.start("tally");
+        QTRY_COMPARE_WITH_TIMEOUT(paused.count(), 1, 5000);
+        QVERIFY(dev.isPaused());
+        DebugStop st = paused.at(0).at(0).value<DebugStop>();
+        QCOMPARE(st.reason, QString("breakpoint"));
+        QCOMPARE(st.frames.value(0).file, QString("tally/main.lua"));
+        QCOMPARE(st.frames.value(0).line, startLine + 1);
+        QCOMPARE(st.frames.value(0).function, QString("app.start"));
+        dev.debug(2 /* SIMLIB_DEBUG_STEP_OVER */);
+        QCOMPARE(resumed.count(), 1);
+        QTRY_COMPARE_WITH_TIMEOUT(paused.count(), 2, 5000);
+        st = paused.at(1).at(0).value<DebugStop>();
+        QCOMPARE(st.reason, QString("step"));
+        QVERIFY(st.frames.value(0).line > startLine + 1);
+        dev.clearBreakpoints();
+        dev.debug(0 /* SIMLIB_DEBUG_CONTINUE */);
+        QVERIFY(!dev.isPaused());
+        QVERIFY(waitLog("os: starting app 'tally'"));
+        // Stopping while paused works too.
+        dev.setBreakpoint("tally/main.lua", startLine + 1, true);
+        dev.start("tally");
+        QTRY_COMPARE_WITH_TIMEOUT(paused.count(), 3, 5000);
+        dev.stop();
+        QVERIFY(!dev.isRunning());
+        dev.clearBreakpoints();
     }
 };
 

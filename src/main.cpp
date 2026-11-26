@@ -2,6 +2,7 @@
 //
 //   almanac-studio [PROJECT.pda] [--run] [--panel NAME] [--open FILE]
 //                  [--screenshot OUT.png [--wait MS]] [--tap X,Y]... [--show icon|details]
+//                  [--break FILE:LINE]...
 //
 // --screenshot saves the window after --wait milliseconds (default 1500) and quits: with
 // QT_QPA_PLATFORM=offscreen it checks the window without a screen.
@@ -20,7 +21,7 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     QApplication::setOrganizationName("Almanac");
     QApplication::setApplicationName("Almanac Studio");
-    QApplication::setApplicationVersion("0.3");
+    QApplication::setApplicationVersion("0.4");
 
     QCommandLineParser cli;
     cli.setApplicationDescription("The app-making tool for the Almanac handheld.");
@@ -32,9 +33,10 @@ int main(int argc, char **argv)
     QCommandLineOption shotOpt("screenshot", "Save the window as a PNG and quit.", "file");
     QCommandLineOption waitOpt("wait", "Milliseconds before --screenshot (1500).", "ms", "1500");
     QCommandLineOption tapOpt("tap", "Tap the device at X,Y before the screenshot.", "x,y");
+    QCommandLineOption breakOpt("break", "Set a breakpoint before --run.", "file:line");
     QCommandLineOption showOpt("show", "Open a dialog (icon, details) for the screenshot.",
                                "dialog");
-    cli.addOptions({runOpt, panelOpt, openOpt, shotOpt, waitOpt, tapOpt, showOpt});
+    cli.addOptions({runOpt, panelOpt, openOpt, shotOpt, waitOpt, tapOpt, showOpt, breakOpt});
     cli.process(app);
 
     QStringList api;
@@ -56,6 +58,9 @@ int main(int argc, char **argv)
     if (!project.isEmpty() && w.openProject(project)) {
         if (cli.isSet(openOpt)) {
             w.openFile(cli.value(openOpt));
+        }
+        for (const QString &b : cli.values(breakOpt)) {
+            w.addBreakpoint(b.section(':', 0, 0), b.section(':', 1, 1).toInt());
         }
         if (cli.isSet(runOpt)) {
             w.run();

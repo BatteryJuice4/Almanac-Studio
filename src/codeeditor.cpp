@@ -9,6 +9,7 @@
 #include <QScrollBar>
 #include <QStringListModel>
 #include <QTextBlock>
+#include <QMouseEvent>
 #include <QToolTip>
 
 #include "luahighlighter.h"
@@ -16,6 +17,10 @@
 namespace
 {
 QStringList g_api;
+
+// A breakpoint rides on its line's block, so it moves with edits above it. (The block
+// state belongs to the highlighter.)
+struct BreakMark : QTextBlockUserData {};
 
 class Gutter : public QWidget
 {
@@ -30,6 +35,10 @@ class Gutter : public QWidget
     void paintEvent(QPaintEvent *e) override
     {
         editor_->paintLineNumbers(e);
+    }
+    void mousePressEvent(QMouseEvent *e) override
+    {
+        editor_->gutterClicked(e->position().toPoint().y());
     }
 
   private:
@@ -105,7 +114,51 @@ bool CodeEditor::save(QString *error)
 int CodeEditor::lineNumberWidth() const
 {
     int digits = QString::number(qMax(1, blockCount())).size();
-    return 12 + fontMetrics().horizontalAdvance('9') * qMax(3, digits);
+    return 24 + fontMetrics().horizontalAdvance('9') * qMax(3, digits); // room for a dot
+}
+
+QList<int> CodeEditor::breakpoints() const
+{
+    QList<int> out;
+    for (QTextBlock b = document()->begin(); b.isValid(); b = b.next()) {
+        if (dynamic_cast<BreakMark *>(b.userData())) {
+            out << b.blockNumber() + 1;
+        }
+    }
+    return out;
+}
+
+void CodeEditor::setBreakpoints(const QList<int> &lines)
+{
+    for (QTextBlock b = document()->begin(); b.isValid(); b = b.next()) {
+        bool on = lines.contains(b.blockNumber() + 1);
+        if (on != (dynamic_cast<BreakMark *>(b.userData()) != nullptr)) {
+            b.setUserData(on ? new BreakMark : nullptr);
+        }
+    }
+    gutter_->update();
+}
+
+void CodeEditor::gutterClicked(int y)
+{
+    if (!path_.endsWith(".lua")) {
+        return;
+    }
+    QTextBlock b = cursorForPosition(QPoint(0, y)).block();
+    if (!b.isValid()) {
+        return;
+    }
+    bool on = !dynamic_cast<BreakMark *>(b.userData());
+    b.setUserData(on ? new BreakMark : nullptr);
+    gutter_->update();
+    emit breakpointToggled(b.blockNumber() + 1, on);
+}
+
+void CodeEditor::markExecution(int line)
+{
+    execLine_ = line;
+    updateSelections();
+    gutter_->update();
 }
 
 void CodeEditor::resizeEvent(QResizeEvent *e)
@@ -125,6 +178,22 @@ void CodeEditor::paintLineNumbers(QPaintEvent *e)
         int h = qRound(blockBoundingRect(b).height());
         int line = b.blockNumber() + 1;
         if (b.isVisible()) {
+            if (dynamic_cast<BreakMark *>(b.userData())) {
+                p.setRenderHint(QPainter::Antialiasing);
+                p.setPen(Qt::NoPen);
+                p.setBrush(QColor(200, 30, 30));
+                int d = qMin(h - 4, 10);
+                p.drawEllipse(QRect(4, top + (h - d) / 2, d, d));
+                p.setRenderHint(QPainter::Antialiasing, false);
+            }
+            if (line == execLine_) {
+                p.setPen(Qt::NoPen);
+                p.setBrush(QColor(230, 170, 0));
+                QPolygon arrow;
+                int cy = top + h / 2;
+                arrow << QPoint(6, cy - 5) << QPoint(14, cy) << QPoint(6, cy + 5);
+                p.drawPolygon(arrow);
+            }
             if (line == errorLine_) {
                 p.fillRect(0, top, gutter_->width(), h, QColor(220, 60, 60));
                 p.setPen(Qt::white);
@@ -170,6 +239,13 @@ void CodeEditor::updateSelections()
     cur.cursor = textCursor();
     cur.cursor.clearSelection();
     sel.append(cur);
+    if (execLine_ > 0) {
+        QTextEdit::ExtraSelection ex;
+        ex.format.setBackground(QColor(255, 210, 60, 110));
+        ex.format.setProperty(QTextFormat::FullWidthSelection, true);
+        ex.cursor = QTextCursor(document()->findBlockByNumber(execLine_ - 1));
+        sel.append(ex);
+    }
     if (errorLine_ > 0) {
         QTextEdit::ExtraSelection err;
         err.format.setBackground(QColor(220, 60, 60, 60));

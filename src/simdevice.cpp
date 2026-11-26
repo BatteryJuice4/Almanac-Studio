@@ -32,7 +32,7 @@ void SimDevice::start(const QString &app, const QString &panel, bool color)
     running_ = true;
     emit runningChanged(true);
     thread_ = std::thread([this, opt]() {
-        simlib_host_t host = {this, &SimDevice::onFrame, &SimDevice::onLog}; // lives for the run
+        simlib_host_t host = {this, &SimDevice::onFrame, &SimDevice::onLog, &SimDevice::onPaused};
         simlib_run(&opt, &host);
         running_ = false;
         QMetaObject::invokeMethod(
@@ -43,10 +43,52 @@ void SimDevice::start(const QString &app, const QString &panel, bool color)
 void SimDevice::stop()
 {
     if (thread_.joinable()) {
-        simlib_quit();
+        simlib_quit(); // also lets a paused app go on
         thread_.join();
     }
     running_ = false;
+    if (paused_.exchange(false)) {
+        emit resumed();
+    }
+}
+
+void SimDevice::setBreakpoint(const QString &file, int line, bool on)
+{
+    simlib_break(file.toUtf8().constData(), line, on);
+}
+
+void SimDevice::clearBreakpoints()
+{
+    simlib_break_clear();
+}
+
+void SimDevice::debug(int what)
+{
+    if (what != SIMLIB_DEBUG_PAUSE && paused_.exchange(false)) {
+        emit resumed();
+    }
+    simlib_debug((simlib_debug_t)what);
+}
+
+void SimDevice::onPaused(void *ctx, const simlib_stop_t *st)
+{
+    auto *self = static_cast<SimDevice *>(ctx);
+    DebugStop ds;
+    ds.reason = QString::fromUtf8(st->reason);
+    for (int f = 0; f < st->nframes; f++) {
+        const simlib_frame_t &fr = st->frames[f];
+        DebugFrame df;
+        df.function = QString::fromUtf8(fr.function);
+        df.file = QString::fromUtf8(fr.file);
+        df.line = fr.line;
+        for (int v = 0; v < fr.nvars; v++) {
+            df.vars.append({QString::fromUtf8(fr.vars[v].name), QString::fromUtf8(fr.vars[v].value),
+                            fr.vars[v].upvalue});
+        }
+        ds.frames.append(df);
+    }
+    self->paused_ = true;
+    QMetaObject::invokeMethod(self, [self, ds]() { emit self->paused(ds); }, Qt::QueuedConnection);
 }
 
 bool SimDevice::erase()
