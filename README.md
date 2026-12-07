@@ -85,7 +85,8 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
 ## Build
 
 ```bash
-git submodule update --init os        # not recursive: the OS's own submodules aren't needed
+git submodule update --init os        # not recursive: of the OS's own submodules only
+git -C os submodule update --init third_party/sht4x-driver third_party/bme280-driver third_party/scd4x-driver   # the sensor drivers are needed
 cmake -S . -B build -G Ninja && cmake --build build
 ./build/almanac-studio [project.pda]
 QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure

@@ -15,6 +15,7 @@ this app) and holds the rules on file formats, licensing and trademarks that app
 
 ```bash
 git submodule update --init os
+git -C os submodule update --init third_party/sht4x-driver third_party/bme280-driver third_party/scd4x-driver
 cmake -S . -B build -G Ninja && cmake --build build
 ./build/almanac-studio [PROJECT.pda] [--run] [--panel ls044|jdi027|ls032]
 QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure

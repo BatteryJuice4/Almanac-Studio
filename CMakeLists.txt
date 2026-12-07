@@ -41,10 +41,10 @@ target_compile_options(almanac_device PRIVATE -Wno-unused-parameter -Wno-missing
 target_link_libraries(almanac_device PUBLIC PkgConfig::PNG Threads::Threads m)
 
 # ---- The app API's names, for the editor's completion: read from the OS's Lua bindings --
-file(STRINGS ${PDA_ROOT}/firmware/lua/lua_pda.c PDA_API_LINES REGEX "^ +\\{\"[A-Za-z_]+\", (l_|PDA_)")
+file(STRINGS ${PDA_ROOT}/firmware/lua/lua_pda.c PDA_API_LINES REGEX "^ +\\{\"[A-Za-z_][A-Za-z0-9_]*\", (l_|PDA_)")
 set(PDA_API_NAMES "")
 foreach(line ${PDA_API_LINES})
-    string(REGEX REPLACE "^ +\\{\"([A-Za-z_]+)\".*" "\\1" name "${line}")
+    string(REGEX REPLACE "^ +\\{\"([A-Za-z_][A-Za-z0-9_]*)\".*" "\\1" name "${line}")
     string(APPEND PDA_API_NAMES "    \"pda.${name}\",\n")
 endforeach()
 file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/gen/api_names.h
