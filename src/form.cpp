@@ -71,7 +71,9 @@ const QVector<KindDef> &formKinds()
           {"align", PropType::Choice, "left", QObject::tr("Align"), {"left", "center", "right"}},
           style({"wrap", "heading", "reversed", "wrap reversed", "heading reversed",
                  // revision 9: shapes
-                 "badge", "divider", "dotted", "group", "digits"})}},
+                 "badge", "divider", "dotted", "group", "digits",
+                 // revision 13
+                 "middle", "middle reversed"})}},
         {"button",
          QObject::tr("Button"),
          0,
@@ -103,13 +105,15 @@ const QVector<KindDef> &formKinds()
          0,
          false,
          {120, 15},
-         {text(), font(), integer("max", 100, QObject::tr("Max characters"), 1, 8192),
+         {text(),
+          font(),
+          integer("max", 100, QObject::tr("Max characters"), 1, 8192),
           boolean("multiline", false, QObject::tr("Several lines")),
           boolean("readonly", false, QObject::tr("Read only")),
           boolean("password", false, QObject::tr("Password (shown as *)")),
           boolean("number", false, QObject::tr("Numbers only")),
-          style({"boxed", "search", "combo"}),
-          {"items", PropType::Items, QStringList{}, QObject::tr("Choices (combo)")}}},
+          style({"boxed", "search", "combo", "suggest", "view"}),
+          {"items", PropType::Items, QStringList{}, QObject::tr("Choices (combo, suggest)")}}},
         {"list",
          QObject::tr("List"),
          0,
@@ -118,13 +122,14 @@ const QVector<KindDef> &formKinds()
          {items({"One", "Two", "Three"}),
           integer("sel", 0, QObject::tr("Selected (0: none)"), 0, 1000),
           style({"checks", "columns", "checks columns", "details", "checks details", "grid",
-                 "outline"})}},
+                 "outline", "icons", "icons columns", "icons checks"})}},
         {"popup",
          QObject::tr("Popup"),
          0,
          false,
          {80, 15},
-         {items({"One", "Two"}), integer("sel", 0, QObject::tr("Selected (0: none)"), 0, 1000)}},
+         {items({"One", "Two"}), integer("sel", 0, QObject::tr("Selected (0: none)"), 0, 1000),
+          style({"button"})}},
         {"repeatbutton",
          QObject::tr("Repeat button"),
          3,
@@ -144,7 +149,8 @@ const QVector<KindDef> &formKinds()
          false,
          {50, 18},
          {integer("min", 0, QObject::tr("Min")), integer("max", 100, QObject::tr("Max")),
-          integer("step", 1, QObject::tr("Step"), 1), integer("value", 0, QObject::tr("Value"))}},
+          integer("step", 1, QObject::tr("Step"), 1), integer("value", 0, QObject::tr("Value")),
+          style({"inline", "wheel", "pages"})}},
         {"slider",
          QObject::tr("Slider"),
          3,
@@ -153,7 +159,7 @@ const QVector<KindDef> &formKinds()
          {integer("min", 0, QObject::tr("Min")), integer("max", 100, QObject::tr("Max")),
           integer("step", 1, QObject::tr("Step"), 1), integer("value", 0, QObject::tr("Value")),
           style({"ticks", "value", "ticks value", "vertical", "vertical ticks", "vertical value",
-                 "vertical ticks value", "stars"})}},
+                 "vertical ticks value", "stars", "hearts", "dots"})}},
         {"progress",
          QObject::tr("Progress bar"),
          3,
@@ -161,13 +167,14 @@ const QVector<KindDef> &formKinds()
          {120, 10},
          {integer("min", 0, QObject::tr("Min")), integer("max", 100, QObject::tr("Max")),
           integer("value", 0, QObject::tr("Value")),
-          style({"segment", "chomp", "gauge", "dots"})}},
+          style({"segment", "chomp", "gauge", "dots", "meter", "busy"})}},
         {"tabs",
          QObject::tr("Tabs"),
          3,
          false,
          {228, 18},
-         {items({"One", "Two"}), integer("sel", 1, QObject::tr("Chosen tab"), 1, 16)}},
+         {items({"One", "Two"}), integer("sel", 1, QObject::tr("Chosen tab"), 1, 16),
+          style({"segment", "bottom"})}},
         {"table",
          QObject::tr("Table"),
          3,
@@ -184,7 +191,8 @@ const QVector<KindDef> &formKinds()
          false,
          {7, 100},
          {integer("min", 0, QObject::tr("Min")), integer("max", 0, QObject::tr("Max")),
-          integer("page", 1, QObject::tr("Page"), 1), integer("value", 0, QObject::tr("Value"))}},
+          integer("page", 1, QObject::tr("Page"), 1), integer("value", 0, QObject::tr("Value")),
+          style({"arrows"})}},
         {"gadget",
          QObject::tr("Gadget"),
          3,
@@ -208,7 +216,10 @@ const QVector<KindDef> &formKinds()
          {{"values", PropType::IntList, QVariantList{3, 5, 4, 7, 6, 9}, QObject::tr("Values")},
           integer("min", 0, QObject::tr("Min (= max: from the values)"), -32768, 32767),
           integer("max", 0, QObject::tr("Max"), -32768, 32767),
-          {"style", PropType::Choice, "line", QObject::tr("Style"),
+          {"style",
+           PropType::Choice,
+           "line",
+           QObject::tr("Style"),
            {"line", "bar", "spark", "dots"}}}},
         {"month",
          QObject::tr("Month calendar"),
@@ -229,10 +240,13 @@ const QVector<KindDef> &formKinds()
          9,
          false,
          {16, 16},
-         {{"icon", PropType::Choice, "alarm", QObject::tr("Icon"),
-           {"alarm", "battery", "lock", "star", "mail", "warning", "signal", "wifi",
-            "info", "check", "cross", "heart", "home", "search", "gear", "calendar",
-            "clock", "note", "person", "trash", "plus", "minus", "folder", "flag"}}}},
+         {{"icon",
+           PropType::Choice,
+           "alarm",
+           QObject::tr("Icon"),
+           {"alarm", "battery", "lock",   "star",  "mail", "warning", "signal", "wifi",
+            "info",  "check",   "cross",  "heart", "home", "search",  "gear",   "calendar",
+            "clock", "note",    "person", "trash", "plus", "minus",   "folder", "flag"}}}},
         // Revision 10.
         {"sketch",
          QObject::tr("Ink pad"),
@@ -456,9 +470,17 @@ QStringList Form::problems() const
             (c.r.width() < 60 || c.r.height() < 40)) {
             out << QObject::tr("%1: a gauge needs about 110 × 72 to be read.").arg(c.name);
         }
-        if (c.kind == "field" && c.prop("style").toString() == "combo" &&
+        if (c.kind == "field" &&
+            (c.prop("style").toString() == "combo" || c.prop("style").toString() == "suggest") &&
             c.prop("items").toStringList().isEmpty()) {
-            out << QObject::tr("%1: a combo field needs choices.").arg(c.name);
+            out << QObject::tr("%1: a %2 field needs choices.")
+                       .arg(c.name, c.prop("style").toString());
+        }
+        if (c.kind == "stepper" && c.prop("style").toString() == "wheel" &&
+            c.r.height() < 3 * pda_font_height(PDA_FONT_STD)) {
+            out << QObject::tr("%1: a wheel needs three lines' height (%2 or more).")
+                       .arg(c.name)
+                       .arg(3 * pda_font_height(PDA_FONT_STD));
         }
         if (c.kind == "month" && c.prop("year").toInt() == 0 &&
             (c.prop("month").toInt() != 1 || c.prop("day").toInt() != 1)) {

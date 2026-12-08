@@ -105,6 +105,11 @@ os/         the Almanac OS repo (submodule, pinned)
       In pane: in the fields panel moves it in or out where it shows); the mouse wheel
       scrolls a pane in the designer (view state, `pda.set` lines in the preview only,
       never in the saved file); removing a pane removes its controls, as on the device.
+      Revision 12: up to 256 controls (`Form::kMaxControls`). Revision 13 (2026-12-08):
+      styles label middle, list icons, popup button, field suggest/view, stepper
+      inline/wheel/pages, slider hearts/dots, progress meter/busy, tabs segment/bottom,
+      scroll bar arrows; a suggest field without choices and a wheel under three lines
+      tall are reported.
 - [x] Icon editor (1-bit `icon.pbm`, read as the device reads it), App Details (manifest,
       with the device's limits and `pkg_category_ok()`), Check Package (the device's
       package rules; Run stops on errors), Install to Card (a mounted card, as a USB copy

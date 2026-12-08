@@ -343,6 +343,55 @@ class TestForm : public QObject
         QCOMPARE(QString(h.toLua("main")), QString(lua));
     }
 
+    void extras()
+    {
+        // Revision 13: the styles of the Extras example.
+        Form f;
+        FormControl tabs = f.make("tabs", {4, 2});
+        tabs.props["style"] = "segment";
+        f.controls << tabs;
+        FormControl list = f.make("list", {4, 24});
+        list.props["style"] = "icons columns";
+        list.props["items"] = QStringList{"mail\tInbox\t12", "flag\tFlagged\t3"};
+        f.controls << list;
+        FormControl pop = f.make("popup", {4, 90});
+        pop.props["style"] = "button";
+        f.controls << pop;
+        FormControl fld = f.make("field", {4, 110});
+        fld.props["style"] = "suggest";
+        f.controls << fld;
+        QVERIFY(f.problems().join(" ").contains("suggest field needs choices"));
+        f.controls.last().props["items"] = QStringList{"Bath", "York"};
+        FormControl wheel = f.make("stepper", {180, 24});
+        wheel.props["style"] = "wheel";
+        f.controls << wheel;
+        QVERIFY(f.problems().join(" ").contains("wheel needs"));
+        f.controls.last().r.setSize({46, 54});
+        FormControl bar = f.make("scrollbar", {220, 130});
+        bar.props["style"] = "arrows";
+        bar.r.setSize({12, 26});
+        f.controls << bar;
+        FormControl meter = f.make("progress", {4, 140});
+        meter.props["style"] = "meter";
+        meter.r.setSize({22, 90});
+        f.controls << meter;
+        FormControl hearts = f.make("slider", {40, 140});
+        hearts.props["style"] = "hearts";
+        f.controls << hearts;
+        QVERIFY2(f.problems().isEmpty(), qPrintable(f.problems().join("; ")));
+        QByteArray lua = f.toLua("main");
+        for (const char *s : {"style = \"segment\"", "style = \"icons columns\"",
+                              "style = \"button\"", "style = \"suggest\"", "style = \"wheel\"",
+                              "style = \"arrows\"", "style = \"meter\"", "style = \"hearts\""}) {
+            QVERIFY2(lua.contains(s), s);
+        }
+        QCOMPARE(luaSyntaxError(lua, "app/forms/main.lua"), QString());
+        Form h;
+        QString err;
+        QVERIFY2(Form::fromLua(lua, &h, &err), qPrintable(err));
+        QCOMPARE(QString(h.toLua("main")), QString(lua));
+    }
+
     void anchorsPlace()
     {
         Form f = sample();
