@@ -36,6 +36,7 @@ class FormCanvas : public QWidget
     void mouseReleaseEvent(QMouseEvent *) override;
     void keyPressEvent(QKeyEvent *) override;
     void contextMenuEvent(QContextMenuEvent *) override;
+    void wheelEvent(QWheelEvent *) override; // over a pane: scrolls it
 
   private:
     int zoom() const;
@@ -122,6 +123,16 @@ class FormDesigner : public QWidget
     // The form as the preview should draw it: each tab row on the tab shown here.
     Form previewForm() const;
 
+    // Panes: the designer shows each scrolled as far as the mouse wheel put it, and the
+    // controls in one where they are then (their r is in its content).
+    QRect rectOf(int index) const;   // where a control shows on the canvas (app pixels)
+    QRect limitOf(int index) const;  // where its r may go
+    QString paneAt(QPoint app) const; // the pane whose view is at `app`, or empty
+    int paneScroll(const QString &pane) const;
+    void scrollPane(const QString &pane, int dy);
+    // The delta (dx, dy) cut so that every rectangle stays inside its limit.
+    void clampMove(const QMap<int, QRect> &rects, int *dx, int *dy) const;
+
   signals:
     void modificationChanged(bool modified);
     void formChanged(); // for the preview
@@ -145,6 +156,7 @@ class FormDesigner : public QWidget
     QString placing_;
     QSize area_{Form::kDesign, Form::kDesign};
     QMap<QString, int> shown_;
+    QMap<QString, int> scroll_; // each pane's scroll in the designer
 
     QListWidget *palette_;
     FormCanvas *canvas_;

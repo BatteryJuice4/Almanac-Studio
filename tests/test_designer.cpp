@@ -1,6 +1,8 @@
 // test_designer.cpp — the form designer driven with the mouse and keys: place, move,
 // size, nudge, tabs, undo, rename, save; the saved file reads back the same.
+#include <QApplication>
 #include <QFile>
+#include <QWheelEvent>
 #include <QListWidget>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -231,6 +233,70 @@ class TestDesigner : public QObject
         // Ctrl+A chooses every control.
         QTest::keyClick(c, Qt::Key_A, Qt::ControlModifier);
         QCOMPARE(d.selection().size(), n);
+    }
+
+    void panes()
+    {
+        // Revision 11: controls placed in a pane go in its content; the wheel scrolls it.
+        QTemporaryDir tmp;
+        QString path = tmp.path() + "/main.lua";
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(Form().toLua("main"));
+        f.close();
+        SimDevice dev(tmp.path() + "/device");
+        FormDesigner d(path, &dev);
+        QString err;
+        QVERIFY2(d.load(&err), qPrintable(err));
+        d.resize(1000, 700);
+        d.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&d));
+        FormCanvas *c = d.canvas();
+
+        pick(&d, "pane");
+        QTest::mouseClick(c, Qt::LeftButton, {}, at(c, &d, {0, 20}));
+        QString pane = d.form().controls[0].name;
+        QCOMPARE(d.form().controls[0].r, QRect(0, 20, 232, 180));
+        pick(&d, "checkbox");
+        QTest::mouseClick(c, Qt::LeftButton, {}, at(c, &d, {10, 40}));
+        QCOMPARE(d.form().controls[1].pane, pane);
+        QCOMPARE(d.form().controls[1].r.topLeft(), QPoint(10, 20)); // in its content
+        QCOMPARE(d.rectOf(1).topLeft(), QPoint(10, 40));
+
+        // Far down its content (past the pane's bottom): out of sight until scrolled.
+        d.edit([](Form &f) { f.controls[1].r.moveTop(300); });
+        QVERIFY(!d.isShown(d.form().controls[1]));
+        for (int k = 0; k < 20; k++) { // the wheel, a notch at a time
+            QPoint w = at(c, &d, {100, 100});
+            QWheelEvent e(w, c->mapToGlobal(w), QPoint(), QPoint(0, -120), Qt::NoButton,
+                          Qt::NoModifier, Qt::NoScrollPhase, false);
+            QApplication::sendEvent(c, &e);
+        }
+        int most = d.form().paneContent(pane) - 180;
+        QCOMPARE(d.paneScroll(pane), most); // no further than its content
+        QVERIFY(d.isShown(d.form().controls[1]));
+        QCOMPARE(d.rectOf(1).y(), 20 + 300 - most);
+        QVERIFY(d.previewForm().toLua("main").contains(
+            QString("pda.set(F.%1, %2)").arg(pane).arg(most).toUtf8()));
+        QVERIFY(!d.form().toLua("main").contains("pda.set(")); // the saved file: never
+
+        // A control placed now goes where it shows, down the content.
+        pick(&d, "label");
+        QTest::mouseClick(c, Qt::LeftButton, {}, at(c, &d, {10, 60}));
+        QCOMPARE(d.form().controls[2].r.topLeft(), QPoint(10, 60 - 20 + most));
+
+        // Saved and read back the same.
+        QVERIFY2(d.save(&err), qPrintable(err));
+        FormDesigner d2(path, &dev);
+        QVERIFY2(d2.load(&err), qPrintable(err));
+        QCOMPARE(d2.form().controls.size(), 3);
+        QCOMPARE(d2.form().controls[1].pane, pane);
+        QCOMPARE(d2.form().controls[1].r.topLeft(), QPoint(10, 300));
+
+        // Removing the pane removes what is in it.
+        d.select(0);
+        d.removeSelected();
+        QCOMPARE(d.form().controls.size(), 0);
     }
 
     void imageEditor()

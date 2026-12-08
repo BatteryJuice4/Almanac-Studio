@@ -100,6 +100,11 @@ os/         the Almanac OS repo (submodule, pinned)
       stars, progress gauge/dots; a small gauge and a combo without choices are
       reported. Items, like a chart's values, are always written (the device starts
       with none).
+      Revision 11 (2026-12-08): Scroll pane. A control placed in a pane's view goes in
+      the pane (`FormControl::pane`, its `r` then in the pane's content, no anchors;
+      In pane: in the fields panel moves it in or out where it shows); the mouse wheel
+      scrolls a pane in the designer (view state, `pda.set` lines in the preview only,
+      never in the saved file); removing a pane removes its controls, as on the device.
 - [x] Icon editor (1-bit `icon.pbm`, read as the device reads it), App Details (manifest,
       with the device's limits and `pkg_category_ok()`), Check Package (the device's
       package rules; Run stops on errors), Install to Card (a mounted card, as a USB copy

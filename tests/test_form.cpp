@@ -275,6 +275,35 @@ class TestForm : public QObject
         QVERIFY(c.toLua("c").contains("values = {3, 5, 4, 7, 6, 9}"));
     }
 
+    void panes()
+    {
+        // Revision 11: a pane first, the controls in it after, with pane = and no anchors.
+        Form f;
+        FormControl ck = f.make("checkbox", {8, 8});
+        ck.pane = "PANE1";
+        ck.r.moveTo(8, 400);
+        ck.h = FormControl::Right; // ignored in a pane
+        f.controls << ck;
+        FormControl p = f.make("pane", {0, 20});
+        p.name = "PANE1";
+        f.controls << p;
+        QVERIFY2(f.problems().isEmpty(), qPrintable(f.problems().join("; ")));
+        QCOMPARE(f.paneContent("PANE1"), 400 + ck.r.height() + 2);
+        QByteArray lua = f.toLua("main");
+        QVERIFY(lua.indexOf("pda.pane{") < lua.indexOf("pda.checkbox{"));
+        QVERIFY(lua.contains("pane = F.PANE1, x = 8, y = 400"));
+        QCOMPARE(luaSyntaxError(lua, "app/forms/main.lua"), QString());
+        Form g;
+        QString err;
+        QVERIFY2(Form::fromLua(lua, &g, &err), qPrintable(err));
+        QCOMPARE(g.controls[1].pane, QString("PANE1")); // in the file's order
+        QCOMPARE(g.controls[1].r.topLeft(), QPoint(8, 400));
+        QCOMPARE(g.controls[1].h, FormControl::Left);
+        // Too wide for the pane's view (its scroll bar takes 9 of its 232).
+        f.controls[0].r.setWidth(230);
+        QVERIFY(f.problems().join(" ").contains("scroll bar"));
+    }
+
     void toolkit()
     {
         // Revision 10: ink pads, toolbars, swatches and the new styles.

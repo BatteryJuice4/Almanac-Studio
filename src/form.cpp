@@ -240,6 +240,13 @@ const QVector<KindDef> &formKinds()
          false,
          {224, 80},
          {{"style", PropType::Choice, "classic", QObject::tr("Style"), {"classic", "sign"}}}},
+        // Revision 11.
+        {"pane",
+         QObject::tr("Scroll pane"),
+         11,
+         false,
+         {232, 180},
+         {{"style", PropType::Choice, "classic", QObject::tr("Style"), {"classic", "frame"}}}},
         {"toolbar",
          QObject::tr("Toolbar"),
          10,
@@ -394,6 +401,25 @@ bool Form::validFormName(const QString &name)
     return re.match(name).hasMatch() && name != "create";
 }
 
+QRect Form::paneView(const FormControl &pane, QSize area)
+{
+    QRect r = pane.rectFor(area);
+    int in = pane.prop("style").toString() == "frame" ? 1 : 0;
+    return QRect(r.x() + in, r.y() + in, qMax(0, r.width() - 2 * in - kPaneBar),
+                 r.height() - 2 * in);
+}
+
+int Form::paneContent(const QString &pane) const
+{
+    int bottom = 0;
+    for (const FormControl &c : controls) {
+        if (c.pane == pane && c.kind != "pane") {
+            bottom = qMax(bottom, c.r.y() + c.r.height());
+        }
+    }
+    return bottom > 0 ? bottom + 2 : 0;
+}
+
 QStringList Form::problems() const
 {
     QStringList out;
@@ -417,7 +443,7 @@ QStringList Form::problems() const
         }
         names.insert(c.name);
         ids.insert(c.id);
-        if (!QRect(0, 0, kDesign, kDesign).contains(c.r)) {
+        if (c.pane.isEmpty() && !QRect(0, 0, kDesign, kDesign).contains(c.r)) {
             out << QObject::tr("%1 goes outside the 240 × 240 app area.").arg(c.name);
         }
         if (c.kind == "progress" && c.prop("style").toString() == "chomp" &&
@@ -454,6 +480,18 @@ QStringList Form::problems() const
                            .arg(c.name)
                            .arg(bw)
                            .arg(bh);
+            }
+        }
+        if (!c.pane.isEmpty()) {
+            int p = indexOf(c.pane);
+            if (p < 0 || controls[p].kind != "pane") {
+                out << QObject::tr("%1 is in pane %2, which isn't in the form.")
+                           .arg(c.name, c.pane);
+            } else if (c.kind == "pane") {
+                out << QObject::tr("%1: a pane can't go in a pane.").arg(c.name);
+            } else if (c.r.x() + c.r.width() >
+                       paneView(controls[p], QSize(kDesign, kDesign)).width()) {
+                out << QObject::tr("%1 runs into %2's scroll bar.").arg(c.name, c.pane);
             }
         }
         if (!c.tabs.isEmpty()) {
@@ -554,8 +592,13 @@ QByteArray Form::toLua(const QString &formName) const
             order << &c;
         }
     }
+    for (const FormControl &c : controls) { // panes next: the controls in them name them
+        if (c.kind == "pane") {
+            order << &c;
+        }
+    }
     for (const FormControl &c : controls) {
-        if (c.kind != "tabs") {
+        if (c.kind != "tabs" && c.kind != "pane") {
             order << &c;
         }
     }
@@ -566,12 +609,18 @@ QByteArray Form::toLua(const QString &formName) const
         }
         QStringList f;
         f << QString("id = F.%1").arg(c->name);
-        f << "x = " + coord(c->r.x(), kDesign, c->h == FormControl::Right, "W");
-        f << "y = " + coord(c->r.y(), kDesign, c->v == FormControl::Bottom, "H");
-        f << "w = " + (c->h == FormControl::FillW ? coord(c->r.width(), kDesign, true, "W")
-                                                  : QString::number(c->r.width()));
-        f << "h = " + (c->v == FormControl::FillH ? coord(c->r.height(), kDesign, true, "H")
-                                                  : QString::number(c->r.height()));
+        bool inPane = !c->pane.isEmpty(); // in a pane's content: no anchors
+        if (inPane) {
+            f << QString("pane = F.%1").arg(c->pane);
+        }
+        f << "x = " + coord(c->r.x(), kDesign, !inPane && c->h == FormControl::Right, "W");
+        f << "y = " + coord(c->r.y(), kDesign, !inPane && c->v == FormControl::Bottom, "H");
+        f << "w = " + (!inPane && c->h == FormControl::FillW
+                           ? coord(c->r.width(), kDesign, true, "W")
+                           : QString::number(c->r.width()));
+        f << "h = " + (!inPane && c->v == FormControl::FillH
+                           ? coord(c->r.height(), kDesign, true, "H")
+                           : QString::number(c->r.height()));
         for (const PropDef &p : k->props) {
             QVariant v = c->prop(p.key);
             // (a chart's values and a control's items are always written: the device
@@ -644,6 +693,11 @@ QByteArray Form::toLua(const QString &formName) const
             }
         }
         o += line + "}\n";
+    }
+    for (auto it = previewScroll.begin(); it != previewScroll.end(); ++it) {
+        if (it.value() > 0 && indexOf(it.key()) >= 0) {
+            o += QString("  pda.set(F.%1, %2)\n").arg(it.key()).arg(it.value());
+        }
     }
     o += "end\n\nreturn F\n";
     return o.toUtf8();
@@ -870,6 +924,11 @@ bool Form::fromLua(const QByteArray &source, Form *out, QString *error)
         }
         QSize def = defaultSize(c);
         c.r = QRect(x, y, w < 0 ? def.width() : w, h < 0 ? def.height() : h);
+        if (ra.t.contains("pane")) {
+            c.pane = a.names.value(ra.t.value("pane").toInt());
+            c.h = FormControl::Left;
+            c.v = FormControl::Top;
+        }
         if (ra.t.contains("tabs")) {
             c.tabs = a.names.value(ra.t.value("tabs").toInt());
             c.tab = ra.t.value("tab", 1).toInt();
@@ -920,7 +979,7 @@ void Form::align(const QList<int> &which, int ref, Align how)
                 r.moveTop(qRound(at));
                 at += r.height() + gap;
             }
-            r = inside(r);
+            r = controls[i].pane.isEmpty() ? inside(r) : r; // a pane's content is taller
         }
         return;
     }
@@ -957,6 +1016,6 @@ void Form::align(const QList<int> &which, int ref, Align how)
         default:
             break;
         }
-        r = inside(r);
+        r = controls[i].pane.isEmpty() ? inside(r) : r; // a pane's content is taller
     }
 }

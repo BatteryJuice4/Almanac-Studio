@@ -7,6 +7,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QMap>
 #include <QRect>
 #include <QString>
 #include <QStringList>
@@ -47,6 +48,8 @@ struct FormControl {
     VAnchor v = Top;
     QString tabs; // the name of the tab row it sits on, or empty
     int tab = 1;
+    QString pane; // the name of the scroll pane it is in, or empty: then r is in the
+                  // pane's content (0, 0 = its top left; y may pass its bottom)
     QVariantMap props;
 
     QVariant prop(const QString &key) const; // the value or the kind's default
@@ -72,8 +75,17 @@ struct Form {
     static constexpr int kDesign = 240;     // forms are designed at 240 x 240
     static constexpr int kMaxControls = 32; // the device's limit per app
 
+    static constexpr int kPaneBar = 9;        // a pane's scroll bar, on its right
+    static constexpr int kPaneMaxY = 30000;   // the device's limit for y in a pane
+
     QString title;
     QVector<FormControl> controls;
+    // The preview only: how far each pane is scrolled (pda.set after making them).
+    QMap<QString, int> previewScroll;
+
+    // Where a pane's content shows, in an app area of `area`.
+    static QRect paneView(const FormControl &pane, QSize area);
+    int paneContent(const QString &pane) const; // its content's height, as the device
 
     // A new control of `kind` at `at`: free name and id, the device's default size.
     FormControl make(const QString &kind, QPoint at) const;

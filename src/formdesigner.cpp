@@ -97,7 +97,7 @@ int FormCanvas::handleAt(QPoint p) const
     if (s < 0 || d_->selection().size() > 1) {
         return -1;
     }
-    QRect r = toWidget(d_->form().controls[s].rectFor(d_->area()));
+    QRect r = toWidget(d_->rectOf(s));
     QPoint pts[8] = {
         r.topLeft(),     {r.center().x(), r.top()},    r.topRight(),   {r.right(), r.center().y()},
         r.bottomRight(), {r.center().x(), r.bottom()}, r.bottomLeft(), {r.left(), r.center().y()}};
@@ -133,7 +133,7 @@ void FormCanvas::paintEvent(QPaintEvent *)
         if (!d_->isShown(cs[i])) {
             continue;
         }
-        QRect r = toWidget(cs[i].rectFor(a));
+        QRect r = toWidget(d_->rectOf(i));
         if (!showFrame) {
             p.setPen(Qt::black);
             p.drawRect(r.adjusted(0, 0, -1, -1));
@@ -159,7 +159,7 @@ void FormCanvas::paintEvent(QPaintEvent *)
     }
     int s = d_->selected();
     if (s >= 0 && s < cs.size()) {
-        QRect r = toWidget(cs[s].rectFor(a)).adjusted(-1, -1, 0, 0);
+        QRect r = toWidget(d_->rectOf(s)).adjusted(-1, -1, 0, 0);
         p.setPen(QPen(kSelect, 2));
         p.drawRect(r);
         p.setPen(kSelect);
@@ -223,7 +223,9 @@ void FormCanvas::mousePressEvent(QMouseEvent *e)
         int hit = -1;
         const QVector<FormControl> &cs = d_->form().controls;
         for (int i = cs.size() - 1; i >= 0 && hit < 0; i--) {
-            if (d_->isShown(cs[i]) && cs[i].rectFor(d_->area()).contains(ap)) {
+            QString pn = cs[i].pane;
+            bool inView = pn.isEmpty() || d_->paneAt(ap) == pn; // not scrolled out of sight
+            if (d_->isShown(cs[i]) && inView && d_->rectOf(i).contains(ap)) {
                 hit = i;
             }
         }
@@ -281,7 +283,6 @@ void FormCanvas::mouseMoveEvent(QMouseEvent *e)
     }
     QPoint dlt = toApp(pos) - pressApp_;
     QRect r = pressRect_;
-    const int D = Form::kDesign;
     if (drag_ == Band) {
         band_ = QRect(pressApp_, toApp(pos)).normalized();
         update();
@@ -289,12 +290,8 @@ void FormCanvas::mouseMoveEvent(QMouseEvent *e)
     }
     if (drag_ == Move) {
         // The whole selection moves together, kept inside the design area.
-        QRect all;
-        for (const QRect &pr : pressRects_) {
-            all |= pr;
-        }
-        int dx = qBound(-all.x(), dlt.x(), D - (all.x() + all.width()));
-        int dy = qBound(-all.y(), dlt.y(), D - (all.y() + all.height()));
+        int dx = dlt.x(), dy = dlt.y();
+        d_->clampMove(pressRects_, &dx, &dy);
         QMap<int, QRect> moved;
         for (auto it = pressRects_.begin(); it != pressRects_.end(); ++it) {
             moved[it.key()] = it.value().translated(dx, dy);
@@ -311,6 +308,7 @@ void FormCanvas::mouseMoveEvent(QMouseEvent *e)
         return;
     } else {
         int l = r.left(), t = r.top(), ri = r.right(), b = r.bottom();
+        QRect lim = d_->limitOf(d_->selected());
         bool left = handle_ == 0 || handle_ == 6 || handle_ == 7;
         bool right = handle_ == 2 || handle_ == 3 || handle_ == 4;
         bool top = handle_ == 0 || handle_ == 1 || handle_ == 2;
@@ -319,19 +317,30 @@ void FormCanvas::mouseMoveEvent(QMouseEvent *e)
             l = qBound(0, l + dlt.x(), ri - 3);
         }
         if (right) {
-            ri = qBound(l + 3, ri + dlt.x(), D - 1);
+            ri = qBound(l + 3, ri + dlt.x(), lim.right());
         }
         if (top) {
             t = qBound(0, t + dlt.y(), b - 3);
         }
         if (bottom) {
-            b = qBound(t + 3, b + dlt.y(), D - 1);
+            b = qBound(t + 3, b + dlt.y(), lim.bottom());
         }
         r = QRect(QPoint(l, t), QPoint(ri, b));
     }
     int i = d_->selected();
     QString key = QString("drag:%1:%2").arg(i).arg(pressApp_.x() * 1000 + pressApp_.y());
     d_->edit([i, r](Form &f) { f.controls[i].r = r; }, key);
+}
+
+void FormCanvas::wheelEvent(QWheelEvent *e)
+{
+    QString pane = d_->paneAt(toApp(e->position().toPoint()));
+    if (pane.isEmpty()) {
+        e->ignore();
+        return;
+    }
+    d_->scrollPane(pane, -e->angleDelta().y() / 120 * 16); // a line (16 pixels) a notch
+    e->accept();
 }
 
 void FormCanvas::mouseReleaseEvent(QMouseEvent *e)
@@ -583,7 +592,7 @@ void FormDesigner::selectArea(const QRect &app, bool add)
         multi_.clear();
     }
     for (int i = 0; i < form_.controls.size(); i++) {
-        if (isShown(form_.controls[i]) && form_.controls[i].rectFor(area_).intersects(app) &&
+        if (isShown(form_.controls[i]) && rectOf(i).intersects(app) &&
             !multi_.contains(i)) {
             multi_ << i;
         }
@@ -627,6 +636,14 @@ void FormDesigner::place(QPoint at)
     placing_.clear();
     palette_->clearSelection();
     FormControl c = form_.make(kind, at);
+    // In a pane's view: in its content, where it shows now.
+    QString pane = kind == "pane" ? QString() : paneAt(at);
+    if (!pane.isEmpty()) {
+        QRect v = Form::paneView(form_.controls[form_.indexOf(pane)], area_);
+        c.pane = pane;
+        c.r.moveTo(at - v.topLeft() + QPoint(0, paneScroll(pane)));
+        c.r.setWidth(qMin(c.r.width(), qMax(1, v.width() - c.r.x())));
+    }
     // Below a tab row: on the tab shown there.
     for (const FormControl &t : form_.controls) {
         if (t.kind == "tabs" && kind != "tabs" && at.y() > t.rectFor(area_).bottom()) {
@@ -695,6 +712,15 @@ void FormDesigner::removeSelected()
         return;
     }
     QList<int> gone = multi_;
+    for (int i : multi_) { // a pane's controls go with it, as on the device
+        for (int k = 0; k < form_.controls.size(); k++) {
+            if (form_.controls[i].kind == "pane" && form_.controls[k].pane ==
+                                                        form_.controls[i].name &&
+                !gone.contains(k)) {
+                gone << k;
+            }
+        }
+    }
     std::sort(gone.begin(), gone.end(), std::greater<int>());
     QStringList names;
     for (int i : gone) {
@@ -758,12 +784,11 @@ void FormDesigner::nudge(int dx, int dy)
         return;
     }
     QList<int> which = multi_;
-    QRect all;
+    QMap<int, QRect> rects;
     for (int i : which) {
-        all |= form_.controls[i].r;
+        rects[i] = form_.controls[i].r;
     }
-    dx = qBound(-all.x(), dx, Form::kDesign - (all.x() + all.width()));
-    dy = qBound(-all.y(), dy, Form::kDesign - (all.y() + all.height()));
+    clampMove(rects, &dx, &dy);
     edit(
         [which, dx, dy](Form &f) {
             for (int i : which) {
@@ -799,6 +824,16 @@ void FormDesigner::showTab(const QString &tabsName, int tab)
 
 bool FormDesigner::isShown(const FormControl &c) const
 {
+    if (!c.pane.isEmpty()) { // in sight in its pane, on the pane's tab
+        int p = form_.indexOf(c.pane);
+        if (p >= 0 && form_.controls[p].kind == "pane") {
+            QRect v = Form::paneView(form_.controls[p], area_);
+            QRect r = c.r.translated(v.topLeft() - QPoint(0, paneScroll(c.pane)));
+            if (!isShown(form_.controls[p]) || !r.intersects(v)) {
+                return false;
+            }
+        }
+    }
     if (c.tabs.isEmpty()) {
         return true;
     }
@@ -806,9 +841,81 @@ bool FormDesigner::isShown(const FormControl &c) const
     return t < 0 || shownTab(form_.controls[t]) == c.tab;
 }
 
+QRect FormDesigner::rectOf(int i) const
+{
+    const FormControl &c = form_.controls[i];
+    int p = c.pane.isEmpty() ? -1 : form_.indexOf(c.pane);
+    if (p < 0 || form_.controls[p].kind != "pane") {
+        return c.rectFor(area_);
+    }
+    QRect v = Form::paneView(form_.controls[p], area_);
+    return c.r.translated(v.topLeft() - QPoint(0, paneScroll(c.pane)));
+}
+
+QRect FormDesigner::limitOf(int i) const
+{
+    const FormControl &c = form_.controls[i];
+    int p = c.pane.isEmpty() ? -1 : form_.indexOf(c.pane);
+    if (p < 0 || form_.controls[p].kind != "pane") {
+        return QRect(0, 0, Form::kDesign, Form::kDesign);
+    }
+    QRect v = Form::paneView(form_.controls[p], QSize(Form::kDesign, Form::kDesign));
+    return QRect(0, 0, qMax(1, v.width()), Form::kPaneMaxY);
+}
+
+void FormDesigner::clampMove(const QMap<int, QRect> &rects, int *dx, int *dy) const
+{
+    for (auto it = rects.begin(); it != rects.end(); ++it) {
+        QRect lim = limitOf(it.key()), r = it.value();
+        *dx = qBound(lim.left() - r.left(), *dx, qMax(lim.left() - r.left(),
+                                                      lim.right() - r.right()));
+        *dy = qBound(lim.top() - r.top(), *dy, qMax(lim.top() - r.top(),
+                                                    lim.bottom() - r.bottom()));
+    }
+}
+
+QString FormDesigner::paneAt(QPoint app) const
+{
+    for (int i = form_.controls.size() - 1; i >= 0; i--) {
+        const FormControl &c = form_.controls[i];
+        if (c.kind == "pane" && isShown(c) && Form::paneView(c, area_).contains(app)) {
+            return c.name;
+        }
+    }
+    return QString();
+}
+
+int FormDesigner::paneScroll(const QString &pane) const
+{
+    return scroll_.value(pane, 0);
+}
+
+void FormDesigner::scrollPane(const QString &pane, int dy)
+{
+    int p = form_.indexOf(pane);
+    if (p < 0) {
+        return;
+    }
+    int most = qMax(0, form_.paneContent(pane) - Form::paneView(form_.controls[p], area_).height());
+    int v = qBound(0, paneScroll(pane) + dy, most);
+    if (v == paneScroll(pane)) {
+        return;
+    }
+    scroll_[pane] = v;
+    for (int i : multi_) {
+        if (!isShown(form_.controls[i])) {
+            select(-1);
+            break;
+        }
+    }
+    canvas_->update();
+    emit formChanged();
+}
+
 Form FormDesigner::previewForm() const
 {
     Form f = form_;
+    f.previewScroll = scroll_;
     for (FormControl &c : f.controls) {
         if (c.kind == "tabs") {
             c.props["sel"] = shownTab(c);
@@ -962,6 +1069,9 @@ void FormDesigner::buildProps()
                 if (o.tabs == old) {
                     o.tabs = n;
                 }
+                if (o.pane == old) {
+                    o.pane = n;
+                }
             }
         });
     });
@@ -985,8 +1095,9 @@ void FormDesigner::buildProps()
         });
         return b;
     };
-    gx_ = geo(c.r.x(), 0, 239, [](QRect &r, int v) { r.moveLeft(v); }, "x");
-    gy_ = geo(c.r.y(), 0, 239, [](QRect &r, int v) { r.moveTop(v); }, "y");
+    QRect lim = limitOf(i);
+    gx_ = geo(c.r.x(), 0, lim.right(), [](QRect &r, int v) { r.moveLeft(v); }, "x");
+    gy_ = geo(c.r.y(), 0, lim.bottom(), [](QRect &r, int v) { r.moveTop(v); }, "y");
     gw_ = geo(c.r.width(), 1, 240, [](QRect &r, int v) { r.setWidth(v); }, "w");
     gh_ = geo(c.r.height(), 1, 240, [](QRect &r, int v) { r.setHeight(v); }, "h");
     auto *pos = new QHBoxLayout;
@@ -1048,6 +1159,40 @@ void FormDesigner::buildProps()
         tl->addWidget(row, 1);
         tl->addWidget(tab);
         form->addRow(tr("On tab:"), tl);
+    }
+
+    // In a scroll pane? Moving it in or out keeps it where it shows now.
+    QStringList panes;
+    for (const FormControl &o : form_.controls) {
+        if (o.kind == "pane") {
+            panes << o.name;
+        }
+    }
+    if (!panes.isEmpty() && c.kind != "pane") {
+        auto *pane = new QComboBox;
+        pane->addItem(tr("(none)"), QString());
+        for (const QString &n : panes) {
+            pane->addItem(n, n);
+        }
+        pane->setCurrentIndex(qMax(0, pane->findData(c.pane)));
+        connect(pane, &QComboBox::activated, this, [this, i, pane]() {
+            QString to = pane->currentData().toString();
+            QRect shown = rectOf(i);
+            QPoint origin;
+            if (!to.isEmpty()) {
+                QRect v = Form::paneView(form_.controls[form_.indexOf(to)], area_);
+                origin = v.topLeft() - QPoint(0, paneScroll(to));
+            }
+            QRect r = shown.translated(-origin);
+            r.moveLeft(qMax(0, r.x()));
+            r.moveTop(qMax(0, r.y()));
+            edit([i, to, r](Form &f) {
+                f.controls[i].pane = to;
+                f.controls[i].r = r;
+            });
+            buildProps(); // its x, y limits change
+        });
+        form->addRow(tr("In pane:"), pane);
     }
 
     // The kind's own fields.
