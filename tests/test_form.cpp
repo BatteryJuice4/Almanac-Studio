@@ -275,6 +275,45 @@ class TestForm : public QObject
         QVERIFY(c.toLua("c").contains("values = {3, 5, 4, 7, 6, 9}"));
     }
 
+    void toolkit()
+    {
+        // Revision 10: ink pads, toolbars, swatches and the new styles.
+        Form f;
+        FormControl sk = f.make("sketch", {8, 8});
+        QCOMPARE(sk.r.size(), QSize(224, 80));
+        sk.props["style"] = "sign";
+        f.controls << sk;
+        FormControl tb = f.make("toolbar", {8, 92});
+        f.controls << tb;
+        FormControl sw = f.make("swatch", {8, 118});
+        sw.props["value"] = 4;
+        f.controls << sw;
+        FormControl fld = f.make("field", {8, 144});
+        fld.props["style"] = "combo";
+        f.controls << fld;
+        QVERIFY(f.problems().join(" ").contains("needs choices"));
+        f.controls.last().props["items"] = QStringList{"Apples", "Pears"};
+        FormControl g = f.make("progress", {8, 164});
+        g.props["style"] = "gauge";
+        f.controls << g;
+        QVERIFY(f.problems().join(" ").contains("gauge needs"));
+        f.controls.last().r.setSize({110, 72});
+        f.controls.last().r.moveTo(120, 140);
+        QVERIFY2(f.problems().isEmpty(), qPrintable(f.problems().join("; ")));
+        QByteArray lua = f.toLua("main");
+        QVERIFY(lua.contains("pda.sketch{"));
+        QVERIFY(lua.contains("style = \"sign\""));
+        QVERIFY(lua.contains("pda.toolbar{"));
+        QVERIFY(lua.contains("value = 4"));
+        QVERIFY(lua.contains("items = {\"Apples\", \"Pears\"}"));
+        QVERIFY(lua.contains("style = \"gauge\""));
+        QCOMPARE(luaSyntaxError(lua, "app/forms/main.lua"), QString());
+        Form h;
+        QString err;
+        QVERIFY2(Form::fromLua(lua, &h, &err), qPrintable(err));
+        QCOMPARE(QString(h.toLua("main")), QString(lua));
+    }
+
     void anchorsPlace()
     {
         Form f = sample();

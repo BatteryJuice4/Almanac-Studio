@@ -95,6 +95,11 @@ os/         the Almanac OS repo (submodule, pinned)
       dots), Month calendar (year 0 = today's month; a month or day without a year is
       reported), Keypad (digits/phone/hex) and Icon (the 24 names) in the palette; label
       shapes badge/divider/dotted/group/digits, search fields, detail lists.
+      Revision 10 (2026-12-08): Ink pad (classic/sign), Toolbar and Colour swatches in
+      the palette; button hold, field combo (its choices), list grid/outline, slider
+      stars, progress gauge/dots; a small gauge and a combo without choices are
+      reported. Items, like a chart's values, are always written (the device starts
+      with none).
 - [x] Icon editor (1-bit `icon.pbm`, read as the device reads it), App Details (manifest,
       with the device's limits and `pkg_category_ok()`), Check Package (the device's
       package rules; Run stops on errors), Install to Card (a mounted card, as a USB copy
