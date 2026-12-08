@@ -73,7 +73,7 @@ enum class Align {
 
 struct Form {
     static constexpr int kDesign = 240;     // forms are designed at 240 x 240
-    static constexpr int kMaxControls = 32; // the device's limit per app
+    static constexpr int kMaxControls = 256; // the device's limit per app (32 before rev 12)
 
     static constexpr int kPaneBar = 9;        // a pane's scroll bar, on its right
     static constexpr int kPaneMaxY = 30000;   // the device's limit for y in a pane
