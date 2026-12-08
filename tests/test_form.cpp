@@ -436,6 +436,26 @@ class TestForm : public QObject
         QVERIFY(!Form::validFormName("Main"));
     }
 
+    void rowMenus()
+    {
+        // Revision 15: a row menu on a list and a table, written only when it has items.
+        Form f;
+        FormControl l = f.make("list", {8, 20});
+        l.props["row_menu"] = QStringList{"Edit", "Delete"};
+        f.controls << l;
+        f.controls << f.make("table", {8, 90});
+        f.controls << f.make("list", {120, 20});
+        QVERIFY2(f.problems().isEmpty(), qPrintable(f.problems().join("; ")));
+        QByteArray lua = f.toLua("main");
+        QCOMPARE(lua.count("row_menu = "), 1);
+        QVERIFY(lua.contains("row_menu = {\"Edit\", \"Delete\"}"));
+        QCOMPARE(luaSyntaxError(lua, "app/forms/main.lua"), QString());
+        Form h;
+        QString err;
+        QVERIFY2(Form::fromLua(lua, &h, &err), qPrintable(err));
+        QCOMPARE(QString(h.toLua("main")), QString(lua));
+    }
+
     void badFiles()
     {
         Form f;

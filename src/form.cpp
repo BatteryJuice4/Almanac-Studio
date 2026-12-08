@@ -40,6 +40,12 @@ PropDef integer(const QString &key, int def, const QString &label, int min = -10
     p.max = max;
     return p;
 }
+// Revision 15: the menu a list's or table's rows open when the pen is held on one.
+PropDef rowMenu()
+{
+    return {"row_menu", PropType::Items, QStringList{}, QObject::tr("Row menu (hold a row)")};
+}
+
 PropDef items(const QStringList &def)
 {
     return {"items", PropType::Items, def, QObject::tr("Items")};
@@ -122,7 +128,8 @@ const QVector<KindDef> &formKinds()
          {items({"One", "Two", "Three"}),
           integer("sel", 0, QObject::tr("Selected (0: none)"), 0, 1000),
           style({"checks", "columns", "checks columns", "details", "checks details", "grid",
-                 "outline", "icons", "icons columns", "icons checks"})}},
+                 "outline", "icons", "icons columns", "icons checks"}),
+          rowMenu()}},
         {"popup",
          QObject::tr("Popup"),
          0,
@@ -184,7 +191,7 @@ const QVector<KindDef> &formKinds()
           integer("cols", 1, QObject::tr("Columns"), 1, 8),
           integer("row_h", 0, QObject::tr("Row height (0: auto)"), 0, 60),
           {"widths", PropType::IntList, QVariantList{}, QObject::tr("Widths (0: share)")},
-          handler("cell", QObject::tr("Cell function"))}},
+          handler("cell", QObject::tr("Cell function")), rowMenu()}},
         {"scrollbar",
          QObject::tr("Scroll bar"),
          3,
@@ -649,6 +656,8 @@ QByteArray Form::toLua(const QString &formName) const
             // starts with none, whatever the designer's sample)
             bool isDefault = v == p.def && p.key != "text" && p.key != "values" &&
                              p.type != PropType::Items && p.type != PropType::Handler;
+            // (a row menu only when it has items: revision 15, and none is the usual)
+            isDefault = isDefault || (p.key == "row_menu" && v.toStringList().isEmpty());
             if (isDefault) {
                 continue;
             }
