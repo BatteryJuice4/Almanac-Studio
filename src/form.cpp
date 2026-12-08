@@ -69,7 +69,9 @@ const QVector<KindDef> &formKinds()
          {text("Label"),
           font(),
           {"align", PropType::Choice, "left", QObject::tr("Align"), {"left", "center", "right"}},
-          style({"wrap", "heading", "reversed", "wrap reversed", "heading reversed"})}},
+          style({"wrap", "heading", "reversed", "wrap reversed", "heading reversed",
+                 // revision 9: shapes
+                 "badge", "divider", "dotted", "group", "digits"})}},
         {"button",
          QObject::tr("Button"),
          0,
@@ -105,7 +107,7 @@ const QVector<KindDef> &formKinds()
           boolean("multiline", false, QObject::tr("Several lines")),
           boolean("readonly", false, QObject::tr("Read only")),
           boolean("password", false, QObject::tr("Password (shown as *)")),
-          boolean("number", false, QObject::tr("Numbers only")), style({"boxed"})}},
+          boolean("number", false, QObject::tr("Numbers only")), style({"boxed", "search"})}},
         {"list",
          QObject::tr("List"),
          0,
@@ -113,7 +115,7 @@ const QVector<KindDef> &formKinds()
          {100, 60},
          {items({"One", "Two", "Three"}),
           integer("sel", 0, QObject::tr("Selected (0: none)"), 0, 1000),
-          style({"checks", "columns", "checks columns"})}},
+          style({"checks", "columns", "checks columns", "details", "checks details"})}},
         {"popup",
          QObject::tr("Popup"),
          0,
@@ -193,6 +195,40 @@ const QVector<KindDef> &formKinds()
          {integer("width", 0, QObject::tr("Bitmap width"), 0, 240),
           integer("height", 0, QObject::tr("Bitmap height"), 0, 240),
           {"bits", PropType::Bitmap, QByteArray(), QObject::tr("Bitmap")}}},
+        // Revision 9.
+        {"chart",
+         QObject::tr("Chart"),
+         9,
+         false,
+         {120, 60},
+         {{"values", PropType::IntList, QVariantList{3, 5, 4, 7, 6, 9}, QObject::tr("Values")},
+          integer("min", 0, QObject::tr("Min (= max: from the values)"), -32768, 32767),
+          integer("max", 0, QObject::tr("Max"), -32768, 32767),
+          {"style", PropType::Choice, "line", QObject::tr("Style"),
+           {"line", "bar", "spark", "dots"}}}},
+        {"month",
+         QObject::tr("Month calendar"),
+         9,
+         false,
+         {224, 150},
+         {integer("year", 0, QObject::tr("Year (0: today's month)"), 0, 2099),
+          integer("month", 1, QObject::tr("Month"), 1, 12),
+          integer("day", 1, QObject::tr("Day chosen"), 1, 31)}},
+        {"keypad",
+         QObject::tr("Keypad"),
+         9,
+         false,
+         {120, 100},
+         {{"style", PropType::Choice, "digits", QObject::tr("Keys"), {"digits", "phone", "hex"}}}},
+        {"icon",
+         QObject::tr("Icon"),
+         9,
+         false,
+         {16, 16},
+         {{"icon", PropType::Choice, "alarm", QObject::tr("Icon"),
+           {"alarm", "battery", "lock", "star", "mail", "warning", "signal", "wifi",
+            "info", "check", "cross", "heart", "home", "search", "gear", "calendar",
+            "clock", "note", "person", "trash", "plus", "minus", "folder", "flag"}}}},
     };
     return kinds;
 }
@@ -367,6 +403,13 @@ QStringList Form::problems() const
                        .arg(c.name)
                        .arg(pda_font_height(PDA_FONT_STD) + 3);
         }
+        if (c.kind == "month" && c.prop("year").toInt() == 0 &&
+            (c.prop("month").toInt() != 1 || c.prop("day").toInt() != 1)) {
+            out << QObject::tr("%1: give a year, or the month and day are not used.").arg(c.name);
+        }
+        if (c.kind == "month" && c.prop("year").toInt() != 0 && c.prop("year").toInt() < 1970) {
+            out << QObject::tr("%1: years are 1970 to 2099.").arg(c.name);
+        }
         if (c.kind == "button" && c.prop("style").toString() == "icon" &&
             c.prop("bits").toByteArray().isEmpty()) {
             out << QObject::tr("%1: an icon button needs an icon.").arg(c.name);
@@ -500,7 +543,9 @@ QByteArray Form::toLua(const QString &formName) const
                                                   : QString::number(c->r.height()));
         for (const PropDef &p : k->props) {
             QVariant v = c->prop(p.key);
-            bool isDefault = v == p.def && p.key != "text" && p.type != PropType::Handler;
+            // (a chart's values are always written: the device starts with none)
+            bool isDefault = v == p.def && p.key != "text" && p.key != "values" &&
+                             p.type != PropType::Handler;
             if (isDefault) {
                 continue;
             }

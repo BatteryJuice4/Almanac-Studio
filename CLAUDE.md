@@ -91,6 +91,10 @@ os/         the Almanac OS repo (submodule, pinned)
       device's names, combinations offered ready-made), Password / Numbers only on
       fields, a group on check boxes (radios), an icon on buttons; a switch's default
       size, a chomp bar's height and an icon button's missing icon are checked.
+      Revision 9 (2026-12-08): Chart (values always written, min/max, line/bar/spark/
+      dots), Month calendar (year 0 = today's month; a month or day without a year is
+      reported), Keypad (digits/phone/hex) and Icon (the 24 names) in the palette; label
+      shapes badge/divider/dotted/group/digits, search fields, detail lists.
 - [x] Icon editor (1-bit `icon.pbm`, read as the device reads it), App Details (manifest,
       with the device's limits and `pkg_category_ok()`), Check Package (the device's
       package rules; Run stops on errors), Install to Card (a mounted card, as a USB copy

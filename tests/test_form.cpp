@@ -225,6 +225,56 @@ class TestForm : public QObject
         QVERIFY(!Form().toLua("x").contains("style"));
     }
 
+    void widgets()
+    {
+        // Revision 9: charts, month calendars, keypads, icons and the new styles.
+        Form f;
+        FormControl ch = f.make("chart", {8, 20});
+        QCOMPARE(ch.r.size(), QSize(120, 60));
+        ch.props["style"] = "bar";
+        ch.props["values"] = QVariantList{1, -2, 3};
+        f.controls << ch;
+        FormControl mo = f.make("month", {8, 84});
+        mo.props["month"] = 3;
+        f.controls << mo;
+        QVERIFY(f.problems().join(" ").contains("give a year"));
+        f.controls.last().props["year"] = 2027;
+        FormControl ic = f.make("icon", {140, 20});
+        ic.props["icon"] = "wifi";
+        f.controls << ic;
+        FormControl lab = f.make("label", {160, 20});
+        lab.props["style"] = "badge";
+        f.controls << lab;
+        FormControl fld = f.make("field", {130, 40});
+        fld.props["style"] = "search";
+        fld.r.setWidth(100);
+        f.controls << fld;
+        QVERIFY2(f.problems().isEmpty(), qPrintable(f.problems().join("; ")));
+        QByteArray lua = f.toLua("main");
+        QVERIFY(lua.contains("pda.chart{"));
+        QVERIFY(lua.contains("values = {1, -2, 3}"));
+        QVERIFY(lua.contains("style = \"bar\""));
+        QVERIFY(lua.contains("year = 2027"));
+        QVERIFY(lua.contains("icon = \"wifi\""));
+        QVERIFY(lua.contains("style = \"badge\""));
+        QVERIFY(lua.contains("style = \"search\""));
+        QCOMPARE(luaSyntaxError(lua, "app/forms/main.lua"), QString());
+        Form g;
+        QString err;
+        QVERIFY2(Form::fromLua(lua, &g, &err), qPrintable(err));
+        QCOMPARE(g.controls[0].prop("values").toList().size(), 3);
+        QCOMPARE(g.controls[2].prop("icon").toString(), QString("wifi"));
+        QCOMPARE(QString(g.toLua("main")), QString(lua));
+        // A keypad's digits and a chart's line are the defaults: nothing written.
+        Form k;
+        k.controls << k.make("keypad", {8, 8});
+        QVERIFY(!k.toLua("k").contains("style"));
+        // A new chart's sample values reach the device.
+        Form c;
+        c.controls << c.make("chart", {8, 8});
+        QVERIFY(c.toLua("c").contains("values = {3, 5, 4, 7, 6, 9}"));
+    }
+
     void anchorsPlace()
     {
         Form f = sample();
