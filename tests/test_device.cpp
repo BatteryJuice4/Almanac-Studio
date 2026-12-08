@@ -122,6 +122,10 @@ class TestDevice : public QObject
         f.controls[5].props["width"] = 8;
         f.controls[5].props["height"] = 8;
         f.controls[1].v = FormControl::Bottom;
+        // Revision 8 styles are taken by the device as the designer writes them.
+        f.controls[1].props["style"] = "default";
+        f.controls[2].props["style"] = "vertical ticks value";
+        f.controls[2].r.setSize({24, 100});
         QDir(p.dir).mkpath("forms");
         QFile out(p.path("forms/main.lua"));
         QVERIFY(out.open(QIODevice::WriteOnly));

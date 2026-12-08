@@ -86,6 +86,11 @@ os/         the Almanac OS repo (submodule, pinned)
       (2026-11-26): the icon editor in image mode, bits written as hex through a local
       `hex()` in the form. Several controls at once (2026-11-26): Shift+click, rubber band, Ctrl+A;
       move, nudge, copy, delete together; align, same size, spread (`Form::align`).
+      Styles (2026-12-08, pda.h revision 8): a Style field on labels, buttons, check
+      boxes, push buttons, fields, lists, repeat buttons, sliders and progress bars (the
+      device's names, combinations offered ready-made), Password / Numbers only on
+      fields, a group on check boxes (radios), an icon on buttons; a switch's default
+      size, a chomp bar's height and an icon button's missing icon are checked.
 - [x] Icon editor (1-bit `icon.pbm`, read as the device reads it), App Details (manifest,
       with the device's limits and `pkg_category_ok()`), Check Package (the device's
       package rules; Run stops on errors), Install to Card (a mounted card, as a USB copy

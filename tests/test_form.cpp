@@ -4,6 +4,11 @@
 
 #include "form.h"
 #include "luacheck.h"
+#include "pbmicon.h"
+
+extern "C" {
+#include "pda.h"
+}
 
 class TestForm : public QObject
 {
@@ -168,6 +173,56 @@ class TestForm : public QObject
         QVERIFY(f.problems().join(" ").contains("bitmap is smaller"));
         // No image, no helper.
         QVERIFY(!Form().toLua("x").contains("hex("));
+    }
+
+    void styles()
+    {
+        // Revision 8: a style per kind, password and number fields, an icon button.
+        Form f;
+        FormControl sw = f.make("checkbox", {8, 20});
+        QSize box = sw.r.size();
+        sw.props["style"] = "switch";
+        QCOMPARE(Form::defaultSize(sw), box + QSize(10, 0)); // a switch is wider
+        sw.r.setSize(Form::defaultSize(sw));
+        f.controls << sw;
+        FormControl lab = f.make("label", {8, 40});
+        lab.props["style"] = "wrap reversed";
+        lab.r.setSize({200, 30});
+        f.controls << lab;
+        FormControl fld = f.make("field", {8, 80});
+        fld.props["style"] = "boxed";
+        fld.props["password"] = true;
+        f.controls << fld;
+        FormControl bar = f.make("progress", {8, 110});
+        bar.props["style"] = "chomp";
+        f.controls << bar;
+        QVERIFY(f.problems().join(" ").contains("chomp bar needs a height"));
+        f.controls.last().r.setHeight(pda_font_height(PDA_FONT_STD) + 3);
+        FormControl btn = f.make("button", {8, 140});
+        btn.props["style"] = "icon";
+        btn.r.setSize({40, 36});
+        f.controls << btn;
+        QVERIFY(f.problems().join(" ").contains("needs an icon"));
+        PbmIcon sun(16, 16);
+        sun.flood(0, 0, true);
+        f.controls.last().props["bits"] = sun.toBits();
+        QVERIFY2(f.problems().isEmpty(), qPrintable(f.problems().join("; ")));
+        QByteArray lua = f.toLua("main");
+        QVERIFY(lua.contains("style = \"switch\""));
+        QVERIFY(lua.contains("style = \"wrap reversed\""));
+        QVERIFY(lua.contains("password = true"));
+        QVERIFY(lua.contains("style = \"chomp\""));
+        QVERIFY(lua.contains("bits = hex(\"ffff"));
+        QVERIFY(!lua.contains("width = 16")); // the device's default for an icon
+        QCOMPARE(luaSyntaxError(lua, "app/forms/main.lua"), QString());
+        Form g;
+        QString err;
+        QVERIFY2(Form::fromLua(lua, &g, &err), qPrintable(err));
+        QCOMPARE(g.controls[1].prop("style").toString(), QString("wrap reversed"));
+        QCOMPARE(g.controls[2].prop("password").toBool(), true);
+        QCOMPARE(QString(g.toLua("main")), QString(lua));
+        // The classic look writes nothing.
+        QVERIFY(!Form().toLua("x").contains("style"));
     }
 
     void anchorsPlace()

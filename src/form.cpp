@@ -44,6 +44,13 @@ PropDef items(const QStringList &def)
 {
     return {"items", PropType::Items, def, QObject::tr("Items")};
 }
+// Revision 8: how it looks ("classic" is the original; the device also takes names
+// joined by spaces on labels, lists and sliders, offered here as ready combinations).
+PropDef style(const QStringList &more)
+{
+    return {"style", PropType::Choice, "classic", QObject::tr("Style"),
+            QStringList{"classic"} + more};
+}
 PropDef handler(const QString &key, const QString &label)
 {
     return {key, PropType::Handler, QString(), label};
@@ -61,26 +68,34 @@ const QVector<KindDef> &formKinds()
          {},
          {text("Label"),
           font(),
-          {"align", PropType::Choice, "left", QObject::tr("Align"), {"left", "center", "right"}}}},
+          {"align", PropType::Choice, "left", QObject::tr("Align"), {"left", "center", "right"}},
+          style({"wrap", "heading", "reversed", "wrap reversed", "heading reversed"})}},
         {"button",
          QObject::tr("Button"),
          0,
          true,
          {},
-         {text("Button"), font(), boolean("frame", true, QObject::tr("Frame"))}},
+         {text("Button"),
+          font(),
+          boolean("frame", true, QObject::tr("Frame")),
+          style({"default", "square", "small", "icon"}),
+          integer("width", 16, QObject::tr("Icon width"), 1, 240),
+          integer("height", 16, QObject::tr("Icon height"), 1, 240),
+          {"bits", PropType::Bitmap, QByteArray(), QObject::tr("Icon")}}},
         {"checkbox",
          QObject::tr("Check box"),
          0,
          true,
          {},
-         {text("Check box"), font(), boolean("on", false, QObject::tr("Ticked"))}},
+         {text("Check box"), font(), boolean("on", false, QObject::tr("Ticked")),
+          integer("group", 0, QObject::tr("Group (radios)"), 0, 255), style({"radio", "switch"})}},
         {"push",
          QObject::tr("Push button"),
          0,
          true,
          {},
          {text("Push"), font(), integer("group", 0, QObject::tr("Group"), 0, 255),
-          boolean("on", false, QObject::tr("On"))}},
+          boolean("on", false, QObject::tr("On")), style({"segment"})}},
         {"field",
          QObject::tr("Text field"),
          0,
@@ -88,21 +103,29 @@ const QVector<KindDef> &formKinds()
          {120, 15},
          {text(), font(), integer("max", 100, QObject::tr("Max characters"), 1, 8192),
           boolean("multiline", false, QObject::tr("Several lines")),
-          boolean("readonly", false, QObject::tr("Read only"))}},
+          boolean("readonly", false, QObject::tr("Read only")),
+          boolean("password", false, QObject::tr("Password (shown as *)")),
+          boolean("number", false, QObject::tr("Numbers only")), style({"boxed"})}},
         {"list",
          QObject::tr("List"),
          0,
          false,
          {100, 60},
          {items({"One", "Two", "Three"}),
-          integer("sel", 0, QObject::tr("Selected (0: none)"), 0, 1000)}},
+          integer("sel", 0, QObject::tr("Selected (0: none)"), 0, 1000),
+          style({"checks", "columns", "checks columns"})}},
         {"popup",
          QObject::tr("Popup"),
          0,
          false,
          {80, 15},
          {items({"One", "Two"}), integer("sel", 0, QObject::tr("Selected (0: none)"), 0, 1000)}},
-        {"repeatbutton", QObject::tr("Repeat button"), 3, false, {30, 16}, {text("+")}},
+        {"repeatbutton",
+         QObject::tr("Repeat button"),
+         3,
+         false,
+         {30, 16},
+         {text("+"), style({"up", "down", "left", "right"})}},
         {"datepicker", QObject::tr("Date selector"), 3, false, {80, 16}, {}},
         {"timepicker",
          QObject::tr("Time selector"),
@@ -123,14 +146,16 @@ const QVector<KindDef> &formKinds()
          false,
          {120, 15},
          {integer("min", 0, QObject::tr("Min")), integer("max", 100, QObject::tr("Max")),
-          integer("step", 1, QObject::tr("Step"), 1), integer("value", 0, QObject::tr("Value"))}},
+          integer("step", 1, QObject::tr("Step"), 1), integer("value", 0, QObject::tr("Value")),
+          style({"ticks", "value", "ticks value", "vertical", "vertical ticks", "vertical value",
+                 "vertical ticks value"})}},
         {"progress",
          QObject::tr("Progress bar"),
          3,
          false,
          {120, 10},
          {integer("min", 0, QObject::tr("Min")), integer("max", 100, QObject::tr("Max")),
-          integer("value", 0, QObject::tr("Value"))}},
+          integer("value", 0, QObject::tr("Value")), style({"segment", "chomp"})}},
         {"tabs",
          QObject::tr("Tabs"),
          3,
@@ -240,6 +265,9 @@ QSize Form::defaultSize(const FormControl &c)
     pda_font_t f = fontOf(c.prop("font").toString());
     QByteArray t = c.prop("text").toString().toUtf8();
     int extra = c.kind == "label" ? 1 : c.kind == "checkbox" ? 20 : 16;
+    if (c.kind == "checkbox" && c.prop("style").toString() == "switch") {
+        extra += 10; // a switch is wider than a box
+    }
     int w = pda_text_width(f, t.constData()) + extra;
     int h = pda_font_height(f) + (c.kind == "label" ? 0 : 4);
     return {w, h};
@@ -333,7 +361,17 @@ QStringList Form::problems() const
         if (!QRect(0, 0, kDesign, kDesign).contains(c.r)) {
             out << QObject::tr("%1 goes outside the 240 × 240 app area.").arg(c.name);
         }
-        if (c.kind == "image") {
+        if (c.kind == "progress" && c.prop("style").toString() == "chomp" &&
+            c.r.height() < pda_font_height(PDA_FONT_STD) + 3) {
+            out << QObject::tr("%1: a chomp bar needs a height of %2 or more.")
+                       .arg(c.name)
+                       .arg(pda_font_height(PDA_FONT_STD) + 3);
+        }
+        if (c.kind == "button" && c.prop("style").toString() == "icon" &&
+            c.prop("bits").toByteArray().isEmpty()) {
+            out << QObject::tr("%1: an icon button needs an icon.").arg(c.name);
+        }
+        if (c.kind == "image" || c.kind == "button") {
             QByteArray b = c.prop("bits").toByteArray();
             int bw = c.prop("width").toInt() > 0 ? c.prop("width").toInt() : c.r.width();
             int bh = c.prop("height").toInt() > 0 ? c.prop("height").toInt() : c.r.height();
@@ -419,7 +457,8 @@ QByteArray Form::toLua(const QString &formName) const
     o += "}\n\n";
     bool images = false;
     for (const FormControl &c : controls) {
-        images = images || (c.kind == "image" && !c.prop("bits").toByteArray().isEmpty());
+        images = images || ((c.kind == "image" || c.kind == "button") &&
+                            !c.prop("bits").toByteArray().isEmpty());
     }
     if (images) {
         o += "-- Images' bits, written as hex: two digits a byte.\n";

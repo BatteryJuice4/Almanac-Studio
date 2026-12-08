@@ -28,6 +28,10 @@
 
 #include "iconeditor.h"
 #include "pbmicon.h"
+
+extern "C" {
+#include "pda.h"
+}
 #include "simdevice.h"
 
 namespace
@@ -1057,8 +1061,14 @@ void FormDesigner::buildProps()
                     FormControl &fc = f.controls[i];
                     bool wasDefault = fc.r.size() == Form::defaultSize(fc);
                     fc.props[key] = nv;
-                    if (wasDefault && (key == "text" || key == "font")) {
+                    if (wasDefault && (key == "text" || key == "font" || key == "style")) {
                         fc.r.setSize(Form::defaultSize(fc));
+                    }
+                    // A chomp bar draws characters: give it the font's height.
+                    int ch = pda_font_height(PDA_FONT_STD) + 3;
+                    if (key == "style" && fc.kind == "progress" && nv.toString() == "chomp" &&
+                        fc.r.height() < ch) {
+                        fc.r.setHeight(ch);
                     }
                 },
                 merge);
