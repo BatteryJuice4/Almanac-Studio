@@ -229,6 +229,12 @@ void FormCanvas::mousePressEvent(QMouseEvent *e)
                 hit = i;
             }
         }
+        // A click on a split's Back bar shows its list side (revision 27).
+        if (hit >= 0 && cs[hit].kind == "split" && !d_->splitBoth(cs[hit]) &&
+            d_->shownSide(cs[hit]) == 2 &&
+            ap.y() < Form::sideRect(cs[hit], 2, d_->area()).y()) {
+            d_->showSide(cs[hit].name, 1);
+        }
         // A click on a tab row also shows that tab (tabs share the row's width).
         if (hit >= 0 && cs[hit].kind == "tabs") {
             QRect tr = cs[hit].rectFor(d_->area());
@@ -643,6 +649,25 @@ void FormDesigner::place(QPoint at)
         c.r.moveTo(at - v.topLeft() + QPoint(0, paneScroll(pane)));
         c.r.setWidth(qMin(c.r.width(), qMax(1, v.width() - c.r.x())));
     }
+    // On a split's side shown there (revision 27): placed from the side's corner.
+    for (const FormControl &sp : form_.controls) {
+        if (pane.isEmpty() && kind != "split" && sp.kind == "split" && isShown(sp) &&
+            sp.rectFor(area_).contains(at)) {
+            int side = shownSide(sp);
+            if (splitBoth(sp)) {
+                side = Form::sideRect(sp, 2, area_).contains(at) ? 2 : 1;
+            }
+            QRect sr = Form::sideRect(sp, side, area_);
+            if (!sr.contains(at)) {
+                break; /* on the Back bar */
+            }
+            c.split = sp.name;
+            c.side = side;
+            c.r.moveTo(at - sr.topLeft());
+            c.r.setWidth(qMin(c.r.width(), qMax(8, sr.width() - c.r.x())));
+            break;
+        }
+    }
     // Below a tab row: on the tab shown there.
     for (const FormControl &t : form_.controls) {
         if (t.kind == "tabs" && kind != "tabs" && at.y() > t.rectFor(area_).bottom()) {
@@ -733,6 +758,9 @@ void FormDesigner::removeSelected()
             if (names.contains(c.tabs)) {
                 c.tabs.clear(); // its tab row is gone
             }
+            if (names.contains(c.split)) {
+                c.split.clear(); // its split is gone: it stays, as on the device
+            }
         }
     });
 }
@@ -820,8 +848,46 @@ void FormDesigner::showTab(const QString &tabsName, int tab)
     emit formChanged();
 }
 
+int FormDesigner::shownSide(const FormControl &split) const
+{
+    return shown_.value(split.name, 1) == 2 ? 2 : 1;
+}
+
+void FormDesigner::showSide(const QString &splitName, int side)
+{
+    int i = form_.indexOf(splitName);
+    if (i < 0 || shownSide(form_.controls[i]) == side) {
+        return;
+    }
+    shown_[splitName] = side;
+    for (int k : multi_) {
+        if (!isShown(form_.controls[k])) {
+            select(-1);
+            break;
+        }
+    }
+    canvas_->update();
+    emit formChanged();
+}
+
+bool FormDesigner::splitBoth(const FormControl &split) const
+{
+    return Form::sideRect(split, 2, area_).y() == split.rectFor(area_).y();
+}
+
+const FormControl *FormDesigner::splitOf(const FormControl &c) const
+{
+    int sp = c.split.isEmpty() ? -1 : form_.indexOf(c.split);
+    return sp >= 0 && form_.controls[sp].kind == "split" ? &form_.controls[sp] : nullptr;
+}
+
 bool FormDesigner::isShown(const FormControl &c) const
 {
+    if (const FormControl *sp = splitOf(c)) { // revision 27: its side shown
+        if (!isShown(*sp) || (!splitBoth(*sp) && shownSide(*sp) != c.side)) {
+            return false;
+        }
+    }
     if (!c.pane.isEmpty()) { // in sight in its pane, on the pane's tab
         int p = form_.indexOf(c.pane);
         if (p >= 0 && form_.controls[p].kind == "pane") {
@@ -842,6 +908,13 @@ bool FormDesigner::isShown(const FormControl &c) const
 QRect FormDesigner::rectOf(int i) const
 {
     const FormControl &c = form_.controls[i];
+    if (const FormControl *sp = splitOf(c)) { // cut to its side, as the device does
+        QRect sr = Form::sideRect(*sp, c.side, area_);
+        QRect r = c.r.translated(sr.topLeft());
+        r.setWidth(qMax(8, qMin(c.r.width(), sr.width() - c.r.x())));
+        r.setHeight(qMax(8, qMin(c.r.height(), sr.height() - c.r.y())));
+        return r;
+    }
     int p = c.pane.isEmpty() ? -1 : form_.indexOf(c.pane);
     if (p < 0 || form_.controls[p].kind != "pane") {
         return c.rectFor(area_);
@@ -853,6 +926,10 @@ QRect FormDesigner::rectOf(int i) const
 QRect FormDesigner::limitOf(int i) const
 {
     const FormControl &c = form_.controls[i];
+    if (const FormControl *sp = splitOf(c)) {
+        QRect sr = Form::sideRect(*sp, c.side, QSize(Form::kDesign, Form::kDesign));
+        return QRect(0, 0, qMax(1, sr.width()), qMax(1, sr.height()));
+    }
     int p = c.pane.isEmpty() ? -1 : form_.indexOf(c.pane);
     if (p < 0 || form_.controls[p].kind != "pane") {
         return QRect(0, 0, Form::kDesign, Form::kDesign);
@@ -914,6 +991,11 @@ Form FormDesigner::previewForm() const
 {
     Form f = form_;
     f.previewScroll = scroll_;
+    for (const FormControl &c : form_.controls) {
+        if (c.kind == "split" && shownSide(c) == 2) {
+            f.previewDetails << c.name;
+        }
+    }
     for (FormControl &c : f.controls) {
         if (c.kind == "tabs") {
             c.props["sel"] = shownTab(c);
@@ -1070,6 +1152,9 @@ void FormDesigner::buildProps()
                 if (o.pane == old) {
                     o.pane = n;
                 }
+                if (o.split == old) {
+                    o.split = n;
+                }
             }
         });
     });
@@ -1191,6 +1276,68 @@ void FormDesigner::buildProps()
             buildProps(); // its x, y limits change
         });
         form->addRow(tr("In pane:"), pane);
+    }
+
+    // Revision 27: a split shows one side here; a control may sit on a side.
+    if (c.kind == "split") {
+        auto *sideShown = new QComboBox;
+        sideShown->addItem(tr("List (side 1)"), 1);
+        sideShown->addItem(tr("Details (side 2)"), 2);
+        sideShown->setCurrentIndex(shownSide(c) - 1);
+        sideShown->setEnabled(!splitBoth(c));
+        connect(sideShown, &QComboBox::activated, this, [this, sideShown, name = c.name]() {
+            showSide(name, sideShown->currentData().toInt());
+        });
+        form->addRow(tr("Shown here:"), sideShown);
+    }
+    QStringList splits;
+    for (const FormControl &o : form_.controls) {
+        if (o.kind == "split") {
+            splits << o.name;
+        }
+    }
+    if (!splits.isEmpty() && c.kind != "split" && c.pane.isEmpty()) {
+        auto *sp = new QComboBox;
+        sp->addItem(tr("(none)"), QString());
+        for (const QString &n : splits) {
+            sp->addItem(n, n);
+        }
+        sp->setCurrentIndex(qMax(0, sp->findData(c.split)));
+        auto *side = new QSpinBox;
+        side->setRange(1, 2);
+        side->setValue(c.side);
+        side->setEnabled(!c.split.isEmpty());
+        // Moving it on or off a side, or to the other side, keeps its place in the side.
+        auto move = [this, i](const QString &to, int sd) {
+            QRect shown = rectOf(i);
+            QRect r = shown;
+            if (!to.isEmpty()) {
+                QRect sr = Form::sideRect(form_.controls[form_.indexOf(to)], sd, area_);
+                r = form_.controls[i].split.isEmpty() ? shown.translated(-sr.topLeft())
+                                                      : form_.controls[i].r;
+            }
+            r.moveLeft(qMax(0, r.x()));
+            r.moveTop(qMax(0, r.y()));
+            edit([i, to, sd, r](Form &f) {
+                f.controls[i].split = to;
+                f.controls[i].side = sd;
+                f.controls[i].r = r;
+            });
+            if (!to.isEmpty()) {
+                showSide(to, sd);
+            }
+            buildProps(); // its x, y limits change
+        };
+        connect(sp, &QComboBox::activated, this, [sp, side, move]() {
+            move(sp->currentData().toString(), side->value());
+        });
+        connect(side, &QSpinBox::valueChanged, this, [sp, move](int v) {
+            move(sp->currentData().toString(), v);
+        });
+        auto *sl = new QHBoxLayout;
+        sl->addWidget(sp, 1);
+        sl->addWidget(side);
+        form->addRow(tr("On side:"), sl);
     }
 
     // The kind's own fields.

@@ -314,6 +314,13 @@ const QVector<KindDef> &formKinds()
          {120, 120},
          {{"file", PropType::Text, QString(), QObject::tr("File (name or pkg:path)")},
           style({"plain", "frame", "plain frame"})}},
+        // Revision 27: two sides (the controls on them say split = F.X, side = N).
+        {"split",
+         QObject::tr("Two sides"),
+         27,
+         false,
+         {240, 222},
+         {text("Back"), style({"one", "both"})}},
         // Revision 26.
         {"duration",
          QObject::tr("Duration selector"),
@@ -458,6 +465,10 @@ FormControl Form::make(const QString &kind, QPoint at) const
     // Keep it inside the design area.
     c.r.moveLeft(qBound(0, c.r.x(), qMax(0, kDesign - c.r.width())));
     c.r.moveTop(qBound(0, c.r.y(), qMax(0, kDesign - c.r.height())));
+    if (kind == "split") { // two sides fill a bigger screen: side by side from 320 wide
+        c.h = FormControl::FillW;
+        c.v = FormControl::FillH;
+    }
     return c;
 }
 
@@ -479,6 +490,22 @@ QRect Form::paneView(const FormControl &pane, QSize area)
     int in = pane.prop("style").toString() == "frame" ? 1 : 0;
     return QRect(r.x() + in, r.y() + in, qMax(0, r.width() - 2 * in - kPaneBar),
                  r.height() - 2 * in);
+}
+
+QRect Form::sideRect(const FormControl &split, int side, QSize area)
+{
+    // As ui_split_side() in the device's ui/form.c.
+    QRect r = split.rectFor(area);
+    QString st = split.prop("style").toString();
+    bool both = st == "both" || (st != "one" && r.width() >= 320);
+    if (both) {
+        int lw = qMax(120, r.width() * 2 / 5);
+        lw = qMin(lw, r.width() - 121);
+        return side == 1 ? QRect(r.x(), r.y(), lw, r.height())
+                         : QRect(r.x() + lw + 1, r.y(), r.width() - lw - 1, r.height());
+    }
+    const int bar = 16 + 4; // the bold font's line and 4: the Back bar
+    return side == 2 ? QRect(r.x(), r.y() + bar, r.width(), r.height() - bar) : r;
 }
 
 int Form::paneContent(const QString &pane) const
@@ -574,6 +601,19 @@ QStringList Form::problems() const
                 out << QObject::tr("%1 runs into %2's scroll bar.").arg(c.name, c.pane);
             }
         }
+        if (!c.split.isEmpty()) {
+            int sp = indexOf(c.split);
+            if (sp < 0 || controls[sp].kind != "split") {
+                out << QObject::tr("%1 is on the sides %2, which aren't in the form.")
+                           .arg(c.name, c.split);
+            } else if (c.kind == "split") {
+                out << QObject::tr("%1: two sides can't go on a side.").arg(c.name);
+            } else if (c.side < 1 || c.side > 2) {
+                out << QObject::tr("%1 is on side %2: a split has sides 1 and 2.")
+                           .arg(c.name)
+                           .arg(c.side);
+            }
+        }
         if (!c.tabs.isEmpty()) {
             int t = indexOf(c.tabs);
             if (t < 0 || controls[t].kind != "tabs") {
@@ -665,8 +705,13 @@ QByteArray Form::toLua(const QString &formName) const
     if (!title.isEmpty()) {
         o += QString("  pda.title(%1)\n").arg(luaString(title));
     }
-    // Tab rows first: the controls on them name them.
+    // Splits first, then tab rows: the controls on them name them.
     QVector<const FormControl *> order;
+    for (const FormControl &c : controls) {
+        if (c.kind == "split") {
+            order << &c;
+        }
+    }
     for (const FormControl &c : controls) {
         if (c.kind == "tabs") {
             order << &c;
@@ -678,7 +723,7 @@ QByteArray Form::toLua(const QString &formName) const
         }
     }
     for (const FormControl &c : controls) {
-        if (c.kind != "tabs" && c.kind != "pane") {
+        if (c.kind != "tabs" && c.kind != "pane" && c.kind != "split") {
             order << &c;
         }
     }
@@ -689,9 +734,11 @@ QByteArray Form::toLua(const QString &formName) const
         }
         QStringList f;
         f << QString("id = F.%1").arg(c->name);
-        bool inPane = !c->pane.isEmpty(); // in a pane's content: no anchors
-        if (inPane) {
+        bool inPane = !c->pane.isEmpty() || !c->split.isEmpty(); // no anchors
+        if (!c->pane.isEmpty()) {
             f << QString("pane = F.%1").arg(c->pane);
+        } else if (!c->split.isEmpty()) {
+            f << QString("split = F.%1").arg(c->split) << QString("side = %1").arg(c->side);
         }
         f << "x = " + coord(c->r.x(), kDesign, !inPane && c->h == FormControl::Right, "W");
         f << "y = " + coord(c->r.y(), kDesign, !inPane && c->v == FormControl::Bottom, "H");
@@ -778,6 +825,11 @@ QByteArray Form::toLua(const QString &formName) const
             }
         }
         o += line + "}\n";
+    }
+    for (const QString &sp : previewDetails) {
+        if (indexOf(sp) >= 0) {
+            o += QString("  pda.set(F.%1, 2)\n").arg(sp);
+        }
     }
     for (auto it = previewScroll.begin(); it != previewScroll.end(); ++it) {
         if (it.value() > 0 && indexOf(it.key()) >= 0) {
@@ -1011,6 +1063,12 @@ bool Form::fromLua(const QByteArray &source, Form *out, QString *error)
         c.r = QRect(x, y, w < 0 ? def.width() : w, h < 0 ? def.height() : h);
         if (ra.t.contains("pane")) {
             c.pane = a.names.value(ra.t.value("pane").toInt());
+            c.h = FormControl::Left;
+            c.v = FormControl::Top;
+        }
+        if (ra.t.contains("split")) {
+            c.split = a.names.value(ra.t.value("split").toInt());
+            c.side = ra.t.value("side", 1).toInt();
             c.h = FormControl::Left;
             c.v = FormControl::Top;
         }

@@ -119,6 +119,12 @@ class FormDesigner : public QWidget
     // until another is clicked); controls on the other tabs are hidden, as on the device.
     int shownTab(const FormControl &tabs) const;
     void showTab(const QString &tabsName, int tab);
+    // Revision 27: the side a split shows here (1 the list, 2 the details), and whether
+    // its sides are side by side in this app area.
+    int shownSide(const FormControl &split) const;
+    void showSide(const QString &splitName, int side);
+    bool splitBoth(const FormControl &split) const;
+    const FormControl *splitOf(const FormControl &c) const; // its split, or null
     bool isShown(const FormControl &c) const;
     // The form as the preview should draw it: each tab row on the tab shown here.
     Form previewForm() const;

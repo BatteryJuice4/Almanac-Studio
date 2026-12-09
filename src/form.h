@@ -51,6 +51,8 @@ struct FormControl {
     int tab = 1;
     QString pane; // the name of the scroll pane it is in, or empty: then r is in the
                   // pane's content (0, 0 = its top left; y may pass its bottom)
+    QString split; // revision 27: the split it is on, or empty: then r is from the
+    int side = 1;  // corner of that side (1 the list, 2 the details)
     QVariantMap props;
 
     QVariant prop(const QString &key) const; // the value or the kind's default
@@ -83,10 +85,14 @@ struct Form {
     QVector<FormControl> controls;
     // The preview only: how far each pane is scrolled (pda.set after making them).
     QMap<QString, int> previewScroll;
+    // The preview only: the splits showing their details side (pda.set(F.X, 2)).
+    QStringList previewDetails;
 
     // Where a pane's content shows, in an app area of `area`.
     static QRect paneView(const FormControl &pane, QSize area);
     int paneContent(const QString &pane) const; // its content's height, as the device
+    // A split's side (1, 2) in an app area of `area`, as the device lays it out.
+    static QRect sideRect(const FormControl &split, int side, QSize area);
 
     // A new control of `kind` at `at`: free name and id, the device's default size.
     FormControl make(const QString &kind, QPoint at) const;

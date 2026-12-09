@@ -478,6 +478,54 @@ class TestForm : public QObject
         QCOMPARE(QString(h.toLua("main")), QString(lua));
     }
 
+    void twoSides()
+    {
+        // Revision 27: a split and controls on its sides survive the trip through Lua, the
+        // split written first, the controls' places from their side's corner (no
+        // anchors); the side rectangles follow the device's rules.
+        Form f;
+        FormControl sp = f.make("split", {0, 18});
+        sp.name = "SPLIT1";
+        sp.props["text"] = "Birds";
+        f.controls << sp; // first: it is written first
+        FormControl l = f.make("list", {0, 0});
+        l.split = "SPLIT1";
+        l.side = 1;
+        l.r = QRect(2, 2, 236, 200);
+        f.controls << l;
+        FormControl b = f.make("label", {0, 0});
+        b.split = "SPLIT1";
+        b.side = 2;
+        b.r.moveTo(4, 6);
+        f.controls << b;
+        QVERIFY2(f.problems().isEmpty(), qPrintable(f.problems().join("; ")));
+        QByteArray lua = f.toLua("main");
+        QVERIFY(lua.indexOf("pda.split{") < lua.indexOf("pda.list{"));
+        for (const char *s : {"split = F.SPLIT1, side = 1", "split = F.SPLIT1, side = 2",
+                              "text = \"Birds\"", "x = 4, y = 6"}) {
+            QVERIFY2(lua.contains(s), s);
+        }
+        QCOMPARE(luaSyntaxError(lua, "app/forms/main.lua"), QString());
+        Form h;
+        QString err;
+        QVERIFY2(Form::fromLua(lua, &h, &err), qPrintable(err));
+        int n = 0;
+        for (const FormControl &c : h.controls) {
+            n += c.split == "SPLIT1" ? 1 : 0;
+        }
+        QCOMPARE(n, 2);
+        QCOMPARE(QString(h.toLua("main")), QString(lua));
+        // One at a time at 240 wide: the details under the 20-pixel Back bar.
+        QCOMPARE(Form::sideRect(sp, 2, QSize(240, 240)), QRect(0, 38, 240, 202));
+        // Side by side at 336: the list two fifths (134), a line, the details.
+        QCOMPARE(Form::sideRect(sp, 1, QSize(336, 336)).width(), 134);
+        QCOMPARE(Form::sideRect(sp, 2, QSize(336, 336)).x(), 135);
+        FormControl bad = f.make("button", {0, 0});
+        bad.split = "NOPE";
+        f.controls << bad;
+        QVERIFY(!f.problems().isEmpty());
+    }
+
     void durationCountdownWeek()
     {
         // Revision 26: a duration selector, a countdown and a week strip survive the trip

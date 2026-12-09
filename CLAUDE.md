@@ -119,6 +119,10 @@ os/         the Almanac OS repo (submodule, pinned)
       `hint`.
       Revision 26 (2026-12-09): duration selectors (`secs`, style seconds), countdowns
       (`secs`, `run`, font, align, styles up and digits) and the month's week style.
+      Revision 27 (2026-12-09): two sides (`split`, fill-anchored when made; style one or
+      both). Controls on a side keep `split`/`side` and a place from the side's corner,
+      drawn cut to the side as the device does; the designer shows one side at a time
+      (Shown here, or a click on Back) unless the panel is 320 wide or more.
 - [x] Icon editor (1-bit `icon.pbm`, read as the device reads it), App Details (manifest,
       with the device's limits and `pkg_category_ok()`), Check Package (the device's
       package rules; Run stops on errors), Install to Card (a mounted card, as a USB copy
