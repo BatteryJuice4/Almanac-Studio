@@ -14,7 +14,8 @@
 #include <QVariantMap>
 #include <QVector>
 
-enum class PropType { Text, Int, Bool, Items, Choice, Handler, IntList, Bitmap };
+// LongText: several lines (a text view's Markdown), written as one Lua string.
+enum class PropType { Text, Int, Bool, Items, Choice, Handler, IntList, Bitmap, LongText };
 
 struct PropDef {
     QString key; // the Lua field
@@ -72,11 +73,11 @@ enum class Align {
 };
 
 struct Form {
-    static constexpr int kDesign = 240;     // forms are designed at 240 x 240
+    static constexpr int kDesign = 240;      // forms are designed at 240 x 240
     static constexpr int kMaxControls = 256; // the device's limit per app (32 before rev 12)
 
-    static constexpr int kPaneBar = 9;        // a pane's scroll bar, on its right
-    static constexpr int kPaneMaxY = 30000;   // the device's limit for y in a pane
+    static constexpr int kPaneBar = 9;      // a pane's scroll bar, on its right
+    static constexpr int kPaneMaxY = 30000; // the device's limit for y in a pane
 
     QString title;
     QVector<FormControl> controls;

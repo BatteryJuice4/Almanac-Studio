@@ -110,6 +110,10 @@ os/         the Almanac OS repo (submodule, pinned)
       inline/wheel/pages, slider hearts/dots, progress meter/busy, tabs segment/bottom,
       scroll bar arrows; a suggest field without choices and a wheel under three lines
       tall are reported.
+      Revisions 22-24 (2026-12-09): text views (`PropType::LongText`, a multi-line
+      editor, written as one Lua string), QR codes (levels as styles) and pictures
+      (`file`, a name or `pkg:path`; the preview copies `pkg:` pictures from the project
+      into its own package so they show as the app will).
 - [x] Icon editor (1-bit `icon.pbm`, read as the device reads it), App Details (manifest,
       with the device's limits and `pkg_category_ok()`), Check Package (the device's
       package rules; Run stops on errors), Install to Card (a mounted card, as a USB copy

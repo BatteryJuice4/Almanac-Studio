@@ -128,8 +128,8 @@ const QVector<KindDef> &formKinds()
          {items({"One", "Two", "Three"}),
           integer("sel", 0, QObject::tr("Selected (0: none)"), 0, 1000),
           style({"checks", "columns", "checks columns", "details", "checks details", "grid",
-                 "outline", "icons", "icons columns", "icons checks", "reorder",
-                 "checks reorder", "columns reorder", "icons reorder"}),
+                 "outline", "icons", "icons columns", "icons checks", "reorder", "checks reorder",
+                 "columns reorder", "icons reorder"}),
           rowMenu()}},
         {"popup",
          QObject::tr("Popup"),
@@ -192,7 +192,8 @@ const QVector<KindDef> &formKinds()
           integer("cols", 1, QObject::tr("Columns"), 1, 8),
           integer("row_h", 0, QObject::tr("Row height (0: auto)"), 0, 60),
           {"widths", PropType::IntList, QVariantList{}, QObject::tr("Widths (0: share)")},
-          handler("cell", QObject::tr("Cell function")), rowMenu()}},
+          handler("cell", QObject::tr("Cell function")),
+          rowMenu()}},
         {"scrollbar",
          QObject::tr("Scroll bar"),
          3,
@@ -281,6 +282,30 @@ const QVector<KindDef> &formKinds()
          false,
          {192, 22},
          {integer("value", 0, QObject::tr("Colour (0 black .. 7 white)"), 0, 7)}},
+        // Revision 22.
+        {"textview",
+         QObject::tr("Text view"),
+         22,
+         false,
+         {232, 180},
+         {{"text", PropType::LongText, QString("# Title\nSome **bold** text and a [link](here)."),
+           QObject::tr("Text (light Markdown)")},
+          style({"frame"})}},
+        // Revision 23.
+        {"qr",
+         QObject::tr("QR code"),
+         23,
+         false,
+         {120, 120},
+         {text("https://example.org"), style({"low", "quartile", "high"})}},
+        // Revision 24.
+        {"picture",
+         QObject::tr("Picture"),
+         24,
+         false,
+         {120, 120},
+         {{"file", PropType::Text, QString(), QObject::tr("File (name or pkg:path)")},
+          style({"plain", "frame", "plain frame"})}},
     };
     return kinds;
 }
@@ -664,6 +689,7 @@ QByteArray Form::toLua(const QString &formName) const
             }
             switch (p.type) {
             case PropType::Text:
+            case PropType::LongText:
             case PropType::Choice:
                 f << QString("%1 = %2").arg(p.key, luaString(v.toString()));
                 break;

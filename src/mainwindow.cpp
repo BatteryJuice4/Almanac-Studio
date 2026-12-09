@@ -770,6 +770,18 @@ void MainWindow::previewForm(FormDesigner *d)
         statusBar()->showMessage(tr("Cannot write the preview onto the simulated card."));
         return;
     }
+    // Pictures from the project's package ("pkg:path", revision 24) go along, so the
+    // preview shows them as the app will.
+    for (const FormControl &c : d->previewForm().controls) {
+        QString file = c.prop("file").toString();
+        if (c.kind != "picture" || !file.startsWith("pkg:") || file.contains("..")) {
+            continue;
+        }
+        QString rel = file.mid(4), to = dir + "/" + rel;
+        QDir().mkpath(QFileInfo(to).path());
+        QFile::remove(to);
+        QFile::copy(project_.path(rel), to);
+    }
     for (int i = 0; i < tabs_->count(); i++) {
         if (auto *o = qobject_cast<FormDesigner *>(tabs_->widget(i))) {
             o->canvas()->setLive(o == d);

@@ -592,8 +592,7 @@ void FormDesigner::selectArea(const QRect &app, bool add)
         multi_.clear();
     }
     for (int i = 0; i < form_.controls.size(); i++) {
-        if (isShown(form_.controls[i]) && rectOf(i).intersects(app) &&
-            !multi_.contains(i)) {
+        if (isShown(form_.controls[i]) && rectOf(i).intersects(app) && !multi_.contains(i)) {
             multi_ << i;
         }
     }
@@ -714,9 +713,8 @@ void FormDesigner::removeSelected()
     QList<int> gone = multi_;
     for (int i : multi_) { // a pane's controls go with it, as on the device
         for (int k = 0; k < form_.controls.size(); k++) {
-            if (form_.controls[i].kind == "pane" && form_.controls[k].pane ==
-                                                        form_.controls[i].name &&
-                !gone.contains(k)) {
+            if (form_.controls[i].kind == "pane" &&
+                form_.controls[k].pane == form_.controls[i].name && !gone.contains(k)) {
                 gone << k;
             }
         }
@@ -867,10 +865,10 @@ void FormDesigner::clampMove(const QMap<int, QRect> &rects, int *dx, int *dy) co
 {
     for (auto it = rects.begin(); it != rects.end(); ++it) {
         QRect lim = limitOf(it.key()), r = it.value();
-        *dx = qBound(lim.left() - r.left(), *dx, qMax(lim.left() - r.left(),
-                                                      lim.right() - r.right()));
-        *dy = qBound(lim.top() - r.top(), *dy, qMax(lim.top() - r.top(),
-                                                    lim.bottom() - r.bottom()));
+        *dx = qBound(lim.left() - r.left(), *dx,
+                     qMax(lim.left() - r.left(), lim.right() - r.right()));
+        *dy =
+            qBound(lim.top() - r.top(), *dy, qMax(lim.top() - r.top(), lim.bottom() - r.bottom()));
     }
 }
 
@@ -1222,6 +1220,14 @@ void FormDesigner::buildProps()
         case PropType::Text: {
             auto *e = new QLineEdit(v.toString());
             connect(e, &QLineEdit::textChanged, this, [setProp](const QString &t) { setProp(t); });
+            form->addRow(p.label + ":", e);
+            break;
+        }
+        case PropType::LongText: {
+            auto *e = new QPlainTextEdit(v.toString());
+            e->setMinimumHeight(120);
+            connect(e, &QPlainTextEdit::textChanged, this,
+                    [setProp, e]() { setProp(e->toPlainText()); });
             form->addRow(p.label + ":", e);
             break;
         }

@@ -392,6 +392,39 @@ class TestForm : public QObject
         QCOMPARE(QString(h.toLua("main")), QString(lua));
     }
 
+    void textQrPicture()
+    {
+        // Revisions 22-24: a text view with several lines of Markdown, a QR code and a
+        // picture from the package survive the trip through Lua.
+        Form f;
+        FormControl tv = f.make("textview", {0, 0});
+        tv.props["text"] = QString("# Help\nA \"quoted\" word, a [link](next).\n- one\n- two");
+        tv.props["style"] = "frame";
+        f.controls << tv;
+        FormControl qr = f.make("qr", {60, 184});
+        qr.props["style"] = "high";
+        qr.r.setSize({56, 56});
+        f.controls << qr;
+        FormControl pic = f.make("picture", {120, 184});
+        pic.props["file"] = "pkg:images/map.png";
+        pic.props["style"] = "plain frame";
+        pic.r.setSize({100, 56});
+        f.controls << pic;
+        QVERIFY2(f.problems().isEmpty(), qPrintable(f.problems().join("; ")));
+        QByteArray lua = f.toLua("main");
+        for (const char *s : {"pda.textview{", "\\n- one\\n- two\"", "pda.qr{",
+                              "text = \"https://example.org\"", "style = \"high\"", "pda.picture{",
+                              "file = \"pkg:images/map.png\"", "style = \"plain frame\""}) {
+            QVERIFY2(lua.contains(s), s);
+        }
+        QCOMPARE(luaSyntaxError(lua, "app/forms/main.lua"), QString());
+        Form h;
+        QString err;
+        QVERIFY2(Form::fromLua(lua, &h, &err), qPrintable(err));
+        QCOMPARE(h.controls[0].prop("text").toString(), tv.props["text"].toString());
+        QCOMPARE(QString(h.toLua("main")), QString(lua));
+    }
+
     void anchorsPlace()
     {
         Form f = sample();
