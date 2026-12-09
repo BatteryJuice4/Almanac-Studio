@@ -114,6 +114,9 @@ os/         the Almanac OS repo (submodule, pinned)
       editor, written as one Lua string), QR codes (levels as styles) and pictures
       (`file`, a name or `pkg:path`; the preview copies `pkg:` pictures from the project
       into its own package so they show as the app will).
+      Revision 25 (2026-12-09): table column titles (`heads`, written only when there
+      are some), `sort` and `desc`; list styles multi and tree; tab style path; a field's
+      `hint`.
 - [x] Icon editor (1-bit `icon.pbm`, read as the device reads it), App Details (manifest,
       with the device's limits and `pkg_category_ok()`), Check Package (the device's
       package rules; Run stops on errors), Install to Card (a mounted card, as a USB copy

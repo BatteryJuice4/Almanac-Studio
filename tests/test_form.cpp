@@ -425,6 +425,59 @@ class TestForm : public QObject
         QCOMPARE(QString(h.toLua("main")), QString(lua));
     }
 
+    void sortTreePathHint()
+    {
+        // Revision 25: column titles and a sort order on a table, several rows chosen, a
+        // tree, a path bar and a field hint survive the trip through Lua; a table without
+        // titles writes none (an empty list would show a header). (Tab rows are written
+        // first, so the path bar comes first here too.)
+        Form f;
+        FormControl p = f.make("tabs", {0, 192});
+        p.props["style"] = "path";
+        p.props["items"] = QStringList{"Card", "PDA"};
+        f.controls << p;
+        FormControl t = f.make("table", {0, 0});
+        t.props["cols"] = 2;
+        t.props["heads"] = QStringList{"Name", "Size"};
+        t.props["sort"] = 2;
+        t.props["desc"] = true;
+        t.r.setSize({228, 80});
+        f.controls << t;
+        FormControl plain = f.make("table", {0, 84});
+        plain.r.setSize({228, 40});
+        f.controls << plain;
+        FormControl m = f.make("list", {0, 128});
+        m.props["style"] = "multi";
+        f.controls << m;
+        FormControl tr = f.make("list", {110, 128});
+        tr.props["style"] = "tree";
+        tr.props["items"] = QStringList{"folder\tPDA", "  note\tmemo.md"};
+        f.controls << tr;
+        FormControl fd = f.make("field", {0, 214});
+        fd.props["hint"] = "Search";
+        f.controls << fd;
+        QVERIFY2(f.problems().isEmpty(), qPrintable(f.problems().join("; ")));
+        QByteArray lua = f.toLua("main");
+        for (const char *s :
+             {"heads = {\"Name\", \"Size\"}", "sort = 2", "desc = true", "style = \"multi\"",
+              "style = \"tree\"", "style = \"path\"", "hint = \"Search\""}) {
+            QVERIFY2(lua.contains(s), s);
+        }
+        QCOMPARE(lua.count("heads ="), 1);
+        QCOMPARE(luaSyntaxError(lua, "app/forms/main.lua"), QString());
+        Form h;
+        QString err;
+        QVERIFY2(Form::fromLua(lua, &h, &err), qPrintable(err));
+        QStringList got;
+        for (const FormControl &c : h.controls) {
+            if (c.kind == "table" && !c.prop("heads").toStringList().isEmpty()) {
+                got = c.prop("heads").toStringList();
+            }
+        }
+        QCOMPARE(got, (QStringList{"Name", "Size"}));
+        QCOMPARE(QString(h.toLua("main")), QString(lua));
+    }
+
     void anchorsPlace()
     {
         Form f = sample();

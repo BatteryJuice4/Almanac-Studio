@@ -119,7 +119,9 @@ const QVector<KindDef> &formKinds()
           boolean("password", false, QObject::tr("Password (shown as *)")),
           boolean("number", false, QObject::tr("Numbers only")),
           style({"boxed", "search", "combo", "suggest", "view"}),
-          {"items", PropType::Items, QStringList{}, QObject::tr("Choices (combo, suggest)")}}},
+          {"items", PropType::Items, QStringList{}, QObject::tr("Choices (combo, suggest)")},
+          // Revision 25: words shown small while the field is empty.
+          {"hint", PropType::Text, QString(), QObject::tr("Hint (while empty)")}}},
         {"list",
          QObject::tr("List"),
          0,
@@ -129,7 +131,8 @@ const QVector<KindDef> &formKinds()
           integer("sel", 0, QObject::tr("Selected (0: none)"), 0, 1000),
           style({"checks", "columns", "checks columns", "details", "checks details", "grid",
                  "outline", "icons", "icons columns", "icons checks", "reorder", "checks reorder",
-                 "columns reorder", "icons reorder"}),
+                 "columns reorder", "icons reorder", "multi", "multi columns", "multi icons",
+                 "tree"}),
           rowMenu()}},
         {"popup",
          QObject::tr("Popup"),
@@ -182,7 +185,7 @@ const QVector<KindDef> &formKinds()
          false,
          {228, 18},
          {items({"One", "Two"}), integer("sel", 1, QObject::tr("Chosen tab"), 1, 16),
-          style({"segment", "bottom"})}},
+          style({"segment", "bottom", "path"})}},
         {"table",
          QObject::tr("Table"),
          3,
@@ -193,7 +196,11 @@ const QVector<KindDef> &formKinds()
           integer("row_h", 0, QObject::tr("Row height (0: auto)"), 0, 60),
           {"widths", PropType::IntList, QVariantList{}, QObject::tr("Widths (0: share)")},
           handler("cell", QObject::tr("Cell function")),
-          rowMenu()}},
+          rowMenu(),
+          // Revision 25: column titles; a tap on one calls sort(id, col, desc).
+          {"heads", PropType::Items, QStringList{}, QObject::tr("Column titles")},
+          integer("sort", 0, QObject::tr("Sorted by column (0: none)"), 0, 32),
+          boolean("desc", false, QObject::tr("From the end"))}},
         {"scrollbar",
          QObject::tr("Scroll bar"),
          3,
@@ -684,6 +691,8 @@ QByteArray Form::toLua(const QString &formName) const
                              p.type != PropType::Items && p.type != PropType::Handler;
             // (a row menu only when it has items: revision 15, and none is the usual)
             isDefault = isDefault || (p.key == "row_menu" && v.toStringList().isEmpty());
+            // (column titles likewise: revision 25, and an empty list would show a header)
+            isDefault = isDefault || (p.key == "heads" && v.toStringList().isEmpty());
             if (isDefault) {
                 continue;
             }
