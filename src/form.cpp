@@ -244,7 +244,8 @@ const QVector<KindDef> &formKinds()
          {224, 150},
          {integer("year", 0, QObject::tr("Year (0: today's month)"), 0, 2099),
           integer("month", 1, QObject::tr("Month"), 1, 12),
-          integer("day", 1, QObject::tr("Day chosen"), 1, 31)}},
+          integer("day", 1, QObject::tr("Day chosen"), 1, 31),
+          style({"week"})}}, // revision 26: a week strip
         {"keypad",
          QObject::tr("Keypad"),
          9,
@@ -313,6 +314,23 @@ const QVector<KindDef> &formKinds()
          {120, 120},
          {{"file", PropType::Text, QString(), QObject::tr("File (name or pkg:path)")},
           style({"plain", "frame", "plain frame"})}},
+        // Revision 26.
+        {"duration",
+         QObject::tr("Duration selector"),
+         26,
+         false,
+         {90, 16},
+         {integer("secs", 0, QObject::tr("Seconds"), 0, 359999), style({"seconds"})}},
+        {"countdown",
+         QObject::tr("Countdown"),
+         26,
+         false,
+         {90, 16},
+         {integer("secs", 0, QObject::tr("Seconds"), 0, 359999),
+          boolean("run", false, QObject::tr("Running at the start")),
+          font(),
+          {"align", PropType::Choice, "left", QObject::tr("Align"), {"left", "center", "right"}},
+          style({"up", "digits", "up digits"})}},
     };
     return kinds;
 }

@@ -478,6 +478,41 @@ class TestForm : public QObject
         QCOMPARE(QString(h.toLua("main")), QString(lua));
     }
 
+    void durationCountdownWeek()
+    {
+        // Revision 26: a duration selector, a countdown and a week strip survive the trip
+        // through Lua.
+        Form f;
+        FormControl w = f.make("month", {0, 0});
+        w.props["style"] = "week";
+        w.r.setSize({232, 46});
+        f.controls << w;
+        FormControl d = f.make("duration", {0, 50});
+        d.props["secs"] = 150;
+        d.props["style"] = "seconds";
+        f.controls << d;
+        FormControl c = f.make("countdown", {0, 70});
+        c.props["secs"] = 300;
+        c.props["style"] = "up digits";
+        c.props["align"] = "center";
+        c.props["run"] = true;
+        c.r.setSize({232, 48});
+        f.controls << c;
+        QVERIFY2(f.problems().isEmpty(), qPrintable(f.problems().join("; ")));
+        QByteArray lua = f.toLua("main");
+        for (const char *s : {"pda.duration{", "pda.countdown{", "style = \"week\"",
+                              "secs = 150", "style = \"seconds\"", "secs = 300",
+                              "style = \"up digits\"", "align = \"center\"", "run = true"}) {
+            QVERIFY2(lua.contains(s), s);
+        }
+        QCOMPARE(luaSyntaxError(lua, "app/forms/main.lua"), QString());
+        Form h;
+        QString err;
+        QVERIFY2(Form::fromLua(lua, &h, &err), qPrintable(err));
+        QCOMPARE(h.controls.size(), 3);
+        QCOMPARE(QString(h.toLua("main")), QString(lua));
+    }
+
     void anchorsPlace()
     {
         Form f = sample();

@@ -117,6 +117,8 @@ os/         the Almanac OS repo (submodule, pinned)
       Revision 25 (2026-12-09): table column titles (`heads`, written only when there
       are some), `sort` and `desc`; list styles multi and tree; tab style path; a field's
       `hint`.
+      Revision 26 (2026-12-09): duration selectors (`secs`, style seconds), countdowns
+      (`secs`, `run`, font, align, styles up and digits) and the month's week style.
 - [x] Icon editor (1-bit `icon.pbm`, read as the device reads it), App Details (manifest,
       with the device's limits and `pkg_category_ok()`), Check Package (the device's
       package rules; Run stops on errors), Install to Card (a mounted card, as a USB copy
