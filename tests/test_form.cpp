@@ -442,6 +442,7 @@ class TestForm : public QObject
         Form f;
         FormControl l = f.make("list", {8, 20});
         l.props["row_menu"] = QStringList{"Edit", "Delete"};
+        l.props["style"] = "reorder"; // revision 16: dragging rows
         f.controls << l;
         f.controls << f.make("table", {8, 90});
         f.controls << f.make("list", {120, 20});
@@ -449,6 +450,7 @@ class TestForm : public QObject
         QByteArray lua = f.toLua("main");
         QCOMPARE(lua.count("row_menu = "), 1);
         QVERIFY(lua.contains("row_menu = {\"Edit\", \"Delete\"}"));
+        QVERIFY(lua.contains("style = \"reorder\""));
         QCOMPARE(luaSyntaxError(lua, "app/forms/main.lua"), QString());
         Form h;
         QString err;
