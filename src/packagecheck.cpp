@@ -1,11 +1,17 @@
 // packagecheck.cpp — the device's package rules, in one place for Studio.
 #include "packagecheck.h"
 
+#include <cstring>
+
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QObject>
+
+extern "C" {
+#include "os/appset.h"
+}
 
 #include "luacheck.h"
 #include "manifest.h"
@@ -53,8 +59,32 @@ QVector<PackageIssue> checkPackage(const Project &p, bool forDevice)
                 {fatal ? PackageIssue::Error : PackageIssue::Warning, "manifest.json", prob});
         }
         if (QFileInfo(p.path("manifest.json")).size() > Manifest::kFileMax) {
-            err("manifest.json",
-                QObject::tr("manifest.json is over 1 KB: the device reads only the first 1 KB."));
+            err("manifest.json", QObject::tr("manifest.json is over 4 KB: the device won't "
+                                             "list the app."));
+        }
+        // The settings page (revision 19), read by the device's own parser.
+        QFile mf(p.path("manifest.json"));
+        if (mf.open(QIODevice::ReadOnly)) {
+            QByteArray text = mf.readAll();
+            json_t j;
+            json_init(&j, text.constData(), (size_t)text.size());
+            char key[16];
+            if (json_obj_begin(&j)) {
+                while (json_obj_key(&j, key, sizeof(key))) {
+                    if (!strcmp(key, "settings")) {
+                        if (appset_parse(&j, nullptr, 0) < 0) {
+                            err("manifest.json",
+                                QObject::tr("The \"settings\" page has a mistake (or more than "
+                                            "%1 items): Settings won't show it. Each item needs "
+                                            "a known type, a key used once and a label; a "
+                                            "choice 2-8 items; a default in range.")
+                                    .arg(APPSET_MAX));
+                        }
+                        break;
+                    }
+                    json_skip(&j);
+                }
+            }
         }
     }
     // Icon

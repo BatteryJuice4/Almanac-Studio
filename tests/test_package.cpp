@@ -178,6 +178,18 @@ class TestPackage : public QObject
         QVERIFY(!has(v, PackageIssue::Error, "a/b/c/ok.lua", "levels"));
         QVERIFY(has(v, PackageIssue::Error, "a/bad.lua", "chk/a/bad.lua:1:"));
 
+        // A settings page (revision 19): a good one passes, a broken one is an error.
+        write(p.path("manifest.json"),
+              R"({"name": "Check", "version": "1.0", "api": 1, "settings": [)"
+              R"({"key": "on", "label": "On", "type": "switch", "default": true}]})");
+        v = checkPackage(p);
+        QVERIFY(!has(v, PackageIssue::Error, "manifest.json", "settings"));
+        write(p.path("manifest.json"),
+              R"({"name": "Check", "version": "1.0", "api": 1, "settings": [)"
+              R"({"key": "c", "label": "C", "type": "choice", "items": ["one"]}]})");
+        v = checkPackage(p);
+        QVERIFY(has(v, PackageIssue::Error, "manifest.json", "settings"));
+
         QFile::remove(p.path("icon.pbm"));
         QFile::remove(p.path("manifest.json"));
         v = checkPackage(p);

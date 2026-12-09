@@ -77,7 +77,8 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   *App Icon* draws `icon.pbm` (1-bit, up to 32 × 32: pencil, fill, move, invert, undo,
   previews as the launcher shows it; opening `icon.pbm` in the file list does the same);
   *Check Package* lists problems against the device's package rules (Run checks too, and
-  stops on errors); *Install to Card* copies the app onto a mounted Almanac card (USB
+  stops on errors; a manifest's `"settings"` page, revision 19, is read by the device's
+  own parser, and manifests may be up to 4 KB); *Install to Card* copies the app onto a mounted Almanac card (USB
   Sync or a card reader), keeping its saved data.
 - The simulated device keeps its settings and data between runs, like a real one;
   Device ▸ Erase Device starts it fresh.

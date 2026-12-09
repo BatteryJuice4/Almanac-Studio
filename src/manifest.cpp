@@ -119,7 +119,7 @@ QStringList Manifest::problems() const
         seen << c;
     }
     if (toJson().size() > kFileMax) {
-        out << QObject::tr("manifest.json is over 1 KB: the device reads only the first 1 KB.");
+        out << QObject::tr("manifest.json is over 4 KB: the device won't list the app.");
     }
     return out;
 }

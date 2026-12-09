@@ -9,7 +9,7 @@
 struct Manifest {
     // The device's limits (pkg_info_t in os/firmware/os/pkg.h): longer text is cut off.
     static constexpr int kNameMax = 31, kVersionMax = 15, kAuthorMax = 31;
-    static constexpr int kFileMax = 1023;    // the device reads 1 KB of manifest
+    static constexpr int kFileMax = 4095;    // the device reads 4 KB of manifest (revision 19)
     static QStringList standardCategories(); // PDA_CAT_* in pda.h
     static int currentApi();                 // PDA_API_VERSION
 
