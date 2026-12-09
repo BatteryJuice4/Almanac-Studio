@@ -38,6 +38,7 @@ namespace
 {
 const QColor kOutline(0, 110, 210, 110);
 const QColor kSelect(0, 110, 210);
+const QColor kTabOrder(200, 90, 0); // the Tab order numbers (revision 28)
 constexpr int kHandle = 7;
 } // namespace
 
@@ -150,6 +151,28 @@ void FormCanvas::paintEvent(QPaintEvent *)
             p.setPen(QPen(kOutline, 1, Qt::DotLine));
         }
         p.drawRect(r.adjusted(-1, -1, 0, 0));
+    }
+    if (d_->showTabOrder()) { // revision 28: each reachable control's place in the Tab order
+        QVector<int> order = d_->form().tabOrder();
+        QFont bf(font().family(), 8, QFont::Bold);
+        QFontMetrics fm(bf);
+        p.setFont(bf);
+        for (int n = 0; n < order.size(); n++) {
+            int i = order[n];
+            if (!d_->isShown(cs[i])) {
+                continue;
+            }
+            QRect r = toWidget(d_->rectOf(i));
+            QString t = QString::number(n + 1);
+            int bw = qMax(fm.height(), fm.horizontalAdvance(t) + 6);
+            QRect b(r.left() - 2, r.top() - 2, bw, fm.height());
+            p.setPen(Qt::NoPen);
+            p.setBrush(kTabOrder);
+            p.drawRoundedRect(b, 4, 4);
+            p.setBrush(Qt::NoBrush);
+            p.setPen(Qt::white);
+            p.drawText(b, Qt::AlignCenter, t);
+        }
     }
     if (drag_ == Band && !band_.isEmpty()) {
         p.setPen(QPen(kSelect, 1, Qt::DashLine));
@@ -395,6 +418,14 @@ void FormCanvas::contextMenuEvent(QContextMenuEvent *e)
         act->setEnabled(n >= a.need);
     }
     al->setEnabled(n >= 2);
+    menu.addSeparator();
+    QAction *order = menu.addAction(tr("Show Tab Order"), [this](bool on) { d_->setShowTabOrder(on); });
+    order->setCheckable(true);
+    order->setChecked(d_->showTabOrder());
+    menu.addAction(tr("Earlier in Tab Order"), [this]() { d_->moveInTabOrder(-1); })
+        ->setEnabled(d_->canMoveInTabOrder(-1));
+    menu.addAction(tr("Later in Tab Order"), [this]() { d_->moveInTabOrder(1); })
+        ->setEnabled(d_->canMoveInTabOrder(1));
     menu.addSeparator();
     menu.addAction(tr("Select All"), QKeySequence::SelectAll, [this]() { d_->selectAll(); });
     menu.addAction(tr("Copy"), QKeySequence(Qt::CTRL | Qt::Key_D),
@@ -822,6 +853,50 @@ void FormDesigner::nudge(int dx, int dy)
             }
         },
         QString("nudge:%1").arg(sel_));
+}
+
+void FormDesigner::setShowTabOrder(bool on)
+{
+    showTabOrder_ = on;
+    canvas_->update();
+}
+
+// The control to swap with: the next one the keyboard reaches in that direction, among
+// the controls written in the same group (tab rows among tab rows, the rest among the
+// rest), so that the swap changes the Tab order and nothing else.
+static int tabSwapWith(const Form &f, int sel, int dir)
+{
+    if (sel < 0 || sel >= f.controls.size() || !Form::keyFocusable(f.controls[sel])) {
+        return -1;
+    }
+    bool tabs = f.controls[sel].kind == "tabs";
+    for (int i = sel + dir; i >= 0 && i < f.controls.size(); i += dir) {
+        const FormControl &c = f.controls[i];
+        if ((c.kind == "tabs") == tabs && c.kind != "pane" && c.kind != "split" &&
+            Form::keyFocusable(c)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+bool FormDesigner::canMoveInTabOrder(int dir) const
+{
+    return multi_.size() == 1 && tabSwapWith(form_, sel_, dir) >= 0;
+}
+
+void FormDesigner::moveInTabOrder(int dir)
+{
+    if (!canMoveInTabOrder(dir)) {
+        return;
+    }
+    int from = sel_, to = tabSwapWith(form_, sel_, dir);
+    edit([from, to](Form &f) {
+        FormControl c = f.controls[from];
+        f.controls.remove(from);
+        f.controls.insert(to, c);
+    });
+    select(to);
 }
 
 int FormDesigner::shownTab(const FormControl &tabs) const

@@ -705,27 +705,9 @@ QByteArray Form::toLua(const QString &formName) const
     if (!title.isEmpty()) {
         o += QString("  pda.title(%1)\n").arg(luaString(title));
     }
-    // Splits first, then tab rows: the controls on them name them.
     QVector<const FormControl *> order;
-    for (const FormControl &c : controls) {
-        if (c.kind == "split") {
-            order << &c;
-        }
-    }
-    for (const FormControl &c : controls) {
-        if (c.kind == "tabs") {
-            order << &c;
-        }
-    }
-    for (const FormControl &c : controls) { // panes next: the controls in them name them
-        if (c.kind == "pane") {
-            order << &c;
-        }
-    }
-    for (const FormControl &c : controls) {
-        if (c.kind != "tabs" && c.kind != "pane" && c.kind != "split") {
-            order << &c;
-        }
+    for (int i : writeOrder()) {
+        order << &controls[i];
     }
     for (const FormControl *c : order) {
         const KindDef *k = findKind(c->kind);
@@ -1161,4 +1143,54 @@ void Form::align(const QList<int> &which, int ref, Align how)
         }
         r = controls[i].pane.isEmpty() ? inside(r) : r; // a pane's content is taller
     }
+}
+
+// Splits first, then tab rows: the controls on them name them; panes next: the controls in
+// them name them; then the rest in the order listed.
+QVector<int> Form::writeOrder() const
+{
+    QVector<int> order;
+    for (const char *k : {"split", "tabs", "pane"}) {
+        for (int i = 0; i < controls.size(); i++) {
+            if (controls[i].kind == k) {
+                order << i;
+            }
+        }
+    }
+    for (int i = 0; i < controls.size(); i++) {
+        const QString &k = controls[i].kind;
+        if (k != "tabs" && k != "pane" && k != "split") {
+            order << i;
+        }
+    }
+    return order;
+}
+
+bool Form::keyFocusable(const FormControl &c)
+{
+    static const QStringList kinds = {"button",   "repeatbutton", "push",     "checkbox",
+                                      "popup",    "datepicker",   "timepicker", "duration",
+                                      "list",     "table",        "slider",   "stepper",
+                                      "month",    "swatch"};
+    if (kinds.contains(c.kind)) {
+        return true;
+    }
+    if (c.kind == "tabs") { // not a path bar: nothing in it stays chosen
+        return c.prop("style").toString() != "path";
+    }
+    if (c.kind == "field") {
+        return !c.prop("readonly").toBool() && c.prop("style").toString() != "view";
+    }
+    return false;
+}
+
+QVector<int> Form::tabOrder() const
+{
+    QVector<int> out;
+    for (int i : writeOrder()) {
+        if (keyFocusable(controls[i])) {
+            out << i;
+        }
+    }
+    return out;
 }

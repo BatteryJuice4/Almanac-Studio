@@ -102,6 +102,13 @@ struct Form {
     // Keeps the default size of text-sized controls in step with their text and font.
     static QSize defaultSize(const FormControl &c);
     QStringList problems() const;
+    // The order the controls are written in (splits, tab rows, panes, then the rest as
+    // listed): the order the device makes them, so the keyboard's Tab order (revision 28).
+    QVector<int> writeOrder() const;
+    // Revision 28: can the keyboard focus reach this control on the device?
+    static bool keyFocusable(const FormControl &c);
+    // The controls the keyboard reaches, in Tab order.
+    QVector<int> tabOrder() const;
 
     QByteArray toLua(const QString &formName) const;
     static bool isGenerated(const QByteArray &source);

@@ -299,6 +299,66 @@ class TestDesigner : public QObject
         QCOMPARE(d.form().controls.size(), 0);
     }
 
+    void tabOrder()
+    {
+        // Revision 28: the controls the keyboard reaches, in the order the device makes them
+        // (tab rows before the rest; labels, read-only fields and path bars passed over),
+        // and moving one earlier or later in it, as one undo step.
+        Form f;
+        FormControl lab = f.make("label", {4, 30});
+        lab.name = "LABEL1";
+        f.controls << lab;
+        FormControl b1 = f.make("button", {4, 200});
+        b1.name = "OK";
+        b1.id = 2;
+        f.controls << b1;
+        FormControl fld = f.make("field", {60, 30});
+        fld.name = "NAME";
+        fld.id = 3;
+        f.controls << fld;
+        FormControl ro = f.make("field", {60, 60});
+        ro.name = "SHOWN";
+        ro.id = 4;
+        ro.props["readonly"] = true;
+        f.controls << ro;
+        FormControl t = f.make("tabs", {4, 100});
+        t.name = "TABS1";
+        t.id = 5;
+        f.controls << t;
+        QCOMPARE(f.tabOrder(), (QVector<int>{4, 1, 2}));
+        t.props["style"] = "path";
+        f.controls[4] = t;
+        QCOMPARE(f.tabOrder(), (QVector<int>{1, 2}));
+
+        QTemporaryDir tmp;
+        QString path = tmp.path() + "/main.lua";
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(f.toLua("main"));
+        file.close();
+        SimDevice dev(tmp.path() + "/device");
+        FormDesigner d(path, &dev);
+        QString err;
+        QVERIFY2(d.load(&err), qPrintable(err));
+        int ok = d.form().indexOf("OK"), name = d.form().indexOf("NAME");
+        QVERIFY(ok >= 0 && name >= 0 && ok < name); // the button first, as written
+        d.select(ok);
+        QVERIFY(!d.canMoveInTabOrder(-1)); // already first
+        QVERIFY(d.canMoveInTabOrder(1));
+        d.moveInTabOrder(1);
+        QCOMPARE(d.form().controls[d.selected()].name, QString("OK"));
+        QVERIFY(d.form().indexOf("NAME") < d.form().indexOf("OK"));
+        QVERIFY(!d.canMoveInTabOrder(1)); // the read-only field is not a stop
+        QByteArray lua = d.form().toLua("main");
+        QVERIFY(lua.indexOf("F.NAME") < lua.indexOf("F.OK"));
+        d.undo();
+        QVERIFY(d.form().indexOf("OK") < d.form().indexOf("NAME"));
+        d.select(d.form().indexOf("LABEL1"));
+        QVERIFY(!d.canMoveInTabOrder(1)); // labels take no focus
+        d.setShowTabOrder(true);
+        QVERIFY(d.showTabOrder());
+    }
+
     void imageEditor()
     {
         PbmIcon img(60, 20);

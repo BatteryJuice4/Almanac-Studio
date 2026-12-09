@@ -114,6 +114,16 @@ class FormDesigner : public QWidget
     void removeSelected();
     void duplicateSelected();
     void nudge(int dx, int dy);
+    // Revision 28: the keyboard's Tab order. The canvas numbers the controls it reaches
+    // while showTabOrder() is on; moveInTabOrder(-1 or 1) moves the selected control
+    // before the one ahead of it or after the one behind (one undo step).
+    bool showTabOrder() const
+    {
+        return showTabOrder_;
+    }
+    void setShowTabOrder(bool on);
+    bool canMoveInTabOrder(int dir) const;
+    void moveInTabOrder(int dir);
 
     // Tabs: the designer shows one tab of each tab row at a time (the row's chosen tab
     // until another is clicked); controls on the other tabs are hidden, as on the device.
@@ -157,6 +167,7 @@ class FormDesigner : public QWidget
     QVector<Form> undo_, redo_;
     QString lastMerge_;
     bool modified_ = false;
+    bool showTabOrder_ = false;
     int sel_ = -1;
     QList<int> multi_;
     QString placing_;

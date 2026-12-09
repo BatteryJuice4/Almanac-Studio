@@ -123,6 +123,10 @@ os/         the Almanac OS repo (submodule, pinned)
       both). Controls on a side keep `split`/`side` and a place from the side's corner,
       drawn cut to the side as the device does; the designer shows one side at a time
       (Shown here, or a click on Back) unless the panel is 320 wide or more.
+      Revision 28 (2026-12-09): keyboard focus. No new control: the Tab order is the
+      order the controls are written (`Form::writeOrder`, `tabOrder`, `keyFocusable`,
+      matching the device's `ui_form_focusable`); the canvas's menu has Show Tab Order
+      (numbers) and Earlier/Later in Tab Order (one undo step).
 - [x] Icon editor (1-bit `icon.pbm`, read as the device reads it), App Details (manifest,
       with the device's limits and `pkg_category_ok()`), Check Package (the device's
       package rules; Run stops on errors), Install to Card (a mounted card, as a USB copy
