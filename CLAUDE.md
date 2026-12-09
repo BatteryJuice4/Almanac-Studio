@@ -127,6 +127,9 @@ os/         the Almanac OS repo (submodule, pinned)
       order the controls are written (`Form::writeOrder`, `tabOrder`, `keyFocusable`,
       matching the device's `ui_form_focusable`); the canvas's menu has Show Tab Order
       (numbers) and Earlier/Later in Tab Order (one undo step).
+      Revision 29 (2026-12-09): the network. No control: App Details' Network box writes
+      the manifest's `"net": true`, Check Package warns when Lua calls `pda.fetch` or
+      `pda.connect` without it; completion comes from `lua_pda.c` as always.
 - [x] Icon editor (1-bit `icon.pbm`, read as the device reads it), App Details (manifest,
       with the device's limits and `pkg_category_ok()`), Check Package (the device's
       package rules; Run stops on errors), Install to Card (a mounted card, as a USB copy

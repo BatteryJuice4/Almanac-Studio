@@ -33,5 +33,6 @@ class ManifestDialog : public QDialog
     QSpinBox *api_;
     QListWidget *cats_;
     QCheckBox *anyScreen_;
+    QCheckBox *net_;
     QLabel *problems_;
 };

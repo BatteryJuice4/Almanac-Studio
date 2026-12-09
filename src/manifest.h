@@ -17,6 +17,7 @@ struct Manifest {
     int api = 1;
     QStringList categories; // best first, up to PDA_CATS_MAX
     bool anyScreen = false; // "screen": "any"
+    bool net = false;       // "net": true, the network (revision 29)
     QJsonObject extra;      // other keys, written back unchanged
 
     static bool load(const QString &path, Manifest *out, QString *error);

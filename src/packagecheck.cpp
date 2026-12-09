@@ -47,12 +47,14 @@ QVector<PackageIssue> checkPackage(const Project &p, bool forDevice)
     // Manifest
     Manifest m;
     QString e;
+    bool haveManifest = false;
     if (!QFileInfo::exists(p.path("manifest.json"))) {
         err("manifest.json",
             QObject::tr("There is no manifest.json: the device won't list the app."));
     } else if (!Manifest::load(p.path("manifest.json"), &m, &e)) {
         err("manifest.json", e);
     } else {
+        haveManifest = true;
         for (const QString &prob : m.problems()) {
             bool fatal = prob.contains("won't list");
             out.append(
@@ -117,9 +119,16 @@ QVector<PackageIssue> checkPackage(const Project &p, bool forDevice)
         if (rel.endsWith(".lua") && !p.isNative()) {
             QFile f(fi.filePath());
             if (f.open(QIODevice::ReadOnly)) {
-                QString se = luaSyntaxError(f.readAll(), p.id + "/" + rel);
+                QByteArray text = f.readAll();
+                QString se = luaSyntaxError(text, p.id + "/" + rel);
                 if (!se.isEmpty()) {
                     err(rel, se);
+                }
+                if (haveManifest && !m.net &&
+                    (text.contains("pda.fetch") || text.contains("pda.connect"))) {
+                    warn(rel, QObject::tr("It uses the network, but the manifest doesn't say "
+                                          "\"net\": true (App Details: Network): every call "
+                                          "will answer \"denied\"."));
                 }
             }
         }

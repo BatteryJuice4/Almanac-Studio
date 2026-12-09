@@ -130,6 +130,7 @@ class TestPackage : public QObject
         QCOMPARE(m.name, QString("Tally"));
         QCOMPARE(m.categories, (QStringList{"Utilities", "Games"}));
         QVERIFY(m.anyScreen);
+        QVERIFY(!m.net);
         QVERIFY(m.problems().isEmpty());
         m.name = "Counter";
         m.anyScreen = false;
@@ -140,6 +141,11 @@ class TestPackage : public QObject
         QCOMPARE(o.value("name").toString(), QString("Counter"));
         QCOMPARE(o.value("homepage").toString(), QString("x")); // unknown keys kept
         QVERIFY(!o.contains("screen"));
+        QVERIFY(!o.contains("net"));
+        m.net = true; // revision 29
+        QVERIFY(m.save(path, &err));
+        Manifest back;
+        QVERIFY(Manifest::load(path, &back, &err) && back.net);
         QCOMPARE(o.value("categories").toArray().size(), 2);
 
         // The device's limits and checks (pkg_category_ok from the OS itself).
@@ -189,6 +195,16 @@ class TestPackage : public QObject
               R"({"key": "c", "label": "C", "type": "choice", "items": ["one"]}]})");
         v = checkPackage(p);
         QVERIFY(has(v, PackageIssue::Error, "manifest.json", "settings"));
+
+        // The network (revision 29): calls without "net": true are a warning.
+        write(p.path("a/web.lua"), "return pda.fetch('https://example.org')\n");
+        write(p.path("manifest.json"), R"({"name": "Check", "version": "1.0", "api": 1})");
+        v = checkPackage(p);
+        QVERIFY(has(v, PackageIssue::Warning, "a/web.lua", "\"net\": true"));
+        write(p.path("manifest.json"),
+              R"({"name": "Check", "version": "1.0", "api": 1, "net": true})");
+        v = checkPackage(p);
+        QVERIFY(!has(v, PackageIssue::Warning, "a/web.lua", "net"));
 
         QFile::remove(p.path("icon.pbm"));
         QFile::remove(p.path("manifest.json"));

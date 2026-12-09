@@ -82,6 +82,11 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
                               "to fit: it then gets the whole app area of bigger screens. "
                               "Otherwise it always gets 240 × 240."));
 
+    net_ = new QCheckBox(tr("Goes online (the device asks the user the first time)"));
+    net_->setChecked(base_.net);
+    net_->setToolTip(tr("Needed for pda.fetch and pda.connect (revision 29): without it "
+                        "every network call answers \"denied\"."));
+
     problems_ = new QLabel;
     problems_->setWordWrap(true);
     problems_->setStyleSheet("color: #b03a00");
@@ -94,6 +99,7 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
     form->addRow(tr("Categories:"), cats_);
     form->addRow(QString(), customRow);
     form->addRow(tr("Screen:"), anyScreen_);
+    form->addRow(tr("Network:"), net_);
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel);
     connect(bb, &QDialogButtonBox::accepted, this, &ManifestDialog::accept);
     connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -128,6 +134,7 @@ Manifest ManifestDialog::current() const
         }
     }
     m.anyScreen = anyScreen_->isChecked();
+    m.net = net_->isChecked();
     return m;
 }
 
