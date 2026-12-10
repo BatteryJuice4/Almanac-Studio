@@ -80,7 +80,8 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   stops on errors; a manifest's `"settings"` page, revision 19, is read by the device's
   own parser, and manifests may be up to 4 KB; Lua that calls `pda.fetch` or
   `pda.connect` without `"net": true`, revision 29, is a warning, and so are the record
-  calls without `"records": true`, revision 31); *Install to Card* copies the app onto a mounted Almanac card (USB
+  calls without `"records": true`, revision 31, and reading the GPS tracks without
+  `"tracks": true`, revision 32); *Install to Card* copies the app onto a mounted Almanac card (USB
   Sync or a card reader), keeping its saved data.
 - The simulated device keeps its settings and data between runs, like a real one;
   Device ▸ Erase Device starts it fresh.

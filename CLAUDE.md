@@ -133,6 +133,9 @@ os/         the Almanac OS repo (submodule, pinned)
       Revision 31 (2026-12-09): the built-in apps' records. App Details' Records box
       writes `"records": true`; Check Package warns when Lua calls `pda.records`,
       `pda.record`, `pda.put_record` or `pda.delete_record` without it.
+      Revision 32 (2026-12-09): reading the card's documents. App Details' Tracks box
+      writes `"tracks": true`; Check Package warns when Lua reads the `"track"` kind
+      (`pda.documents`, `pda.document_size`, `pda.read_document`) without it.
 - [x] Icon editor (1-bit `icon.pbm`, read as the device reads it), App Details (manifest,
       with the device's limits and `pkg_category_ok()`), Check Package (the device's
       package rules; Run stops on errors), Install to Card (a mounted card, as a USB copy

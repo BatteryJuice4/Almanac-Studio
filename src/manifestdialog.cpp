@@ -94,6 +94,13 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
                             "the user the first time; without it every call answers \"not "
                             "allowed\"."));
 
+    tracks_ = new QCheckBox(tr("Reads the GPS app's tracks"));
+    tracks_->setChecked(base_.tracks);
+    tracks_->setToolTip(tr("Needed for pda.documents(\"track\") and "
+                           "pda.read_document(\"track\", ...) (revision 32): tracks show where "
+                           "the user has been, so the device asks the first time; without it "
+                           "the calls answer \"not allowed\"."));
+
     problems_ = new QLabel;
     problems_->setWordWrap(true);
     problems_->setStyleSheet("color: #b03a00");
@@ -108,6 +115,7 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
     form->addRow(tr("Screen:"), anyScreen_);
     form->addRow(tr("Network:"), net_);
     form->addRow(tr("Records:"), records_);
+    form->addRow(tr("Tracks:"), tracks_);
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel);
     connect(bb, &QDialogButtonBox::accepted, this, &ManifestDialog::accept);
     connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -144,6 +152,7 @@ Manifest ManifestDialog::current() const
     m.anyScreen = anyScreen_->isChecked();
     m.net = net_->isChecked();
     m.records = records_->isChecked();
+    m.tracks = tracks_->isChecked();
     return m;
 }
 

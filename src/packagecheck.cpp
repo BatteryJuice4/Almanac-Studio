@@ -8,6 +8,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QObject>
+#include <QRegularExpression>
 
 extern "C" {
 #include "os/appset.h"
@@ -137,6 +138,13 @@ QVector<PackageIssue> checkPackage(const Project &p, bool forDevice)
                                           "manifest doesn't say \"records\": true (App "
                                           "Details: Records): every call will answer \"not "
                                           "allowed\"."));
+                }
+                static const QRegularExpression trackCall(
+                    R"(pda\.(documents|document_size|read_document)\(\s*["']track["'])");
+                if (haveManifest && !m.tracks && QString::fromUtf8(text).contains(trackCall)) {
+                    warn(rel, QObject::tr("It reads the GPS tracks, but the manifest doesn't say "
+                                          "\"tracks\": true (App Details: Tracks): every call "
+                                          "will answer \"not allowed\"."));
                 }
             }
         }

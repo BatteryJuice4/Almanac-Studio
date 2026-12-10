@@ -47,6 +47,7 @@ bool Manifest::load(const QString &path, Manifest *out, QString *error)
     m.anyScreen = o.take("screen").toString() == "any";
     m.net = o.take("net").toBool();
     m.records = o.take("records").toBool();
+    m.tracks = o.take("tracks").toBool();
     m.extra = o;
     *out = m;
     return true;
@@ -72,6 +73,9 @@ QByteArray Manifest::toJson() const
     }
     if (records) {
         o["records"] = true;
+    }
+    if (tracks) {
+        o["tracks"] = true;
     }
     return QJsonDocument(o).toJson(QJsonDocument::Indented);
 }

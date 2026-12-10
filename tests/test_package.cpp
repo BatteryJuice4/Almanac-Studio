@@ -148,7 +148,10 @@ class TestPackage : public QObject
         QVERIFY(Manifest::load(path, &back, &err) && back.net && !back.records);
         m.records = true; // revision 31
         QVERIFY(m.save(path, &err));
-        QVERIFY(Manifest::load(path, &back, &err) && back.records);
+        QVERIFY(Manifest::load(path, &back, &err) && back.records && !back.tracks);
+        m.tracks = true; // revision 32
+        QVERIFY(m.save(path, &err));
+        QVERIFY(Manifest::load(path, &back, &err) && back.tracks);
         QCOMPARE(o.value("categories").toArray().size(), 2);
 
         // The device's limits and checks (pkg_category_ok from the OS itself).
@@ -217,6 +220,15 @@ class TestPackage : public QObject
         v = checkPackage(p);
         QVERIFY(!has(v, PackageIssue::Warning, "a/sync.lua", "records"));
         QFile::remove(p.path("a/sync.lua"));
+        // The GPS tracks (revision 32): only the "track" kind needs it.
+        write(p.path("a/map.lua"),
+              "local m = pda.documents('map')\nlocal t = pda.read_document( \"track\", n)\n");
+        v = checkPackage(p);
+        QVERIFY(has(v, PackageIssue::Warning, "a/map.lua", "\"tracks\": true"));
+        write(p.path("a/map.lua"), "local m = pda.documents('map')\n");
+        v = checkPackage(p);
+        QVERIFY(!has(v, PackageIssue::Warning, "a/map.lua", "tracks"));
+        QFile::remove(p.path("a/map.lua"));
 
         QFile::remove(p.path("icon.pbm"));
         QFile::remove(p.path("manifest.json"));
