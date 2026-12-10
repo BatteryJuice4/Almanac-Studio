@@ -145,6 +145,9 @@ os/         the Almanac OS repo (submodule, pinned)
       missing from the others, files no listed language reads, lines it skips, over
       32 KB, not UTF-8); Project ▸ Add String Files writes the missing ones (`langfiles`);
       Device ▸ Languages... opens the device's own Language screen.
+      Revision 34 (2026-12-10): word suggestions. The designer's fields have a "Word
+      suggestions" box (on by default; off writes `words = false`); `pda.words` comes
+      to the editor's completion from the OS's bindings.
 - [x] Icon editor (1-bit `icon.pbm`, read as the device reads it), App Details (manifest,
       with the device's limits and `pkg_category_ok()`), Check Package (the device's
       package rules; Run stops on errors), Install to Card (a mounted card, as a USB copy

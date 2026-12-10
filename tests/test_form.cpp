@@ -456,11 +456,14 @@ class TestForm : public QObject
         FormControl fd = f.make("field", {0, 214});
         fd.props["hint"] = "Search";
         f.controls << fd;
+        FormControl nm = f.make("field", {120, 214});
+        nm.props["words"] = false; // revision 34
+        f.controls << nm;
         QVERIFY2(f.problems().isEmpty(), qPrintable(f.problems().join("; ")));
         QByteArray lua = f.toLua("main");
         for (const char *s :
              {"heads = {\"Name\", \"Size\"}", "sort = 2", "desc = true", "style = \"multi\"",
-              "style = \"tree\"", "style = \"path\"", "hint = \"Search\""}) {
+              "style = \"tree\"", "style = \"path\"", "hint = \"Search\"", "words = false"}) {
             QVERIFY2(lua.contains(s), s);
         }
         QCOMPARE(lua.count("heads ="), 1);

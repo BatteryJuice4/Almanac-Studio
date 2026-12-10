@@ -121,7 +121,9 @@ const QVector<KindDef> &formKinds()
           style({"boxed", "search", "combo", "suggest", "view"}),
           {"items", PropType::Items, QStringList{}, QObject::tr("Choices (combo, suggest)")},
           // Revision 25: words shown small while the field is empty.
-          {"hint", PropType::Text, QString(), QObject::tr("Hint (while empty)")}}},
+          {"hint", PropType::Text, QString(), QObject::tr("Hint (while empty)")},
+          // Revision 34: word suggestions and spelling correction (off for names, codes).
+          boolean("words", true, QObject::tr("Word suggestions"))}},
         {"list",
          QObject::tr("List"),
          0,
