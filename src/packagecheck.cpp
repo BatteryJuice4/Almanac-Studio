@@ -18,6 +18,7 @@ extern "C" {
 #include "manifest.h"
 #include "pbmicon.h"
 #include "project.h"
+#include "langfiles.h"
 
 namespace
 {
@@ -89,6 +90,10 @@ QVector<PackageIssue> checkPackage(const Project &p, bool forDevice)
                 }
             }
         }
+    }
+    // String files (revision 33)
+    if (haveManifest) {
+        out += langfiles::check(p, m);
     }
     // Icon
     if (QFileInfo::exists(p.path("icon.pbm"))) {

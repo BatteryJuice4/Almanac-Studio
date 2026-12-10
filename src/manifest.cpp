@@ -7,6 +7,7 @@
 #include <QObject>
 
 extern "C" {
+#include "os/lang.h"
 #include "os/pkg.h"
 #include "pda.h"
 }
@@ -48,6 +49,10 @@ bool Manifest::load(const QString &path, Manifest *out, QString *error)
     m.net = o.take("net").toBool();
     m.records = o.take("records").toBool();
     m.tracks = o.take("tracks").toBool();
+    for (const QJsonValue &v : o.take("languages").toArray()) {
+        m.languages << v.toString();
+    }
+    m.names = o.take("names").toObject();
     m.extra = o;
     *out = m;
     return true;
@@ -77,6 +82,12 @@ QByteArray Manifest::toJson() const
     if (tracks) {
         o["tracks"] = true;
     }
+    if (!languages.isEmpty()) {
+        o["languages"] = QJsonArray::fromStringList(languages);
+    }
+    if (!names.isEmpty()) {
+        o["names"] = names;
+    }
     return QJsonDocument(o).toJson(QJsonDocument::Indented);
 }
 
@@ -89,6 +100,17 @@ bool Manifest::save(const QString &path, QString *error) const
         return false;
     }
     return true;
+}
+
+QString Manifest::normTag(const QString &tag)
+{
+    QByteArray t = tag.trimmed().toUtf8();
+    if (!lang_tag_ok(t.constData())) {
+        return QString();
+    }
+    char out[LANG_TAG_MAX + 1];
+    lang_tag_norm(t.constData(), out);
+    return QString::fromLatin1(out);
 }
 
 QStringList Manifest::problems() const
@@ -129,6 +151,42 @@ QStringList Manifest::problems() const
             out << QObject::tr("\"%1\" is listed twice.").arg(c);
         }
         seen << c;
+    }
+    // Languages, as os/pkg.c reads them.
+    QStringList tags;
+    for (const QString &l : languages) {
+        QString t = normTag(l);
+        if (t.isEmpty()) {
+            out << QObject::tr("\"%1\" isn't a language tag (such as en, de-CH or es-419): it "
+                               "is left out.")
+                       .arg(l);
+        } else if (tags.contains(t)) {
+            out << QObject::tr("The language %1 is listed twice.").arg(t);
+        } else {
+            tags << t;
+        }
+    }
+    if (tags.size() > kLangsMax) {
+        out << QObject::tr("Only the first %1 languages count.").arg(kLangsMax);
+    }
+    for (auto it = names.begin(); it != names.end(); ++it) {
+        QString t = normTag(it.key());
+        if (t.isEmpty()) {
+            out << QObject::tr("\"%1\" in \"names\" isn't a language tag: its name is left "
+                               "out.")
+                       .arg(it.key());
+            continue;
+        }
+        QString n = it.value().toString();
+        if (n.isEmpty()) {
+            out << QObject::tr("The name for %1 is empty: it is left out.").arg(t);
+        }
+        tooLong(QObject::tr("name for %1").arg(t), n, kNameMax);
+        if (!tags.isEmpty() && t == tags.first()) {
+            out << QObject::tr("The name for %1, the default language, is the app's Name: the "
+                               "one in \"names\" isn't used.")
+                       .arg(t);
+        }
     }
     if (toJson().size() > kFileMax) {
         out << QObject::tr("manifest.json is over 4 KB: the device won't list the app.");

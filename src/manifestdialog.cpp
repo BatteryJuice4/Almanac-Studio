@@ -11,7 +11,11 @@
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QRegularExpression>
+#include <QSignalBlocker>
+#include <QHeaderView>
 #include <QSpinBox>
+#include <QTableWidget>
 #include <QVBoxLayout>
 
 ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *parent)
@@ -101,6 +105,27 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
                            "the user has been, so the device asks the first time; without it "
                            "the calls answer \"not allowed\"."));
 
+    langs_ = new QLineEdit(base_.languages.join(", "));
+    langs_->setPlaceholderText(tr("en (when empty)"));
+    langs_->setToolTip(tr("The languages the app's text comes in, the default first, as tags "
+                          "such as en, de, pt-BR (revision 33). The device shows the first "
+                          "of the user's languages the app has. Each one's text goes in "
+                          "lang/<tag>.txt (Project: Add String Files)."));
+    names_ = new QTableWidget(0, 1);
+    names_->setHorizontalHeaderLabels({tr("Name in the launcher")});
+    names_->horizontalHeader()->setStretchLastSection(true);
+    names_->setToolTip(tr("The app's name in each of its other languages. Left empty, the "
+                          "launcher shows Name."));
+    names_->verticalHeader()->setDefaultSectionSize(names_->fontMetrics().height() + 8);
+    names_->setMaximumHeight(names_->horizontalHeader()->sizeHint().height() +
+                             4 * names_->verticalHeader()->defaultSectionSize() + 4);
+    updateNames();
+    connect(langs_, &QLineEdit::textChanged, this, [this]() {
+        updateNames();
+        updateProblems();
+    });
+    connect(names_, &QTableWidget::itemChanged, this, &ManifestDialog::updateProblems);
+
     problems_ = new QLabel;
     problems_->setWordWrap(true);
     problems_->setStyleSheet("color: #b03a00");
@@ -116,6 +141,8 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
     form->addRow(tr("Network:"), net_);
     form->addRow(tr("Records:"), records_);
     form->addRow(tr("Tracks:"), tracks_);
+    form->addRow(tr("Languages:"), langs_);
+    form->addRow(tr("Names:"), names_);
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel);
     connect(bb, &QDialogButtonBox::accepted, this, &ManifestDialog::accept);
     connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -133,7 +160,7 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
     connect(cats_, &QListWidget::itemChanged, this, &ManifestDialog::updateProblems);
     connect(cats_->model(), &QAbstractItemModel::rowsMoved, this, &ManifestDialog::updateProblems);
     updateProblems();
-    resize(460, 540);
+    resize(480, 680);
 }
 
 Manifest ManifestDialog::current() const
@@ -153,7 +180,60 @@ Manifest ManifestDialog::current() const
     m.net = net_->isChecked();
     m.records = records_->isChecked();
     m.tracks = tracks_->isChecked();
+    m.languages.clear();
+    for (const QString &l : langs_->text().split(QRegularExpression("[,\\s]+"),
+                                                 Qt::SkipEmptyParts)) {
+        m.languages << l;
+    }
+    // Names for languages listed now; names for others are kept as they were.
+    QStringList shown;
+    for (int r = 0; r < names_->rowCount(); r++) {
+        shown << names_->verticalHeaderItem(r)->text();
+    }
+    for (const QString &k : base_.names.keys()) {
+        if (shown.contains(Manifest::normTag(k))) {
+            m.names.remove(k);
+        }
+    }
+    for (int r = 0; r < names_->rowCount(); r++) {
+        QTableWidgetItem *it = names_->item(r, 0);
+        QString n = it ? it->text().trimmed() : QString();
+        if (!n.isEmpty()) {
+            m.names[shown[r]] = n;
+        }
+    }
     return m;
+}
+
+void ManifestDialog::updateNames()
+{
+    // What is typed now, else the manifest's name, for each tag.
+    QMap<QString, QString> typed;
+    for (auto it = base_.names.begin(); it != base_.names.end(); ++it) {
+        typed[Manifest::normTag(it.key())] = it.value().toString();
+    }
+    for (int r = 0; r < names_->rowCount(); r++) {
+        QTableWidgetItem *it = names_->item(r, 0);
+        typed[names_->verticalHeaderItem(r)->text()] = it ? it->text() : QString();
+    }
+    QStringList tags;
+    for (const QString &l : langs_->text().split(QRegularExpression("[,\\s]+"),
+                                                 Qt::SkipEmptyParts)) {
+        QString t = Manifest::normTag(l);
+        if (!t.isEmpty() && !tags.contains(t)) {
+            tags << t;
+        }
+    }
+    if (!tags.isEmpty()) {
+        tags.removeFirst(); // the default language's name is Name
+    }
+    QSignalBlocker block(names_);
+    names_->setRowCount(tags.size());
+    for (int r = 0; r < tags.size(); r++) {
+        names_->setVerticalHeaderItem(r, new QTableWidgetItem(tags[r]));
+        names_->setItem(r, 0, new QTableWidgetItem(typed.value(tags[r])));
+    }
+    names_->setEnabled(!tags.isEmpty());
 }
 
 void ManifestDialog::updateProblems()

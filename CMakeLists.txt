@@ -59,6 +59,7 @@ add_library(studio_core STATIC
     src/pbmicon.cpp
     src/manifest.cpp
     src/packagecheck.cpp
+    src/langfiles.cpp
     src/form.cpp
     src/guide.cpp
     src/nativebuild.cpp

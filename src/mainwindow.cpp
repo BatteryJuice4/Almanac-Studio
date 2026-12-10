@@ -54,6 +54,7 @@
 #include "simdevice.h"
 #include "simlib.h"
 #include "simview.h"
+#include "langfiles.h"
 
 namespace
 {
@@ -342,6 +343,7 @@ void MainWindow::buildMenus()
     proj->addSeparator();
     proj->addAction(tr("App &Details..."), this, &MainWindow::editDetails);
     proj->addAction(tr("App &Icon..."), this, &MainWindow::editIcon);
+    proj->addAction(tr("Add &String Files"), this, &MainWindow::addStringFiles);
     proj->addSeparator();
     proj->addAction(tr("&Check Package"), this, [this]() {
         saveAll();
@@ -423,6 +425,11 @@ void MainWindow::buildMenus()
         if (ok) {
             runCommand("settime " + t.trimmed());
         }
+    });
+    dev->addAction(tr("Languages..."), this, [this]() {
+        // The device's own Language screen (Settings > Language); apps started after it
+        // show the new choice.
+        runCommand("app language");
     });
     QMenu *batt = dev->addMenu(tr("Battery"));
     batt->addAction(tr("Full"), this, [this]() { runCommand("power battery 4150"); });
@@ -978,6 +985,33 @@ void MainWindow::editDetails()
             project_ = p;
         }
         updateTitle();
+    }
+}
+
+void MainWindow::addStringFiles()
+{
+    if (!project_.isOpen() || !saveAll()) {
+        return;
+    }
+    Manifest m;
+    QString err;
+    if (!Manifest::load(project_.path("manifest.json"), &m, &err)) {
+        QMessageBox::warning(this, tr("Add String Files"), err);
+        return;
+    }
+    QStringList made = langfiles::addFiles(project_, m, &err);
+    for (const QString &rel : made) {
+        reloadFile(rel);
+    }
+    if (!err.isEmpty()) {
+        QMessageBox::warning(this, tr("Add String Files"), err);
+    } else if (made.isEmpty()) {
+        statusBar()->showMessage(tr("Every language has its string file, and the default one "
+                                    "has every key the code uses."),
+                                 6000);
+    } else {
+        statusBar()->showMessage(tr("Wrote %1.").arg(made.join(", ")), 6000);
+        openFile(made.first());
     }
 }
 

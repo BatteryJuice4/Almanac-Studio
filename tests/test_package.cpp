@@ -8,6 +8,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include "langfiles.h"
 #include "manifest.h"
 #include "packagecheck.h"
 #include "pbmicon.h"
@@ -153,6 +154,27 @@ class TestPackage : public QObject
         QVERIFY(m.save(path, &err));
         QVERIFY(Manifest::load(path, &back, &err) && back.tracks);
         QCOMPARE(o.value("categories").toArray().size(), 2);
+        // Languages and names (revision 33), kept in order.
+        m.languages = QStringList{"en", "de", "fr"};
+        m.names = QJsonObject{{"de", "Zähler"}};
+        QVERIFY(m.save(path, &err));
+        QVERIFY(Manifest::load(path, &back, &err));
+        QCOMPARE(back.languages, (QStringList{"en", "de", "fr"}));
+        QCOMPARE(back.names.value("de").toString(), QString("Zähler"));
+        QVERIFY(back.problems().isEmpty());
+        // Tags as the device reads them (os/lang.c).
+        QCOMPARE(Manifest::normTag("DE_ch"), QString("de-CH"));
+        QCOMPARE(Manifest::normTag("sr-latn"), QString("sr-Latn"));
+        QVERIFY(Manifest::normTag("german").isEmpty());
+        back.languages = QStringList{"en", "german", "de", "DE"};
+        back.names = QJsonObject{{"en", "Counter"}, {"xx-yyyy-zzzzzzzzz", "X"},
+                                 {"fr", QString(40, 'n')}};
+        QString langs = back.problems().join("\n");
+        QVERIFY(langs.contains("\"german\" isn't a language tag"));
+        QVERIFY(langs.contains("de is listed twice"));
+        QVERIFY(langs.contains("the default language, is the app's Name"));
+        QVERIFY(langs.contains("in \"names\" isn't a language tag"));
+        QVERIFY(langs.contains("name for fr is longer"));
 
         // The device's limits and checks (pkg_category_ok from the OS itself).
         m.name = QString(40, 'n');
@@ -235,6 +257,85 @@ class TestPackage : public QObject
         v = checkPackage(p);
         QVERIFY(has(v, PackageIssue::Warning, "icon.pbm", "generic"));
         QVERIFY(has(v, PackageIssue::Error, "manifest.json", "no manifest.json"));
+    }
+
+    void strings()
+    {
+        // String files (revision 33), read with the device's lang.c.
+        QTemporaryDir tmp;
+        Project p;
+        QString err;
+        QVERIFY(Project::create(tmp.path(), "fruit", "Fruit", &p, &err));
+        write(p.path("main.lua"),
+              "local a = pda.tr(\"title\")\nlocal b = pda.tr('apples', 2)\n"
+              "local c = pda.tr( \"hello\", name)\nlocal d = pda.tr(\"title\")\n");
+        QCOMPARE(langfiles::usedKeys(p), (QStringList{"title", "apples", "hello"}));
+        QVERIFY(langfiles::hasKey("apples.one = {1} apple\napples.other = x\n", "apples"));
+        QVERIFY(langfiles::hasKey("  title =  Fruit \n", "title"));
+        QVERIFY(!langfiles::hasKey("# title = x\n", "title"));
+
+        // No languages: English, and pda.tr without lang/en.txt shows keys.
+        QVector<PackageIssue> v = checkPackage(p);
+        QVERIFY(has(v, PackageIssue::Warning, "lang/en.txt", "shows each key itself"));
+
+        write(p.path("manifest.json"), R"({"name": "Fruit", "version": "1.0", "api": 1,
+                                           "languages": ["en", "de", "pl"]})");
+        Manifest m;
+        QVERIFY(Manifest::load(p.path("manifest.json"), &m, &err));
+        QStringList made = langfiles::addFiles(p, m, &err);
+        QVERIFY2(err.isEmpty(), qPrintable(err));
+        QCOMPARE(made, (QStringList{"lang/en.txt", "lang/de.txt", "lang/pl.txt"}));
+        QFile en(p.path("lang/en.txt"));
+        QVERIFY(en.open(QIODevice::ReadOnly));
+        QByteArray enText = en.readAll();
+        QVERIFY(enText.contains("title = title\n") && enText.contains("apples = apples\n"));
+        QFile de(p.path("lang/de.txt"));
+        QVERIFY(de.open(QIODevice::ReadOnly));
+        QByteArray deText = de.readAll();
+        QVERIFY(deText.startsWith("# Fruit, Deutsch."));
+        QVERIFY(deText.contains("# title = title\n"));
+        // The copies are commented out: every key is still missing there.
+        v = checkPackage(p);
+        QVERIFY(!has(v, PackageIssue::Warning, "lang/en.txt", ""));
+        QVERIFY(has(v, PackageIssue::Warning, "lang/de.txt",
+                    "No text for title, apples, hello: shown in English"));
+
+        // The default lacks a key, German has its plurals, Polish a stray line.
+        write(p.path("lang/en.txt"), "title = Fruit\napples.one = {1} apple\n"
+                                     "apples.other = {1} apples\n");
+        write(p.path("lang/de.txt"), "title = Obst\napples.one = {1} Apfel\n"
+                                     "apples.other = {1} Äpfel\n");
+        write(p.path("lang/pl.txt"), "title = Owoce\njabłka\n");
+        write(p.path("lang/fr.txt"), "title = Fruits\n");
+        write(p.path("lang/DE.txt.bak"), "");
+        v = checkPackage(p);
+        QVERIFY(has(v, PackageIssue::Warning, "lang/en.txt", "no text for hello"));
+        QVERIFY(!has(v, PackageIssue::Warning, "lang/de.txt", ""));
+        QVERIFY(has(v, PackageIssue::Warning, "lang/pl.txt", "Line 2 is neither"));
+        QVERIFY(has(v, PackageIssue::Warning, "lang/pl.txt", "No text for apples"));
+        QVERIFY(has(v, PackageIssue::Warning, "lang/fr.txt", "never reads the file"));
+        write(p.path("lang/pl.txt"), "title = \xff\xfe\n");
+        v = checkPackage(p);
+        QVERIFY(has(v, PackageIssue::Warning, "lang/pl.txt", "isn't UTF-8"));
+        QFile::remove(p.path("lang/pl.txt"));
+        v = checkPackage(p);
+        QVERIFY(has(v, PackageIssue::Warning, "lang/pl.txt", "see the app in English"));
+
+        // Adding again: only the missing key and the missing file.
+        made = langfiles::addFiles(p, m, &err);
+        QCOMPARE(made, (QStringList{"lang/en.txt", "lang/pl.txt"}));
+        QVERIFY(en.seek(0) || (en.close(), en.open(QIODevice::ReadOnly)));
+        QVERIFY(en.readAll().endsWith("apples.other = {1} apples\nhello = hello\n"));
+        QVERIFY(langfiles::addFiles(p, m, &err).isEmpty());
+
+        // The OS's own example in five languages is clean.
+        Project fruit;
+        QVERIFY2(Project::open(ALMANAC_OS_DIR "/sdk/examples/fruit.pda", &fruit, &err),
+                 qPrintable(err));
+        for (const PackageIssue &i : checkPackage(fruit)) {
+            QVERIFY2(!i.file.startsWith("lang/") && i.file != "manifest.json",
+                     qPrintable(i.file + ": " + i.message));
+        }
     }
 };
 

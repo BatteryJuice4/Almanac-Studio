@@ -43,6 +43,7 @@ class MainWindow : public QMainWindow
     void setPanel(const QString &name);
     void editIcon();
     void editDetails();
+    void addStringFiles();
     bool checkPackageNow(bool quietIfClean); // false if an error would stop the device
     void installToCard();
     void debugCommand(int simlibDebug);

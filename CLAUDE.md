@@ -60,6 +60,7 @@ src/        project (packages, install; Lua, C, Rust), nativebuild (builds C/Rus
             os/tools/pdabuild.sh), codehighlighter (C, Rust), luacheck (device Lua), simdevice (the embedded
             simulator on a thread), simview (its screen), codeeditor + luahighlighter,
             consoleview, pbmicon + iconeditor, manifest + manifestdialog, packagecheck,
+            langfiles (string files lang/<tag>.txt, read with os/lang.c),
             form (model, Lua out and in) + formdesigner (palette, canvas, fields),
             mainwindow, main (command line, --screenshot, --show icon|details)
 tests/      test_project (template, ids, install, syntax, error locations),
@@ -136,6 +137,14 @@ os/         the Almanac OS repo (submodule, pinned)
       Revision 32 (2026-12-09): reading the card's documents. App Details' Tracks box
       writes `"tracks": true`; Check Package warns when Lua reads the `"track"` kind
       (`pda.documents`, `pda.document_size`, `pda.read_document`) without it.
+      Revision 33 (2026-12-10): languages. App Details' Languages line (tags, the
+      default first) and Names table (the launcher's name in each other language) write
+      `"languages"` and `"names"`, checked with the device's `lang_tag_ok()`; Check
+      Package reads the string files `lang/<tag>.txt` with its `lang_find()` (keys the
+      code passes to `pda.tr` / `pda::tr` / `pda_tr` missing from the default file, texts
+      missing from the others, files no listed language reads, lines it skips, over
+      32 KB, not UTF-8); Project ▸ Add String Files writes the missing ones (`langfiles`);
+      Device ▸ Languages... opens the device's own Language screen.
 - [x] Icon editor (1-bit `icon.pbm`, read as the device reads it), App Details (manifest,
       with the device's limits and `pkg_category_ok()`), Check Package (the device's
       package rules; Run stops on errors), Install to Card (a mounted card, as a USB copy

@@ -10,6 +10,7 @@ class QLabel;
 class QLineEdit;
 class QListWidget;
 class QSpinBox;
+class QTableWidget;
 
 class ManifestDialog : public QDialog
 {
@@ -25,6 +26,7 @@ class ManifestDialog : public QDialog
 
   private:
     void updateProblems();
+    void updateNames(); // a row per language after the default, keeping typed names
 
     QString path_;
     bool loaded_ = true;
@@ -36,5 +38,7 @@ class ManifestDialog : public QDialog
     QCheckBox *net_;
     QCheckBox *records_;
     QCheckBox *tracks_;
+    QLineEdit *langs_;
+    QTableWidget *names_;
     QLabel *problems_;
 };

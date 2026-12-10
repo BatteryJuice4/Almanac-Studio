@@ -10,6 +10,9 @@ struct Manifest {
     // The device's limits (pkg_info_t in os/firmware/os/pkg.h): longer text is cut off.
     static constexpr int kNameMax = 31, kVersionMax = 15, kAuthorMax = 31;
     static constexpr int kFileMax = 4095;    // the device reads 4 KB of manifest (revision 19)
+    static constexpr int kLangsMax = 24;     // languages and names it looks at (pkg.c)
+    // A tag as the device writes it ("DE_ch" -> "de-CH"), or empty if it isn't one.
+    static QString normTag(const QString &tag);
     static QStringList standardCategories(); // PDA_CAT_* in pda.h
     static int currentApi();                 // PDA_API_VERSION
 
@@ -20,6 +23,10 @@ struct Manifest {
     bool net = false;       // "net": true, the network (revision 29)
     bool records = false;   // "records": true, the built-in apps' records (revision 31)
     bool tracks = false;    // "tracks": true, reading the GPS app's tracks (revision 32)
+    // "languages" (revision 33): the tags the app's text comes in, its default first
+    // (empty: the key is left out, English only); "names": its name in other languages.
+    QStringList languages;
+    QJsonObject names;
     QJsonObject extra;      // other keys, written back unchanged
 
     static bool load(const QString &path, Manifest *out, QString *error);
