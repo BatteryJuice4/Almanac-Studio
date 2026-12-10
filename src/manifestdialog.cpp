@@ -87,6 +87,13 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
     net_->setToolTip(tr("Needed for pda.fetch and pda.connect (revision 29): without it "
                         "every network call answers \"denied\"."));
 
+    records_ = new QCheckBox(tr("Reads and changes the calendar, contacts and to-dos"));
+    records_->setChecked(base_.records);
+    records_->setToolTip(tr("Needed for pda.records, pda.record, pda.put_record and "
+                            "pda.delete_record (revision 31, for sync apps): the device asks "
+                            "the user the first time; without it every call answers \"not "
+                            "allowed\"."));
+
     problems_ = new QLabel;
     problems_->setWordWrap(true);
     problems_->setStyleSheet("color: #b03a00");
@@ -100,6 +107,7 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
     form->addRow(QString(), customRow);
     form->addRow(tr("Screen:"), anyScreen_);
     form->addRow(tr("Network:"), net_);
+    form->addRow(tr("Records:"), records_);
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel);
     connect(bb, &QDialogButtonBox::accepted, this, &ManifestDialog::accept);
     connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -135,6 +143,7 @@ Manifest ManifestDialog::current() const
     }
     m.anyScreen = anyScreen_->isChecked();
     m.net = net_->isChecked();
+    m.records = records_->isChecked();
     return m;
 }
 

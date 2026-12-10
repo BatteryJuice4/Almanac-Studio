@@ -34,5 +34,6 @@ class ManifestDialog : public QDialog
     QListWidget *cats_;
     QCheckBox *anyScreen_;
     QCheckBox *net_;
+    QCheckBox *records_;
     QLabel *problems_;
 };

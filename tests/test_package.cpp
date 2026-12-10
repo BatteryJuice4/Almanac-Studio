@@ -145,7 +145,10 @@ class TestPackage : public QObject
         m.net = true; // revision 29
         QVERIFY(m.save(path, &err));
         Manifest back;
-        QVERIFY(Manifest::load(path, &back, &err) && back.net);
+        QVERIFY(Manifest::load(path, &back, &err) && back.net && !back.records);
+        m.records = true; // revision 31
+        QVERIFY(m.save(path, &err));
+        QVERIFY(Manifest::load(path, &back, &err) && back.records);
         QCOMPARE(o.value("categories").toArray().size(), 2);
 
         // The device's limits and checks (pkg_category_ok from the OS itself).
@@ -205,6 +208,15 @@ class TestPackage : public QObject
               R"({"name": "Check", "version": "1.0", "api": 1, "net": true})");
         v = checkPackage(p);
         QVERIFY(!has(v, PackageIssue::Warning, "a/web.lua", "net"));
+        // The records (revision 31): the same.
+        write(p.path("a/sync.lua"), "return pda.records('contact')\n");
+        v = checkPackage(p);
+        QVERIFY(has(v, PackageIssue::Warning, "a/sync.lua", "\"records\": true"));
+        write(p.path("manifest.json"),
+              R"({"name": "Check", "version": "1.0", "api": 1, "net": true, "records": true})");
+        v = checkPackage(p);
+        QVERIFY(!has(v, PackageIssue::Warning, "a/sync.lua", "records"));
+        QFile::remove(p.path("a/sync.lua"));
 
         QFile::remove(p.path("icon.pbm"));
         QFile::remove(p.path("manifest.json"));

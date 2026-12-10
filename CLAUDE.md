@@ -130,6 +130,9 @@ os/         the Almanac OS repo (submodule, pinned)
       Revision 29 (2026-12-09): the network. No control: App Details' Network box writes
       the manifest's `"net": true`, Check Package warns when Lua calls `pda.fetch` or
       `pda.connect` without it; completion comes from `lua_pda.c` as always.
+      Revision 31 (2026-12-09): the built-in apps' records. App Details' Records box
+      writes `"records": true`; Check Package warns when Lua calls `pda.records`,
+      `pda.record`, `pda.put_record` or `pda.delete_record` without it.
 - [x] Icon editor (1-bit `icon.pbm`, read as the device reads it), App Details (manifest,
       with the device's limits and `pkg_category_ok()`), Check Package (the device's
       package rules; Run stops on errors), Install to Card (a mounted card, as a USB copy

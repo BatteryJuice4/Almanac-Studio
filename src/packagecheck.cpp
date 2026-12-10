@@ -130,6 +130,14 @@ QVector<PackageIssue> checkPackage(const Project &p, bool forDevice)
                                           "\"net\": true (App Details: Network): every call "
                                           "will answer \"denied\"."));
                 }
+                if (haveManifest && !m.records &&
+                    (text.contains("pda.records") || text.contains("pda.record(") ||
+                     text.contains("pda.put_record") || text.contains("pda.delete_record"))) {
+                    warn(rel, QObject::tr("It uses the calendar, contacts or to-dos, but the "
+                                          "manifest doesn't say \"records\": true (App "
+                                          "Details: Records): every call will answer \"not "
+                                          "allowed\"."));
+                }
             }
         }
     }
