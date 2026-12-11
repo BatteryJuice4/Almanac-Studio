@@ -65,6 +65,7 @@
 #include "simview.h"
 #include "langfiles.h"
 #include "theme.h"
+#include "projectsettings.h"
 
 namespace
 {
@@ -110,13 +111,17 @@ QString tabPath(QWidget *w)
     if (auto *d = qobject_cast<FormDesigner *>(w)) {
         return d->path();
     }
+    if (auto *s = qobject_cast<ProjectSettings *>(w)) {
+        return s->path();
+    }
     return QString();
 }
 bool tabModified(QWidget *w)
 {
     auto *e = qobject_cast<CodeEditor *>(w);
     auto *d = qobject_cast<FormDesigner *>(w);
-    return (e && e->isModified()) || (d && d->isModified());
+    auto *s = qobject_cast<ProjectSettings *>(w);
+    return (e && e->isModified()) || (d && d->isModified()) || (s && s->isModified());
 }
 bool saveTab(QWidget *w, QString *err)
 {
@@ -125,6 +130,9 @@ bool saveTab(QWidget *w, QString *err)
     }
     if (auto *d = qobject_cast<FormDesigner *>(w)) {
         return !d->isModified() || d->save(err);
+    }
+    if (auto *s = qobject_cast<ProjectSettings *>(w)) {
+        return s->save(err);
     }
     return true;
 }
@@ -507,8 +515,9 @@ void MainWindow::buildMenus()
         }
     });
     proj->addSeparator();
-    proj->addAction(tr("App &Details..."), this, &MainWindow::editDetails);
-    proj->addAction(tr("App &Icon..."), this, &MainWindow::editIcon);
+    proj->addAction(Theme::icon(Theme::Settings), tr("Project &Settings"), this, [this]() { showSettings(); });
+    proj->addAction(tr("App &Details"), this, &MainWindow::editDetails);
+    proj->addAction(tr("App &Icon"), this, &MainWindow::editIcon);
     proj->addAction(tr("Add &String Files"), this, &MainWindow::addStringFiles);
     proj->addSeparator();
     proj->addAction(tr("&Check Package"), this, [this]() {
@@ -1698,15 +1707,53 @@ void MainWindow::reloadFile(const QString &rel)
 
 void MainWindow::editIcon()
 {
+    if (ProjectSettings *s = showSettings()) {
+        s->showSection(ProjectSettings::Icon);
+    }
+}
+
+// Project Settings: one page (a tab in the Script workspace) for the app's details, icon
+// and string files.
+ProjectSettings *MainWindow::showSettings()
+{
     if (!project_.isOpen()) {
-        return;
+        return nullptr;
     }
-    IconEditor dlg(project_.path("icon.pbm"), this);
-    if (dlg.exec() == QDialog::Accepted) {
+    for (int i = 0; i < tabs_->count(); i++) {
+        if (auto *s = qobject_cast<ProjectSettings *>(tabs_->widget(i))) {
+            showTab(s);
+            return s;
+        }
+    }
+    // Unsaved edits to manifest.json in an editor would be lost: save them first.
+    if (!saveAll()) {
+        return nullptr;
+    }
+    auto *s = new ProjectSettings(project_);
+    const QString label = tr("Project Settings");
+    connect(s, &ProjectSettings::modificationChanged, this, [this, s, label](bool m) {
+        int at = tabs_->indexOf(s);
+        if (at >= 0) {
+            tabs_->setTabText(at, m ? label + " *" : label);
+        }
+    });
+    connect(s, &ProjectSettings::saved, this, [this]() {
+        reloadFile("manifest.json");
         reloadFile("icon.pbm");
-        statusBar()->showMessage(
-            tr("Icon saved. Run the app and press Home to see it in the launcher."), 6000);
-    }
+        Project p;
+        QString err;
+        if (Project::open(project_.dir, &p, &err)) {
+            project_ = p;
+        }
+        updateTitle();
+        problemsTimer_->start();
+        statusBar()->showMessage(tr("Project settings saved."), 4000);
+    });
+    connect(s, &ProjectSettings::openFile, this, [this](const QString &rel) { openFile(rel, true); });
+    connect(s, &ProjectSettings::addStringFiles, this, &MainWindow::addStringFiles);
+    tabs_->addTab(s, Theme::icon(Theme::Settings), label);
+    showTab(s);
+    return s;
 }
 
 void MainWindow::editDetails()
@@ -1714,19 +1761,8 @@ void MainWindow::editDetails()
     if (!project_.isOpen()) {
         return;
     }
-    // Unsaved edits to manifest.json in the editor would be overwritten: save them first.
-    if (!saveAll()) {
-        return;
-    }
-    ManifestDialog dlg(project_.path("manifest.json"), project_.id, this);
-    if (dlg.loadedOk() && dlg.exec() == QDialog::Accepted) {
-        reloadFile("manifest.json");
-        Project p;
-        QString err;
-        if (Project::open(project_.dir, &p, &err)) {
-            project_ = p;
-        }
-        updateTitle();
+    if (ProjectSettings *s = showSettings()) {
+        s->showSection(ProjectSettings::App);
     }
 }
 
@@ -1744,6 +1780,11 @@ void MainWindow::addStringFiles()
     QStringList made = langfiles::addFiles(project_, m, &err);
     for (const QString &rel : made) {
         reloadFile(rel);
+    }
+    for (int i = 0; i < tabs_->count(); i++) {
+        if (auto *s = qobject_cast<ProjectSettings *>(tabs_->widget(i))) {
+            s->refreshLanguages();
+        }
     }
     if (!err.isEmpty()) {
         QMessageBox::warning(this, tr("Add String Files"), err);

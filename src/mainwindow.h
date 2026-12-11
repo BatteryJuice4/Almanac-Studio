@@ -46,6 +46,7 @@ class MainWindow : public QMainWindow
     void setPanel(const QString &name);
     void editIcon();
     void editDetails();
+    class ProjectSettings *showSettings();
     void addStringFiles();
     bool checkPackageNow(bool quietIfClean); // false if an error would stop the device
     void installToCard();

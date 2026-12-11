@@ -43,7 +43,7 @@ int main(int argc, char **argv)
     QCommandLineOption raiseOpt("raise", "Bring a dock to the front (files, problems, ...).", "dock");
     QCommandLineOption wsOpt("workspace", "Show a workspace: design, script, device or guide.", "name");
     QCommandLineOption themeOpt("theme", "Use this theme for this run: dark, light or system.", "name");
-    QCommandLineOption showOpt("show", "Open a dialog (icon, details) for the screenshot.",
+    QCommandLineOption showOpt("show", "Show Project Settings (icon, details) for the screenshot.",
                                "dialog");
     cli.addOptions(
         {runOpt, panelOpt, openOpt, shotOpt, waitOpt, tapOpt, showOpt, breakOpt, guideOpt, themeOpt, wsOpt, raiseOpt});
@@ -118,23 +118,14 @@ int main(int argc, char **argv)
         });
         QString out = cli.value(shotOpt), show = cli.value(showOpt);
         if (!show.isEmpty()) {
-            // The dialog is modal: grab it from a timer started before it opens.
-            QTimer::singleShot(wait, &w, [out]() {
-                if (QWidget *d = QApplication::activeModalWidget()) {
-                    d->grab().save(out);
-                    d->close();
-                }
-            });
+            // Project Settings on its Icon or App section
             QTimer::singleShot(wait / 2, &w, [&w, show]() {
                 if (show == "icon") {
                     w.editIcon();
                 } else {
                     w.editDetails();
                 }
-                w.device()->stop();
-                QApplication::quit();
             });
-            return app.exec();
         }
         QTimer::singleShot(wait, &w, [&w, out]() {
             w.grab().save(out);

@@ -70,7 +70,7 @@ tests/      test_project (template, ids, install, syntax, error locations),
             test_device (runs Tally, a failing app, a generated form; the debugger),
             test_guide (the guide's pages, pictures, call lookup, F1),
             test_native (C and Rust projects: template, build, errors, install, run;
-            the Rust part needs cargo-pda)
+            the Rust part needs cargo-pda), test_settings (Project Settings)
 os/         the Almanac OS repo (submodule, pinned)
 ```
 
@@ -134,6 +134,13 @@ Done so far:
   forms' `problems()`, the last run's and build's errors (`runIssues_`, cleared by Run).
   A click opens the place (manifest.json: App Details; forms: the designer). Project ▸
   Check Package raises it. `--raise DOCK` for screenshots. `kLayoutVersion` 3.
+- Step 6 (2026-12-11): Project Settings (`src/projectsettings.*`), a tab in the Script
+  workspace (`showSettings()`): sections App (the `ManifestDialog` embedded as a widget,
+  its buttons hidden), Icon (the `IconEditor` embedded) and Languages (lang/*.txt, Add
+  String Files). Changes found by comparing `toJson()`/`toPbm()` with what was read
+  (polled), `*` on the tab, Save / Save All / Revert. Project ▸ Project Settings, App
+  Details and App Icon, icon.pbm in Files and manifest.json in Problems open it on their
+  section; `--show icon|details` screenshots the page. Test `test_settings`.
 
 ## Progress (Phase 14 in `os/CLAUDE.md`)
 
