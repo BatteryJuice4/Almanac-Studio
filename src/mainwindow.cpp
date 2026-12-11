@@ -42,6 +42,7 @@
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QTabWidget>
+#include <QTextCursor>
 #include <QTimer>
 #include <QToolBar>
 #include <QTreeView>
@@ -53,6 +54,7 @@
 #include "codeeditor.h"
 #include "consoleview.h"
 #include "form.h"
+#include "formcode.h"
 #include "formdesigner.h"
 #include "guideview.h"
 #include "iconeditor.h"
@@ -523,10 +525,10 @@ void MainWindow::buildMenus()
 
     QMenu *proj = menuBar()->addMenu(tr("&Project"));
     proj->addAction(tr("New &Form..."), this, &MainWindow::newForm);
-    proj->addAction(tr("Form as &Text"), this, [this]() {
+    proj->addAction(tr("Form's &Code"), this, [this]() { // the code Studio writes from it
         if (auto *d = qobject_cast<FormDesigner *>(tabs_->currentWidget())) {
             saveAll();
-            openFile(QDir(project_.dir).relativeFilePath(d->path()), true);
+            openFile(formCodeFiles(project_.lang, d->formName()).first(), true);
         }
     });
     proj->addSeparator();
@@ -870,7 +872,7 @@ void MainWindow::filesMenu(const QPoint &at)
     QMenu m(this);
     if (!dir) {
         m.addAction(tr("Open"), this, [this, rel]() { rel == "icon.pbm" ? editIcon() : (void)openFile(rel); });
-        if (rel.startsWith("forms/") && rel.endsWith(".lua")) {
+        if (rel.startsWith("forms/") && (rel.endsWith(".lua") || rel.endsWith(".form"))) {
             m.addAction(tr("Open as Text"), this, [this, rel]() { openFile(rel, true); });
         }
         m.addSeparator();
@@ -972,6 +974,17 @@ void MainWindow::deleteFile(const QModelIndex &i)
     }
     if (!QFile::moveToTrash(path)) {
         QMessageBox::warning(this, tr("Delete"), tr("Cannot move %1 to the trash.").arg(rel));
+        return;
+    }
+    // a form: the code Studio wrote from it goes too (the app's own handlers stay)
+    if (rel.startsWith("forms/") && rel.endsWith(".form")) {
+        QString name = QFileInfo(rel).completeBaseName();
+        for (const QString &f : formCodeFiles(project_.lang, name)) {
+            closeTabsOf(project_.path(f));
+        }
+        removeFormCode(project_, name);
+        console_->addNote(tr("Removed the form's code too (%1); your handlers are still in %2.")
+                              .arg(formCodeFiles(project_.lang, name).join(", "), handlerFile(project_)));
     }
 }
 
@@ -1551,10 +1564,14 @@ CodeEditor *MainWindow::openFile(const QString &rel, bool asText)
         return nullptr;
     }
     QString path = QDir::cleanPath(project_.path(rel));
+    if (!asText && rel.startsWith("forms/") && rel.endsWith(".form")) {
+        openForm(rel);
+        return nullptr;
+    }
     if (!asText && rel.startsWith("forms/") && rel.endsWith(".lua")) {
         QFile f(path);
         if (f.open(QIODevice::ReadOnly) && Form::isGenerated(f.read(1024))) {
-            openForm(rel);
+            openForm(rel.left(rel.size() - 4) + ".form"); // its design file (made on saving)
             return nullptr;
         }
     }
@@ -1566,7 +1583,7 @@ CodeEditor *MainWindow::openFile(const QString &rel, bool asText)
         }
     }
     QString suffix = QFileInfo(path).suffix().toLower();
-    if (!QStringList{"lua", "json", "txt", "md", "pbm", "csv", "c", "h", "rs", "toml"}.contains(
+    if (!QStringList{"lua", "json", "txt", "md", "pbm", "csv", "c", "h", "rs", "toml", "form"}.contains(
             suffix)) {
         statusBar()->showMessage(tr("Studio edits text files only."), 4000);
         return nullptr;
@@ -1611,6 +1628,7 @@ FormDesigner *MainWindow::openForm(const QString &rel)
         }
     }
     auto *d = new FormDesigner(path, device_);
+    d->setProject(project_);
     QString err;
     if (!d->load(&err)) {
         delete d;
@@ -1629,7 +1647,22 @@ FormDesigner *MainWindow::openForm(const QString &rel)
         if (at >= 0) {
             tabs_->setTabText(at, m ? label + " *" : label);
         }
+        if (m) {
+            return;
+        }
+        // saved: what it changed besides, and the code it wrote shown again where open
+        for (const QString &n : d->lastNotes()) {
+            console_->addNote(n);
+        }
+        for (const QString &f : formCodeFiles(project_.lang, d->formName())) {
+            auto *ed = qobject_cast<CodeEditor *>(tabOf(project_.path(f)));
+            QString err;
+            if (ed && !ed->isModified()) {
+                ed->load(&err);
+            }
+        }
     });
+    connect(d, &FormDesigner::handlerRequested, this, [this, d](int i) { goToHandler(d, i); });
     connect(d, &FormDesigner::formChanged, previewTimer_, qOverload<>(&QTimer::start));
     connect(d, &FormDesigner::formChanged, problemsTimer_, qOverload<>(&QTimer::start));
     addDocTab(d, label);
@@ -1643,38 +1676,91 @@ void MainWindow::newForm()
         return;
     }
     QString name =
-        QFileInfo::exists(project_.path("forms/main.lua")) ? QString() : QStringLiteral("main");
+        QFileInfo::exists(project_.path("forms/main.form")) || QFileInfo::exists(project_.path("forms/main.lua"))
+            ? QString()
+            : QStringLiteral("main");
     bool ok;
     name = QInputDialog::getText(this, tr("New Form"),
-                                 tr("Name (a-z, 0-9 and _; the file is forms/<name>.lua):"),
+                                 tr("Name (a-z, 0-9 and _; the file is forms/<name>.form):"),
                                  QLineEdit::Normal, name, &ok)
                .trimmed();
     if (!ok) {
         return;
     }
-    QString rel = "forms/" + name + ".lua";
+    QString rel = "forms/" + name + ".form";
     if (!Form::validFormName(name)) {
         QMessageBox::warning(this, tr("New Form"), tr("Use a-z, 0-9 and _ for the name."));
         return;
     }
-    if (QFileInfo::exists(project_.path(rel))) {
-        QMessageBox::warning(this, tr("New Form"), tr("%1 already exists.").arg(rel));
+    if (QFileInfo::exists(project_.path(rel)) || QFileInfo::exists(project_.path("forms/" + name + ".lua"))) {
+        QMessageBox::warning(this, tr("New Form"), tr("A form named %1 already exists.").arg(name));
         return;
     }
     Form f;
     f.title = project_.name;
-    QDir(project_.dir).mkpath("forms");
-    QFile out(project_.path(rel));
-    QByteArray data = f.toLua(name);
-    if (!out.open(QIODevice::WriteOnly) || out.write(data) != data.size()) {
-        QMessageBox::warning(this, tr("New Form"), tr("Cannot write %1.").arg(rel));
+    QString err;
+    QStringList notes;
+    if (!saveForm(project_, name, f, &err, &notes)) {
+        QMessageBox::warning(this, tr("New Form"), err);
         return;
     }
-    out.close();
     openForm(rel);
-    console_->addNote(tr("New form %1. Use it from main.lua: local form = require(\"forms.%2\") "
-                         "and form.create(on) in app.start().")
-                          .arg(rel, name));
+    console_->addNote(tr("New form %1, its code in %2.").arg(rel, formCodeFiles(project_.lang, name).join(", ")));
+    for (const QString &n : notes) {
+        console_->addNote(n);
+    }
+    console_->addNote(wiringHint(project_.lang, name));
+}
+
+QWidget *MainWindow::currentTab() const
+{
+    return tabs_->currentWidget();
+}
+
+void MainWindow::goToHandler(FormDesigner *d, int index)
+{
+    if (!project_.isOpen() || index < 0 || index >= d->form().controls.size()) {
+        return;
+    }
+    QString err;
+    if (d->isModified() && !d->save(&err)) { // the code must have the handler's name
+        QMessageBox::warning(this, tr("Go to Code"), err);
+        return;
+    }
+    const FormControl c = d->form().controls[index];
+    const QString rel = handlerFile(project_);
+    CodeEditor *ed = openFile(rel);
+    if (!ed) {
+        QMessageBox::warning(this, tr("Go to Code"), tr("Cannot open %1.").arg(rel));
+        return;
+    }
+    QString text = ed->toPlainText();
+    int line = 0;
+    if (!addHandler(project_.lang, d->formName(), c, &text, &line, &err)) {
+        QMessageBox::warning(this, tr("Go to Code"), err);
+        return;
+    }
+    if (text != ed->toPlainText()) { // one undo step in the editor
+        QTextCursor all(ed->document());
+        all.select(QTextCursor::Document);
+        all.insertText(text);
+        console_->addNote(tr("Added %1 to %2: write what %3 does there.")
+                              .arg(project_.lang == Project::Lang::C ? cHandler(c.handlerName()) : c.handlerName(), rel,
+                                   c.name));
+        // not made and connected yet? say how
+        QString form = d->formName();
+        bool wired = project_.lang == Project::Lang::C      ? text.contains(form + "_form_create")
+                     : project_.lang == Project::Lang::Rust ? text.contains("forms::" + form + "::create")
+                                                            : text.contains("forms." + form);
+        if (!wired) {
+            console_->addNote(wiringHint(project_.lang, form));
+        }
+    }
+    ed->goToLine(line);
+    QTextCursor at = ed->textCursor();
+    at.movePosition(QTextCursor::EndOfLine);
+    ed->setTextCursor(at);
+    ed->setFocus();
 }
 
 void MainWindow::previewForm(FormDesigner *d)

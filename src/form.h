@@ -1,6 +1,9 @@
-// form.h — a form for the designer: controls with their places and fields, saved as a
-// generated Lua module (forms/<name>.lua) that makes them with the ordinary pda.* calls
-// (os/docs/decisions.md 2026-11-26, "Studio's form designer saves generated Lua").
+// form.h — a form for the designer: controls with their places and fields. Saved as
+// forms/<name>.form (JSON, Studio's design file; never installed: user, 2026-12-11), from
+// which Studio writes the app's code: a Lua module forms/<name>.lua with the ordinary
+// pda.* calls (os/docs/decisions.md 2026-11-26), or C or Rust (formcode.h), each with a
+// dispatcher that calls the handlers the app writes. Lua forms from before the design
+// file are read back from their Lua (fromLua).
 //
 // Forms are designed at 240 x 240; a control may follow the right or bottom edge of a
 // bigger app area, or stretch with it (only apps with "screen": "any" get one).
@@ -38,6 +41,16 @@ struct KindDef {
 const QVector<KindDef> &formKinds();
 const KindDef *findKind(const QString &kind);
 
+// What a control sends the app (control(id, value)), for the generated dispatcher: the
+// handler's default name is <name>_<verb> ("plus_tapped"). value: the handler takes the
+// value; boolean: it is on/off (check boxes, push buttons).
+struct EventDef {
+    QString verb;
+    bool value = false;
+    bool boolean = false;
+};
+const EventDef *eventFor(const QString &kind); // nullptr: it sends nothing
+
 struct FormControl {
     enum HAnchor { Left, Right, FillW };
     enum VAnchor { Top, Bottom, FillH };
@@ -54,8 +67,11 @@ struct FormControl {
     QString split; // revision 27: the split it is on, or empty: then r is from the
     int side = 1;  // corner of that side (1 the list, 2 the details)
     QVariantMap props;
+    QString handler; // its event's handler, or empty for the default (handlerName())
 
     QVariant prop(const QString &key) const; // the value or the kind's default
+    // The handler the dispatcher calls ("plus_tapped"), or empty if it sends nothing.
+    QString handlerName() const;
     // Its place in an app area of the given size (anchors applied).
     QRect rectFor(QSize area) const;
 };
@@ -109,6 +125,15 @@ struct Form {
     static bool keyFocusable(const FormControl &c);
     // The controls the keyboard reaches, in Tab order.
     QVector<int> tabOrder() const;
+
+    // Whether toLua writes this field (not the device's default): C and Rust follow the
+    // same rule, so all three make the same controls.
+    static bool written(const FormControl &c, const PropDef &p);
+
+    // The design file (forms/<name>.form).
+    QByteArray toJson() const;
+    static bool fromJson(const QByteArray &data, Form *out, QString *error);
+    static bool isDesignFile(const QByteArray &data);
 
     QByteArray toLua(const QString &formName) const;
     static bool isGenerated(const QByteArray &source);

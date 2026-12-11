@@ -86,17 +86,38 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   a right-click menu). Set each control's name, id, fields, tab and which screen edges it follows (for
   apps with `"screen": "any"`). An **Image** control has a Draw button that opens the
   bitmap editor (1 bit, up to 160 × 160); its bits are written into the form as hex. The canvas is the device itself drawing the form (a
-  preview app on the simulated device), so what you see is what the app shows. Forms are
-  saved as plain Lua (`forms/<name>.lua`) that the app `require`s:
+  preview app on the simulated device), so what you see is what the app shows.
+
+  A form is kept in `forms/<name>.form` (Studio's design file, never installed), and
+  saving it writes the app's code in the project's language: Lua `forms/<name>.lua`, C
+  `src/forms/<name>.c` and `.h` (added to `CMakeLists.txt`), Rust `src/forms/<name>.rs`
+  (with `src/forms/mod.rs` and `mod forms;` in `lib.rs`). The code makes the controls with
+  the same calls in each language, and has a **dispatcher** that calls a handler for each
+  control's event. **Double-click a control** (or the Inspector's Events ▸ Go to Code) to
+  open its handler in `main.lua`, `src/main.c` or `src/lib.rs`, added if it isn't there:
 
   ```lua
   local form = require("forms.main")
-  function app.start() form.create(on) end   -- on: functions tables and gadgets name
-  function app.control(id, value) if id == form.SAVE then ... end end
+  function app.start() form.create(app) end
+  function app.control(id, value, col) if form.control(app, id, value, col) then return end end
+  function app.save_tapped() ... end            -- SAVE, a button
+  ```
+  ```c
+  #include "forms/main.h"     /* main_form_create() in start(), main_form_control() for */
+  void on_save_tapped(void) { ... }            /* PDA_EVT_CONTROL; MAIN_SAVE is its id  */
+  ```
+  ```rust
+  // forms::main::create::<App>()? in start, forms::main::control(self, id, value) in event
+  impl forms::main::Events for App {
+      fn save_tapped(&mut self) { ... }
+  }
   ```
 
-  Studio rewrites that file when the form is saved, so app code goes in `main.lua`
-  (Project ▸ Form as Text shows the Lua).
+  Handlers you leave out do nothing (C gets weak empty ones, Rust default methods). A
+  handler's name is `<control>_<tapped|changed|chosen|...>` unless you give another in
+  Events. Studio rewrites the form's code each time it is saved, so keep yours in the
+  app's own files (Project ▸ Form's Code shows what it writes). Forms made before the
+  design file open from their `.lua` and gain a `.form` when saved.
 
   ![The form designer](docs/designer.png)
 - **Project menu:** *App Details* (a section of Project Settings) edits `manifest.json` (name, version, author, API,

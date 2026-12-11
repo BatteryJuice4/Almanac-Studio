@@ -37,13 +37,16 @@ class MainWindow : public QMainWindow
     ~MainWindow() override;
 
     bool openProject(const QString &dir);
+    QWidget *currentTab() const; // the document shown (an editor, a form...)
     // Copies an example (its folder, or an OS example's folder name such as "tally.pda")
     // into the projects folder the first time, and opens the copy.
     bool openExampleNamed(const QString &dir);
     // Opens a package file (relative path): forms the designer made open in it, unless
     // asText; returns the text editor, or nullptr for a form or on failure.
     CodeEditor *openFile(const QString &rel, bool asText = false);
-    FormDesigner *openForm(const QString &rel);
+    FormDesigner *openForm(const QString &rel); // forms/<name>.form (or an old form's .lua)
+    // Opens the app's code at control `index`'s handler, adding it first if it's missing.
+    void goToHandler(FormDesigner *d, int index);
     void newForm();
     bool run(); // save, check (or build a C/Rust app), install, start
     void setPanel(const QString &name);

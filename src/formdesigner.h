@@ -1,6 +1,8 @@
 // formdesigner.h — the form designer: a palette of controls, the form as the device draws
 // it (a preview app on the embedded device) with handles to place and size controls, and
-// each control's fields. Saves forms/<name>.lua (form.h).
+// each control's fields, and the handler each control's event calls (Events). Keeps the
+// form in forms/<name>.form and writes its code for the project's language (formcode.h);
+// a Lua form from before the design file opens from its forms/<name>.lua.
 #pragma once
 
 #include <QMap>
@@ -8,6 +10,7 @@
 #include <QWidget>
 
 #include "form.h"
+#include "project.h"
 
 class QComboBox;
 class QFormLayout;
@@ -36,6 +39,7 @@ class FormCanvas : public QWidget
     void mousePressEvent(QMouseEvent *) override;
     void mouseMoveEvent(QMouseEvent *) override;
     void mouseReleaseEvent(QMouseEvent *) override;
+    void mouseDoubleClickEvent(QMouseEvent *) override; // a control: its handler
     void keyPressEvent(QKeyEvent *) override;
     void contextMenuEvent(QContextMenuEvent *) override;
     void wheelEvent(QWheelEvent *) override; // over a pane: scrolls it
@@ -87,9 +91,19 @@ class FormDesigner : public QWidget
     {
         return path_;
     }
-    QString formName() const;  // forms/<name>.lua
+    QString formName() const;  // forms/<name>.form
+    // The project whose language the code is written in. Without one (tests), save()
+    // writes the design file and the Lua module beside it.
+    void setProject(const Project &p)
+    {
+        project_ = p;
+    }
     bool load(QString *error); // false if the file isn't a designer form
     bool save(QString *error);
+    QStringList lastNotes() const // what the last save changed besides the form's files
+    {
+        return notes_;
+    }
     bool isModified() const
     {
         return modified_;
@@ -174,6 +188,9 @@ class FormDesigner : public QWidget
     void modificationChanged(bool modified);
     void selectionChanged();
     void formChanged(); // for the preview
+    // Go to (or add) the handler of control `index`'s event in the app's code: a
+    // double-click on it, or Events' Go to Code.
+    void handlerRequested(int index);
 
   private:
     void buildProps(); // rebuilds the fields panel for the selection
@@ -185,6 +202,8 @@ class FormDesigner : public QWidget
     void fillScene(); // the Scene tree, from the form and the selection
 
     QString path_;
+    Project project_;
+    QStringList notes_;
     SimDevice *device_;
     Form form_;
     QVector<Form> undo_, redo_;

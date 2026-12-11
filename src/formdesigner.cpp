@@ -28,6 +28,7 @@
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
+#include "formcode.h"
 #include "iconeditor.h"
 #include "pbmicon.h"
 
@@ -372,6 +373,25 @@ void FormCanvas::wheelEvent(QWheelEvent *e)
     }
     d_->scrollPane(pane, -e->angleDelta().y() / 120 * 16); // a line (16 pixels) a notch
     e->accept();
+}
+
+void FormCanvas::mouseDoubleClickEvent(QMouseEvent *e)
+{
+    if (e->button() != Qt::LeftButton || !d_->placing().isEmpty()) {
+        return;
+    }
+    QPoint ap = toApp(e->position().toPoint());
+    const QVector<FormControl> &cs = d_->form().controls;
+    for (int i = cs.size() - 1; i >= 0; i--) {
+        bool inView = cs[i].pane.isEmpty() || d_->paneAt(ap) == cs[i].pane;
+        if (d_->isShown(cs[i]) && inView && d_->rectOf(i).contains(ap)) {
+            drag_ = None;
+            if (eventFor(cs[i].kind)) {
+                emit d_->handlerRequested(i);
+            }
+            return;
+        }
+    }
 }
 
 void FormCanvas::mouseReleaseEvent(QMouseEvent *e)
@@ -720,18 +740,28 @@ QString FormDesigner::formName() const
 
 bool FormDesigner::load(QString *error)
 {
-    QFile f(path_);
+    // forms/<name>.form; a Lua form from before the design file has only its .lua
+    QString from = path_;
+    bool design = path_.endsWith(".form");
+    if (design && !QFileInfo::exists(path_)) {
+        from = path_.left(path_.size() - 5) + ".lua";
+        design = false;
+    }
+    QFile f(from);
     if (!f.open(QIODevice::ReadOnly)) {
-        *error = tr("Cannot open %1.").arg(path_);
+        *error = tr("Cannot open %1.").arg(from);
         return false;
     }
     QByteArray src = f.readAll();
-    if (!Form::isGenerated(src)) {
-        *error = tr("%1 wasn't made by the form designer.").arg(QFileInfo(path_).fileName());
-        return false;
-    }
     Form form;
-    if (!Form::fromLua(src, &form, error)) {
+    if (design) {
+        if (!Form::fromJson(src, &form, error)) {
+            return false;
+        }
+    } else if (!Form::isGenerated(src)) {
+        *error = tr("%1 wasn't made by the form designer.").arg(QFileInfo(from).fileName());
+        return false;
+    } else if (!Form::fromLua(src, &form, error)) {
         return false;
     }
     form_ = form;
@@ -747,10 +777,28 @@ bool FormDesigner::load(QString *error)
 
 bool FormDesigner::save(QString *error)
 {
-    QFile f(path_);
-    QByteArray data = form_.toLua(formName());
-    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(data) != data.size()) {
-        *error = tr("Cannot save %1.").arg(path_);
+    notes_.clear();
+    if (project_.isOpen() && path_.endsWith(".form")) {
+        if (!saveForm(project_, formName(), form_, error, &notes_)) {
+            return false;
+        }
+        setModified(false);
+        return true;
+    }
+    auto write = [error](const QString &path, const QByteArray &data) {
+        QFile f(path);
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(data) != data.size()) {
+            *error = tr("Cannot save %1.").arg(path);
+            return false;
+        }
+        return true;
+    };
+    if (path_.endsWith(".form")) {
+        if (!write(path_, form_.toJson()) ||
+            !write(path_.left(path_.size() - 5) + ".lua", form_.toLua(formName()))) {
+            return false;
+        }
+    } else if (!write(path_, form_.toLua(formName()))) {
         return false;
     }
     setModified(false);
@@ -1281,13 +1329,31 @@ void FormDesigner::updateProblems()
 {
     QStringList p = form_.problems();
     problems_->setText(p.isEmpty() ? QString() : "• " + p.join("\n• "));
-    hint_->setText(tr("<b>In main.lua:</b><br><tt>local form = require(\"forms.%1\")</tt><br>"
-                      "<tt>function app.start() form.create(on) end</tt><br>"
-                      "<tt>form.NAME</tt> is a control's id; <tt>on</tt> holds the functions "
-                      "tables and gadgets name. %2 of %3 controls.")
-                       .arg(formName())
-                       .arg(form_.controls.size())
-                       .arg(Form::kMaxControls));
+    const QString f = formName();
+    QString use;
+    switch (project_.isOpen() ? project_.lang : Project::Lang::Lua) {
+    case Project::Lang::C:
+        use = tr("<b>In src/main.c:</b><br><tt>#include \"forms/%1.h\"</tt><br>"
+                 "<tt>%1_form_create();</tt> in start()<br>"
+                 "<tt>%1_form_control(e-&gt;id, e-&gt;value);</tt> for PDA_EVT_CONTROL<br>"
+                 "<tt>%2_NAME</tt> is a control's id.")
+                  .arg(f, f.toUpper());
+        break;
+    case Project::Lang::Rust:
+        use = tr("<b>In src/lib.rs:</b><br><tt>forms::%1::create::&lt;App&gt;()?</tt> in start<br>"
+                 "<tt>forms::%1::control(self, id, value)</tt> for Event::Control<br>"
+                 "<tt>impl forms::%1::Events for App</tt> holds the handlers; "
+                 "<tt>forms::%1::NAME</tt> is a control's id.")
+                  .arg(f);
+        break;
+    default:
+        use = tr("<b>In main.lua:</b><br><tt>local form = require(\"forms.%1\")</tt><br>"
+                 "<tt>form.create(app)</tt> in app.start()<br>"
+                 "<tt>if form.control(app, id, value, col) then return end</tt> in app.control<br>"
+                 "<tt>form.NAME</tt> is a control's id; handlers are <tt>app.&lt;name&gt;</tt>.")
+                  .arg(f);
+    }
+    hint_->setText(use + " " + tr("%1 of %2 controls.").arg(form_.controls.size()).arg(Form::kMaxControls));
 }
 
 void FormDesigner::buildAlignPanel(QFormLayout *form)
@@ -1359,8 +1425,14 @@ void FormDesigner::buildProps()
     propsLayout_ = form;
 
     if (sel_ < 0) {
-        auto *head = new QLabel(tr("<b>Form</b> forms/%1.lua").arg(formName()));
+        QStringList code = formCodeFiles(project_.isOpen() ? project_.lang : Project::Lang::Lua, formName());
+        auto *head = new QLabel(tr("<b>Form</b> forms/%1.form").arg(formName()));
+        head->setToolTip(tr("Saving writes its code: %1").arg(code.join(", ")));
         form->addRow(head);
+        auto *makes = new QLabel(tr("Code: %1").arg(code.join(", ")));
+        makes->setWordWrap(true);
+        makes->setEnabled(false);
+        form->addRow(makes);
         auto *title = new QLineEdit(form_.title);
         title->setPlaceholderText(tr("(no title)"));
         title->setToolTip(tr("The title tab, set by create()."));
@@ -1371,7 +1443,8 @@ void FormDesigner::buildProps()
             new QLabel(tr("Choose a control on the left and click on the form to place it. "
                           "Drag to move, drag the handles to size; arrows nudge (Shift: 4 "
                           "pixels); Delete removes, Ctrl+D copies, Ctrl+Z undoes. Shift+click "
-                          "or drag a box around controls to choose several and line them up."));
+                          "or drag a box around controls to choose several and line them up. "
+                          "Double-click a control to write what it does."));
         help->setWordWrap(true);
         form->addRow(help);
         return;
@@ -1728,7 +1801,9 @@ void FormDesigner::buildProps()
         case PropType::Handler: {
             auto *e = new QLineEdit(v.toString());
             e->setPlaceholderText(key + "_" + c.name.toLower());
-            e->setToolTip(tr("The function in `on` (passed to create()) that the device calls."));
+            e->setToolTip(tr("The function the device calls to draw: in Lua app.<name> (the table "
+                             "passed to create()), in C a function of yours, in Rust a function "
+                             "in the form's Events (it has no self)."));
             connect(e, &QLineEdit::textChanged, this, [setProp](const QString &t) {
                 static const QRegularExpression re("^[A-Za-z_][A-Za-z0-9_]*$");
                 if (t.isEmpty() || re.match(t).hasMatch()) {
@@ -1740,6 +1815,40 @@ void FormDesigner::buildProps()
         }
         }
     }
+    // Events: the handler the dispatcher calls (formcode.h)
+    auto *evHead = new QLabel(tr("<b>Events</b>"));
+    form->addRow(evHead);
+    if (const EventDef *ev = eventFor(c.kind)) {
+        QString def = c.name.toLower() + "_" + ev->verb;
+        auto *h = new QLineEdit(c.handler);
+        h->setPlaceholderText(def);
+        h->setToolTip(tr("What runs when the control is %1: a function you write (%2). Leave it "
+                         "empty for %3.")
+                          .arg(ev->verb,
+                               project_.lang == Project::Lang::C      ? tr("C: on_<name>")
+                               : project_.lang == Project::Lang::Rust ? tr("Rust: a method of the form's Events")
+                                                                      : tr("Lua: app.<name>"),
+                               def));
+        connect(h, &QLineEdit::textChanged, this, [this, i](const QString &t) {
+            static const QRegularExpression re("^[a-z_][a-z0-9_]{0,40}$");
+            if (t.isEmpty() || re.match(t).hasMatch()) {
+                edit([i, t](Form &f) { f.controls[i].handler = t; }, QString("handler:%1").arg(i));
+            }
+        });
+        auto *go = new QPushButton(tr("Go to Code"));
+        go->setToolTip(tr("Opens the handler in your code, adding it if it isn't there (or "
+                          "double-click the control)."));
+        connect(go, &QPushButton::clicked, this, [this, i]() { emit handlerRequested(i); });
+        auto *hl = new QHBoxLayout;
+        hl->addWidget(h, 1);
+        hl->addWidget(go);
+        form->addRow(tr("When %1:").arg(ev->verb), hl);
+    } else {
+        auto *none = new QLabel(tr("It sends no events."));
+        none->setEnabled(false);
+        form->addRow(none);
+    }
+
     auto *del = new QPushButton(tr("Remove"));
     connect(del, &QPushButton::clicked, this, &FormDesigner::removeSelected);
     auto *dup = new QPushButton(tr("Copy"));

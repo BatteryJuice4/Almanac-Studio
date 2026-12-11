@@ -1,6 +1,10 @@
 // form.cpp — forms: kinds, Lua generation, reading back with the device's Lua.
 #include "form.h"
 
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+
 #include <QObject>
 #include <QRegularExpression>
 #include <QSet>
@@ -344,6 +348,34 @@ const QVector<KindDef> &formKinds()
     return kinds;
 }
 
+const EventDef *eventFor(const QString &kind)
+{
+    static const QMap<QString, EventDef> events = {
+        {"button", {"tapped"}},           {"repeatbutton", {"tapped"}},
+        {"checkbox", {"changed", true, true}}, {"push", {"changed", true, true}},
+        {"field", {"changed"}},           {"list", {"chosen", true}},
+        {"popup", {"chosen", true}},      {"tabs", {"chosen", true}},
+        {"toolbar", {"chosen", true}},    {"swatch", {"chosen", true}},
+        {"table", {"chosen", true}},      {"datepicker", {"changed"}},
+        {"timepicker", {"changed", true}}, {"month", {"chosen", true}},
+        {"stepper", {"changed", true}},   {"slider", {"changed", true}},
+        {"scrollbar", {"changed", true}}, {"duration", {"changed", true}},
+        {"countdown", {"finished"}},      {"sketch", {"drawn"}},
+        {"textview", {"linked", true}},   {"picture", {"zoomed", true}},
+    };
+    auto it = events.constFind(kind);
+    return it == events.constEnd() ? nullptr : &it.value();
+}
+
+QString FormControl::handlerName() const
+{
+    const EventDef *e = eventFor(kind);
+    if (!e) {
+        return QString();
+    }
+    return handler.isEmpty() ? name.toLower() + "_" + e->verb : handler;
+}
+
 const KindDef *findKind(const QString &kind)
 {
     for (const KindDef &k : formKinds()) {
@@ -671,6 +703,23 @@ bool Form::isGenerated(const QByteArray &source)
     return source.left(1024).contains(kMarker);
 }
 
+bool Form::written(const FormControl &c, const PropDef &p)
+{
+    QVariant v = c.prop(p.key);
+    // (a chart's values and a control's items are always written: the device starts with
+    // none, whatever the designer's sample)
+    bool isDefault = v == p.def && p.key != "text" && p.key != "values" && p.type != PropType::Items &&
+                     p.type != PropType::Handler;
+    // (a row menu only when it has items: revision 15, and none is the usual)
+    isDefault = isDefault || (p.key == "row_menu" && v.toStringList().isEmpty());
+    // (column titles likewise: revision 25, and an empty list would show a header)
+    isDefault = isDefault || (p.key == "heads" && v.toStringList().isEmpty());
+    // (an empty list of numbers or bits is never written)
+    isDefault = isDefault || (p.type == PropType::IntList && v.toList().isEmpty()) ||
+                (p.type == PropType::Bitmap && v.toByteArray().isEmpty());
+    return !isDefault;
+}
+
 QByteArray Form::toLua(const QString &formName) const
 {
     QString o;
@@ -683,6 +732,8 @@ QByteArray Form::toLua(const QString &formName) const
     o += "--\n";
     o += "-- form.NAME is a control's id (for control(id, value), pda.get, pda.set); `on`\n";
     o += "-- holds the functions that tables and gadgets name (on.cell_x, on.draw_x).\n";
+    o += "-- In app.control(id, value, col): if form.control(app, id, value, col) then return end\n";
+    o += "-- calls app.<handler>(value, col), the handler named for the control (plus_tapped).\n";
     o += QString(kMarker) + "\n\n";
     o += "local F = {\n";
     for (const FormControl &c : controls) {
@@ -734,15 +785,7 @@ QByteArray Form::toLua(const QString &formName) const
                            : QString::number(c->r.height()));
         for (const PropDef &p : k->props) {
             QVariant v = c->prop(p.key);
-            // (a chart's values and a control's items are always written: the device
-            // starts with none, whatever the designer's sample)
-            bool isDefault = v == p.def && p.key != "text" && p.key != "values" &&
-                             p.type != PropType::Items && p.type != PropType::Handler;
-            // (a row menu only when it has items: revision 15, and none is the usual)
-            isDefault = isDefault || (p.key == "row_menu" && v.toStringList().isEmpty());
-            // (column titles likewise: revision 25, and an empty list would show a header)
-            isDefault = isDefault || (p.key == "heads" && v.toStringList().isEmpty());
-            if (isDefault) {
+            if (!written(*c, p)) {
                 continue;
             }
             switch (p.type) {
@@ -820,6 +863,24 @@ QByteArray Form::toLua(const QString &formName) const
             o += QString("  pda.set(F.%1, %2)\n").arg(it.key()).arg(it.value());
         }
     }
+    o += "end\n\n";
+    // The dispatcher: a control's event to the handler named for it.
+    QStringList handlers;
+    for (const FormControl &c : controls) {
+        if (!c.handlerName().isEmpty()) {
+            handlers << QString("  [F.%1] = %2,\n").arg(c.name, luaString(c.handlerName()));
+        }
+    }
+    o += "-- Each control's handler (Studio's Events), called by F.control.\n";
+    o += "F.handlers = {\n" + handlers.join(QString()) + "}\n\n";
+    o += "-- Runs on[handler](value, col) for the control's event; false if it has none.\n";
+    o += "function F.control(on, id, value, col)\n";
+    o += "  local h = F.handlers[id]\n";
+    o += "  if h and on and on[h] then\n";
+    o += "    on[h](value, col)\n";
+    o += "    return true\n";
+    o += "  end\n";
+    o += "  return false\n";
     o += "end\n\nreturn F\n";
     return o.toUtf8();
 }
@@ -1195,4 +1256,191 @@ QVector<int> Form::tabOrder() const
         }
     }
     return out;
+}
+
+// ---- The design file ----------------------------------------------------------------------
+
+namespace
+{
+const char *kJsonMarker = "almanac-studio-form";
+
+QString anchorName(FormControl::HAnchor h)
+{
+    return h == FormControl::Right ? "right" : h == FormControl::FillW ? "fill" : "left";
+}
+QString anchorName(FormControl::VAnchor v)
+{
+    return v == FormControl::Bottom ? "bottom" : v == FormControl::FillH ? "fill" : "top";
+}
+} // namespace
+
+bool Form::isDesignFile(const QByteArray &data)
+{
+    return data.left(200).contains(kJsonMarker);
+}
+
+QByteArray Form::toJson() const
+{
+    QJsonArray list;
+    for (const FormControl &c : controls) {
+        QJsonObject o;
+        o["kind"] = c.kind;
+        o["name"] = c.name;
+        o["id"] = c.id;
+        o["x"] = c.r.x();
+        o["y"] = c.r.y();
+        o["w"] = c.r.width();
+        o["h"] = c.r.height();
+        if (c.h != FormControl::Left) {
+            o["follow_x"] = anchorName(c.h);
+        }
+        if (c.v != FormControl::Top) {
+            o["follow_y"] = anchorName(c.v);
+        }
+        if (!c.tabs.isEmpty()) {
+            o["tabs"] = c.tabs;
+            o["tab"] = c.tab;
+        }
+        if (!c.pane.isEmpty()) {
+            o["pane"] = c.pane;
+        }
+        if (!c.split.isEmpty()) {
+            o["split"] = c.split;
+            o["side"] = c.side;
+        }
+        if (!c.handler.isEmpty()) {
+            o["handler"] = c.handler;
+        }
+        QJsonObject props;
+        const KindDef *k = findKind(c.kind);
+        for (auto it = c.props.begin(); it != c.props.end(); ++it) {
+            PropType t = PropType::Text;
+            if (k) {
+                for (const PropDef &p : k->props) {
+                    if (p.key == it.key()) {
+                        t = p.type;
+                    }
+                }
+            }
+            if (t == PropType::Bitmap) {
+                props[it.key()] = QString::fromLatin1(it.value().toByteArray().toHex());
+            } else {
+                props[it.key()] = QJsonValue::fromVariant(it.value());
+            }
+        }
+        if (!props.isEmpty()) {
+            o["props"] = props;
+        }
+        list.append(o);
+    }
+    QJsonObject root;
+    root[kJsonMarker] = 1;
+    root["title"] = title;
+    root["controls"] = list;
+    QJsonObject scroll;
+    for (auto it = previewScroll.begin(); it != previewScroll.end(); ++it) {
+        if (it.value() > 0) {
+            scroll[it.key()] = it.value();
+        }
+    }
+    if (!scroll.isEmpty() || !previewDetails.isEmpty()) {
+        root["preview"] = QJsonObject{{"scroll", scroll}, {"details", QJsonArray::fromStringList(previewDetails)}};
+    }
+    // (keys come out sorted: the marker is first, where isDesignFile() looks)
+    return QJsonDocument(root).toJson(QJsonDocument::Indented);
+}
+
+bool Form::fromJson(const QByteArray &data, Form *out, QString *error)
+{
+    QJsonParseError pe;
+    QJsonDocument doc = QJsonDocument::fromJson(data, &pe);
+    if (!doc.isObject()) {
+        *error = QObject::tr("Not a form file: %1.").arg(pe.errorString());
+        return false;
+    }
+    QJsonObject root = doc.object();
+    int version = root.value(kJsonMarker).toInt();
+    if (version < 1) {
+        *error = QObject::tr("Not a form file made by Almanac Studio.");
+        return false;
+    }
+    if (version > 1) {
+        *error = QObject::tr("This form was made by a newer Almanac Studio (form file version %1).").arg(version);
+        return false;
+    }
+    Form f;
+    f.title = root.value("title").toString();
+    for (const QJsonValue &v : root.value("controls").toArray()) {
+        QJsonObject o = v.toObject();
+        FormControl c;
+        c.kind = o.value("kind").toString();
+        const KindDef *k = findKind(c.kind);
+        if (!k) {
+            *error = QObject::tr("Unknown control kind \"%1\".").arg(c.kind);
+            return false;
+        }
+        c.name = o.value("name").toString();
+        c.id = o.value("id").toInt();
+        c.r = QRect(o.value("x").toInt(), o.value("y").toInt(), o.value("w").toInt(), o.value("h").toInt());
+        QString fx = o.value("follow_x").toString(), fy = o.value("follow_y").toString();
+        c.h = fx == "right" ? FormControl::Right : fx == "fill" ? FormControl::FillW : FormControl::Left;
+        c.v = fy == "bottom" ? FormControl::Bottom : fy == "fill" ? FormControl::FillH : FormControl::Top;
+        c.tabs = o.value("tabs").toString();
+        c.tab = o.value("tab").toInt(1);
+        c.pane = o.value("pane").toString();
+        c.split = o.value("split").toString();
+        c.side = o.value("side").toInt(1);
+        c.handler = o.value("handler").toString();
+        QJsonObject props = o.value("props").toObject();
+        for (const PropDef &p : k->props) {
+            if (!props.contains(p.key)) {
+                continue;
+            }
+            QJsonValue pv = props.value(p.key);
+            switch (p.type) {
+            case PropType::Int:
+                c.props[p.key] = pv.toInt();
+                break;
+            case PropType::Bool:
+                c.props[p.key] = pv.toBool();
+                break;
+            case PropType::Items: {
+                QStringList l;
+                for (const QJsonValue &s : pv.toArray()) {
+                    l << s.toString();
+                }
+                c.props[p.key] = l;
+                break;
+            }
+            case PropType::IntList: {
+                QVariantList l;
+                for (const QJsonValue &n : pv.toArray()) {
+                    l << n.toInt();
+                }
+                c.props[p.key] = l;
+                break;
+            }
+            case PropType::Bitmap:
+                c.props[p.key] = QByteArray::fromHex(pv.toString().toLatin1());
+                break;
+            default:
+                c.props[p.key] = pv.toString();
+            }
+        }
+        if (!validName(c.name) || c.id < 1 || c.id > 65535) {
+            *error = QObject::tr("A control has a bad name or id (%1, %2).").arg(c.name).arg(c.id);
+            return false;
+        }
+        f.controls << c;
+    }
+    QJsonObject preview = root.value("preview").toObject();
+    QJsonObject scroll = preview.value("scroll").toObject();
+    for (auto it = scroll.begin(); it != scroll.end(); ++it) {
+        f.previewScroll[it.key()] = it.value().toInt();
+    }
+    for (const QJsonValue &d : preview.value("details").toArray()) {
+        f.previewDetails << d.toString();
+    }
+    *out = f;
+    return true;
 }

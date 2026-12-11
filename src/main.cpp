@@ -8,6 +8,8 @@
 // --screenshot saves the window after --wait milliseconds (default 1500) and quits: with
 // QT_QPA_PLATFORM=offscreen it checks the window without a screen.
 #include <QApplication>
+#include <cstdio>
+#include <cstdlib>
 #include <QCommandLineParser>
 #include <QDockWidget>
 #include <QSettings>
@@ -16,6 +18,7 @@
 #include "api_names.h"
 #include "codeeditor.h"
 #include "guideview.h"
+#include "formdesigner.h"
 #include "mainwindow.h"
 #include "simdevice.h"
 #include "theme.h"
@@ -46,8 +49,11 @@ int main(int argc, char **argv)
     QCommandLineOption exampleOpt("example", "Open an example's copy (its folder, or tally.pda).", "folder");
     QCommandLineOption showOpt("show", "Show Project Settings (icon, details) for the screenshot.",
                                "dialog");
+    QCommandLineOption selectOpt("select", "Choose this control in the form --open opened.", "name");
+    QCommandLineOption handlerOpt("handler", "Go to the handler of this control of the form --open opened.",
+                                  "name");
     cli.addOptions(
-        {runOpt, panelOpt, openOpt, shotOpt, waitOpt, tapOpt, showOpt, breakOpt, guideOpt, themeOpt, wsOpt, raiseOpt, exampleOpt});
+        {selectOpt, handlerOpt, runOpt, panelOpt, openOpt, shotOpt, waitOpt, tapOpt, showOpt, breakOpt, guideOpt, themeOpt, wsOpt, raiseOpt, exampleOpt});
     cli.process(app);
     if (cli.isSet(themeOpt)) {
         QString t = cli.value(themeOpt);
@@ -80,6 +86,15 @@ int main(int argc, char **argv)
     if (opened) {
         if (cli.isSet(openOpt)) {
             w.openFile(cli.value(openOpt));
+            auto *d = qobject_cast<FormDesigner *>(w.currentTab());
+            QString name = cli.isSet(handlerOpt) ? cli.value(handlerOpt) : cli.value(selectOpt);
+            int i = d && !name.isEmpty() ? d->form().indexOf(name) : -1;
+            if (i >= 0) {
+                d->select(i);
+                if (cli.isSet(handlerOpt)) {
+                    w.goToHandler(d, i);
+                }
+            }
         }
         if (cli.isSet(guideOpt)) {
             QString g = cli.value(guideOpt);
@@ -136,7 +151,9 @@ int main(int argc, char **argv)
         QTimer::singleShot(wait, &w, [&w, out]() {
             w.grab().save(out);
             w.device()->stop();
-            QApplication::quit();
+            // (no "save changes?": a screenshot run leaves files as they are)
+            std::fflush(nullptr);
+            std::_Exit(0);
         });
     }
     return app.exec();

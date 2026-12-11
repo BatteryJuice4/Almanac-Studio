@@ -51,6 +51,24 @@ file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/gen/api_names.h
      CONTENT "// Generated from the OS's firmware/lua/lua_pda.c by CMakeLists.txt.\nstatic const char *const kApiNames[] = {\n${PDA_API_NAMES}};\n")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PDA_ROOT}/firmware/lua/lua_pda.c)
 
+# ---- The control styles' and icons' names, for the form designer's C and Rust code -----
+# (lua_pda.c's k_styles: kind, name, PDA_STYLE_*; pda.h's PDA_ICON_* in order)
+file(STRINGS ${PDA_ROOT}/firmware/lua/lua_pda.c PDA_STYLE_LINES REGEX "^ +\\{\"[a-z]+\", \"[a-z]+\", PDA_STYLE_[A-Z0-9_ |]+\\},")
+set(PDA_STYLE_ROWS "")
+foreach(line ${PDA_STYLE_LINES})
+    string(REGEX REPLACE "^ +\\{(\"[a-z]+\", \"[a-z]+\"), (PDA_STYLE_[A-Z0-9_ |]+)\\},.*" "    {\\1, \"\\2\"},\n" row "${line}")
+    string(APPEND PDA_STYLE_ROWS "${row}")
+endforeach()
+file(STRINGS ${PDA_ROOT}/sdk/include/pda.h PDA_ICON_LINES REGEX "^ +PDA_ICON_[A-Z0-9_]+ = [0-9]+,")
+set(PDA_ICON_ROWS "")
+foreach(line ${PDA_ICON_LINES})
+    string(REGEX REPLACE "^ +(PDA_ICON_[A-Z0-9_]+).*" "    \"\\1\",\n" row "${line}")
+    string(APPEND PDA_ICON_ROWS "${row}")
+endforeach()
+file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/gen/form_tables.h
+     CONTENT "// Generated from the OS's lua_pda.c and pda.h by CMakeLists.txt.\nstruct StyleName { const char *kind, *name, *constant; };\nstatic const StyleName kStyleNames[] = {\n${PDA_STYLE_ROWS}};\nstatic const char *const kIconConstants[] = {\n${PDA_ICON_ROWS}};\n")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PDA_ROOT}/sdk/include/pda.h)
+
 # ---- Studio's own code, without windows (tested on its own) -----------------------------
 add_library(studio_core STATIC
     src/project.cpp
@@ -66,8 +84,9 @@ add_library(studio_core STATIC
     src/pdafile.cpp
     src/storeclient.cpp
     src/examples.cpp
+    src/formcode.cpp
 )
-target_include_directories(studio_core PUBLIC src)
+target_include_directories(studio_core PUBLIC src PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/gen)
 target_compile_definitions(studio_core PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")
 target_link_libraries(studio_core PUBLIC almanac_device Qt6::Core Qt6::Gui Qt6::Network)
 target_compile_options(studio_core PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
@@ -108,7 +127,7 @@ target_include_directories(almanac-studio PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/ge
 enable_testing()
 find_package(Qt6 COMPONENTS Test)
 if(Qt6Test_FOUND)
-    foreach(t test_project test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal)
+    foreach(t test_project test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode)
         add_executable(${t} tests/${t}.cpp)
         target_link_libraries(${t} PRIVATE studio_ui Qt6::Test)
         target_compile_definitions(${t} PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")

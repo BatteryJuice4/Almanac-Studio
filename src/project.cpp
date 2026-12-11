@@ -1,5 +1,7 @@
 // project.cpp — app projects: open, create from the template, install into a card.
 #include "project.h"
+
+#include <algorithm>
 #include "pdafile.h"
 
 #include <QDir>
@@ -191,14 +193,18 @@ QString Project::hostBinary() const
 
 QStringList Project::packageFiles(bool forDevice) const
 {
+    // The form designer's files (forms/<name>.form) are Studio's, never the device's.
+    auto design = [](const QString &rel) { return rel.startsWith("forms/") && rel.endsWith(".form"); };
     if (!isNative()) {
-        return treeFiles(dir, {});
+        QStringList out = treeFiles(dir, {});
+        out.erase(std::remove_if(out.begin(), out.end(), design), out.end());
+        return out;
     }
     QStringList out;
     QString bin = native.isEmpty() ? QStringLiteral("app.bin") : native;
     QStringList skip{"CMakeLists.txt", "Cargo.toml", "Cargo.lock", forDevice ? hostBinary() : bin};
     for (const QString &rel : treeFiles(dir, kBuildDirs + QStringList{"src"})) {
-        if (!skip.contains(rel)) {
+        if (!skip.contains(rel) && !design(rel)) {
             out << rel;
         }
     }

@@ -161,7 +161,7 @@ per language under All; the last tab kept, `manager/tab`); `test_examples`.
 
 **Round 2 (user, 2026-12-11), in this order, one commit each:** (1) Terminal + Device
 Shell docks tabbed with Output, Problems and Debugger (`kLayoutVersion` 4; each starts
-when first shown; `test_terminal`) — done; (2) forms for C, Lua and Rust: `forms/<name>.form`
+when first shown; `test_terminal`) — done; (2) — done, see Progress — forms for C, Lua and Rust: `forms/<name>.form`
 (JSON, Studio's design file, never installed) generating Lua `forms/<name>.lua`, C
 `src/forms/<name>.c/.h`, Rust `src/forms/<name>.rs`, with a generated dispatcher calling
 handlers the user writes (double-click a control: go to / add its handler; the
@@ -178,6 +178,20 @@ editor tabs per workspace that remember their order, a form-preview zoom.
       highlighting and API completion, Run / Restart / Stop on the embedded device,
       syntax check before running, console with clickable errors, simulator commands,
       panel and color choice, erase the device.
+- [x] Forms for C, Lua and Rust (user, 2026-12-11; `os/docs/decisions.md` 2026-12-11):
+      `forms/<name>.form` (JSON, `Form::toJson/fromJson`, never installed:
+      `Project::packageFiles` skips it) is the source; saving writes the project
+      language's code (`formcode.{h,cpp}`: `saveForm`, `formToC`, `formToRust`; Lua is
+      `Form::toLua`). The C and Rust writers follow `os/firmware/lua/lua_pda.c` call for
+      call (keep them in step with it); the style and icon constants come from lua_pda.c's
+      `k_styles` and pda.h at configure time (`gen/form_tables.h`). Each control kind's
+      event (`eventFor`) and handler name (`FormControl::handler`, default
+      `<name>_<verb>`); dispatchers in all three; `addHandler` puts a handler in
+      `main.lua` / `src/main.c` / `src/lib.rs` (the Inspector's Events, double-click,
+      `MainWindow::goToHandler`). Rust: only making a control stops `create()` (`?`), as
+      in the binding; C apps redraw after a set themselves (`pda_ctl_draw`), Lua's
+      `pda.set` does it. `test_formcode` runs one form as Lua, C and Rust apps and compares
+      the screens. Options `--select NAME`, `--handler NAME` (screenshots).
 - [x] Form designer (2026-11-26): forms are generated Lua, `forms/<name>.lua` (user's
       choice; `os/docs/decisions.md` 2026-11-26). Read back by running the file with the
       device's Lua against a recording `pda`, twice at two screen sizes (anchors). Live
