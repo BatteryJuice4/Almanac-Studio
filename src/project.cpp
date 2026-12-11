@@ -193,10 +193,11 @@ QString Project::hostBinary() const
 
 QStringList Project::packageFiles(bool forDevice) const
 {
-    // The form designer's files (forms/<name>.form) and the app's tests (tests/, apptests.h)
-    // are Studio's, never the device's.
+    // The form designer's files (forms/<name>.form), the app's tests (tests/, apptests.h)
+    // and the device's screenshots (screenshots/) are Studio's, never the device's.
     auto design = [](const QString &rel) {
-        return (rel.startsWith("forms/") && rel.endsWith(".form")) || rel.startsWith("tests/");
+        return (rel.startsWith("forms/") && rel.endsWith(".form")) || rel.startsWith("tests/") ||
+               rel.startsWith("screenshots/");
     };
     if (!isNative()) {
         QStringList out = treeFiles(dir, {});

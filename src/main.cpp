@@ -127,7 +127,7 @@ int main(int argc, char **argv)
     if (project.isEmpty() && !cli.isSet(shotOpt) && QSettings().value("ui/openLast", false).toBool()) {
         project = QSettings().value("lastProject").toString();
     }
-    bool opened = cli.isSet(exampleOpt) ? w.openExampleNamed(cli.value(exampleOpt))
+    bool opened = cli.isSet(exampleOpt) ? w.openExampleNamed(cli.value(exampleOpt), false)
                                         : !project.isEmpty() && w.openProject(project);
     if (!opened) {
         w.showManager();

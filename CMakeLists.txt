@@ -134,7 +134,7 @@ target_include_directories(almanac-studio PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/ge
 enable_testing()
 find_package(Qt6 COMPONENTS Test)
 if(Qt6Test_FOUND)
-    foreach(t test_project test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode test_lsp test_apptests test_search test_buildtools)
+    foreach(t test_project test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode test_lsp test_apptests test_search test_buildtools test_window)
         add_executable(${t} tests/${t}.cpp)
         target_link_libraries(${t} PRIVATE studio_ui Qt6::Test)
         target_compile_definitions(${t} PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")

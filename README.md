@@ -67,6 +67,13 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   wavy lines in the editor and entries in Problems. clangd reads the build's
   `build/sim/compile_commands.json` (Studio's builds write it); before the first build it
   uses the SDK's headers. rust-analyzer's `cargo check` runs when a file is saved.
+- **Small things** (2026-12-11): opening an example you copied before asks **Open My
+  Copy** or **Copy Again**. Copy Again makes a fresh copy beside the first
+  (`tally-2.pda`, named "Tally 2"). The form designer **zooms**: Fit, or 100-400% with
+  the view scrolling (the box under the form, Ctrl+wheel, Ctrl+= / Ctrl+-, Ctrl+0 for
+  Fit; remembered). The Device dock's picture button, or Device ▸ Save a Screenshot
+  (Ctrl+Shift+S), saves the screen as `screenshots/<id>-<time>.png` in the project and
+  copies it. Screenshots, like tests, are never installed or packed.
 - **Build Tools** (Help ▸ Build Tools..., 2026-12-11): each tool C and Rust apps use
   (CMake, a C compiler, Ninja, the Arm GNU Toolchain, clangd, Rust from rustup, its device
   target, the Almanac Rust SDK's cargo-pda, rust-analyzer), checked by running it. A

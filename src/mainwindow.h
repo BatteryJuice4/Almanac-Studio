@@ -38,6 +38,9 @@ class MainWindow : public QMainWindow
     // Files, with `text`; the command palette with `typed`.
     void findText(const QString &text);
     void showBuildTools(bool modal = true); // Help > Build Tools (buildtoolsdialog.h)
+    // The device's screen as <project>/screenshots/<id>-<time>.png, also copied; its path
+    // (empty if nothing is shown yet). The Device dock's picture button, Device > Screenshot.
+    QString saveDeviceScreenshot();
     void openPalette(const QString &typed)
     {
         showPalette(typed);
@@ -49,7 +52,8 @@ class MainWindow : public QMainWindow
     QWidget *currentTab() const; // the document shown (an editor, a form...)
     // Copies an example (its folder, or an OS example's folder name such as "tally.pda")
     // into the projects folder the first time, and opens the copy.
-    bool openExampleNamed(const QString &dir);
+    // ask: when it was copied before, open that copy or make a fresh one (else that copy)
+    bool openExampleNamed(const QString &dir, bool ask = true);
     // Opens a package file (relative path): forms the designer made open in it, unless
     // asText; returns the text editor, or nullptr for a form or on failure.
     CodeEditor *openFile(const QString &rel, bool asText = false);

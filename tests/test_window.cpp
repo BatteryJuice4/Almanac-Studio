@@ -1,0 +1,98 @@
+// test_window.cpp — the whole window, briefly: a project opens and runs, the Device dock's
+// screenshot is saved and copied (never installed), finding works on the open file and the
+// project, the palette lists the menus' commands, and the docks are all there.
+#include <QApplication>
+#include <QClipboard>
+#include <QDockWidget>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QSettings>
+#include <QSignalSpy>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QTest>
+
+#include "codeeditor.h"
+#include "findwidgets.h"
+#include "mainwindow.h"
+#include "project.h"
+#include "simdevice.h"
+
+class TestWindow : public QObject
+{
+    Q_OBJECT
+  private slots:
+    void initTestCase()
+    {
+        QStandardPaths::setTestModeEnabled(true);
+        QSettings().clear();
+    }
+    void cleanupTestCase()
+    {
+        QSettings().clear();
+    }
+    void window();
+};
+
+void TestWindow::window()
+{
+    QTemporaryDir tmp;
+    Project src, p;
+    QString err;
+    QVERIFY(Project::open(QStringLiteral(ALMANAC_OS_DIR "/sdk/examples/tally.pda"), &src, &err));
+    QVERIFY(src.copyTo(tmp.path(), &err));
+    MainWindow w;
+    w.show();
+    QVERIFY(w.openProject(tmp.path() + "/tally.pda"));
+    QVERIFY(Project::open(tmp.path() + "/tally.pda", &p, &err));
+
+    // every dock, by name
+    for (const char *d : {"files", "output", "problems", "search", "tests", "terminal",
+                          "deviceshell", "debugger", "device"}) {
+        QVERIFY2(w.findChild<QDockWidget *>(d), d);
+    }
+
+    // a screenshot before running: nothing to save
+    QVERIFY(w.saveDeviceScreenshot().isEmpty());
+    QSignalSpy frames(w.device(), &SimDevice::frameReady);
+    QVERIFY(w.run());
+    QVERIFY(frames.wait(10000));
+    QTest::qWait(300);
+    QString shot = w.saveDeviceScreenshot();
+    QVERIFY(!shot.isEmpty());
+    QVERIFY(shot.startsWith(tmp.path() + "/tally.pda/screenshots/tally-"));
+    QCOMPARE(QImage(shot).size(), QSize(240, 320));
+    QCOMPARE(QApplication::clipboard()->image().size(), QSize(240, 320));
+    QString again = w.saveDeviceScreenshot(); // the same second: another name
+    QVERIFY(again != shot);
+    for (const QString &f : p.packageFiles(false)) {
+        QVERIFY2(!f.startsWith("screenshots/"), qPrintable(f)); // never on the card
+    }
+
+    // finding: the open main.lua and the project
+    w.findText("count");
+    auto *bar = w.findChild<FindBar *>();
+    QVERIFY(bar && bar->isVisible());
+    auto *ed = qobject_cast<CodeEditor *>(w.currentTab());
+    QVERIFY(ed);
+    QCOMPARE(ed->textCursor().selectedText(), QString("count"));
+    auto *panel = w.findChild<SearchPanel *>();
+    QVERIFY(panel && !panel->hits().isEmpty());
+
+    // the palette: the menus' commands
+    w.openPalette(">run tests");
+    auto *pal = w.findChild<CommandPalette *>();
+    QVERIFY(pal && pal->isVisible());
+    QVERIFY(pal->list()->count() >= 1);
+    QVERIFY2(pal->list()->item(0)->text().startsWith(QString::fromUtf8("Run ▸ Run Tests")),
+             qPrintable(pal->list()->item(0)->text()));
+    pal->hide();
+    w.openPalette("manif");
+    QVERIFY(pal->list()->count() >= 1);
+    QCOMPARE(pal->list()->item(0)->text(), QString("manifest.json"));
+    pal->hide();
+    w.device()->stop();
+}
+
+QTEST_MAIN(TestWindow)
+#include "test_window.moc"

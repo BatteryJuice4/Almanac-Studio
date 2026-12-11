@@ -21,6 +21,7 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScrollArea>
+#include <QSettings>
 #include <QShortcut>
 #include <QSpinBox>
 #include <QSplitter>
@@ -59,6 +60,16 @@ FormCanvas::FormCanvas(FormDesigner *designer, SimDevice *device) : d_(designer)
     });
 }
 
+QSize FormCanvas::minimumSizeHint() const
+{
+    return userZoom_ ? d_->area() * userZoom_ + QSize(16, 16) : QSize(32, 32);
+}
+
+void FormCanvas::refreshSize()
+{
+    setMinimumSize(minimumSizeHint()); // the scroll area makes room for a zoomed form
+}
+
 QSize FormCanvas::sizeHint() const
 {
     return d_->area() * 2 + QSize(24, 24);
@@ -70,8 +81,23 @@ void FormCanvas::setLive(bool live)
     update();
 }
 
+void FormCanvas::setUserZoom(int z)
+{
+    z = qBound(0, z, 4);
+    if (z == userZoom_) {
+        return;
+    }
+    userZoom_ = z;
+    refreshSize();
+    update();
+    emit zoomChanged(z);
+}
+
 int FormCanvas::zoom() const
 {
+    if (userZoom_ > 0) {
+        return userZoom_;
+    }
     QSize a = d_->area();
     return qBound(1, qMin((width() - 16) / a.width(), (height() - 16) / a.height()), 3);
 }
@@ -366,6 +392,14 @@ void FormCanvas::mouseMoveEvent(QMouseEvent *e)
 
 void FormCanvas::wheelEvent(QWheelEvent *e)
 {
+    if (e->modifiers() & Qt::ControlModifier) { // zoom
+        int notch = e->angleDelta().y() > 0 ? 1 : e->angleDelta().y() < 0 ? -1 : 0;
+        if (notch) {
+            setUserZoom(qBound(1, zoom() + notch, 4));
+        }
+        e->accept();
+        return;
+    }
     QString pane = d_->paneAt(toApp(e->position().toPoint()));
     if (pane.isEmpty()) {
         e->ignore();
@@ -598,9 +632,40 @@ FormDesigner::FormDesigner(const QString &path, SimDevice *device, QWidget *pare
     rl->addWidget(hint_);
     right->setMinimumWidth(260);
 
+    // the canvas scrolls when zoomed past the view; the zoom box under it
+    auto *canvasScroll = new QScrollArea;
+    canvasScroll->setWidget(canvas_);
+    canvasScroll->setWidgetResizable(true);
+    canvasScroll->setFrameShape(QFrame::NoFrame);
+    zoomBox_ = new QComboBox;
+    zoomBox_->addItem(tr("Fit"), 0);
+    for (int z = 1; z <= 4; z++) {
+        zoomBox_->addItem(QString("%1%").arg(z * 100), z);
+    }
+    zoomBox_->setToolTip(tr("Zoom (Ctrl+wheel; Ctrl+= and Ctrl+- ; Ctrl+0 fits)"));
+    auto *zoomRow = new QHBoxLayout;
+    zoomRow->setContentsMargins(6, 2, 6, 2);
+    zoomRow->addStretch(1);
+    zoomRow->addWidget(new QLabel(tr("Zoom:")));
+    zoomRow->addWidget(zoomBox_);
+    auto *canvasBox = new QWidget;
+    auto *cbl = new QVBoxLayout(canvasBox);
+    cbl->setContentsMargins(0, 0, 0, 0);
+    cbl->setSpacing(0);
+    cbl->addWidget(canvasScroll, 1);
+    cbl->addLayout(zoomRow);
+    connect(zoomBox_, &QComboBox::currentIndexChanged, this,
+            [this]() { canvas_->setUserZoom(zoomBox_->currentData().toInt()); });
+    connect(canvas_, &FormCanvas::zoomChanged, this, [this](int z) {
+        zoomBox_->setCurrentIndex(zoomBox_->findData(z));
+        QSettings().setValue("designer/zoom", z);
+    });
+    canvas_->setUserZoom(QSettings().value("designer/zoom", 0).toInt());
+    zoomBox_->setCurrentIndex(zoomBox_->findData(canvas_->userZoom()));
+
     auto *split = split_ = new QSplitter;
     split->addWidget(left);
-    split->addWidget(canvas_);
+    split->addWidget(canvasBox);
     split->addWidget(right);
     split->setStretchFactor(1, 1);
     split->setSizes({120, 500, 280});
@@ -617,6 +682,10 @@ FormDesigner::FormDesigner(const QString &path, SimDevice *device, QWidget *pare
     sc(QKeySequence::Redo, [this]() { redo(); });
     sc(QKeySequence(Qt::CTRL | Qt::Key_D), [this]() { duplicateSelected(); });
     sc(QKeySequence::SelectAll, [this]() { selectAll(); });
+    sc(QKeySequence(Qt::CTRL | Qt::Key_Equal), [this]() { canvas_->setUserZoom(qMin(4, canvas_->zoom() + 1)); });
+    sc(QKeySequence(Qt::CTRL | Qt::Key_Plus), [this]() { canvas_->setUserZoom(qMin(4, canvas_->zoom() + 1)); });
+    sc(QKeySequence(Qt::CTRL | Qt::Key_Minus), [this]() { canvas_->setUserZoom(qMax(1, canvas_->zoom() - 1)); });
+    sc(QKeySequence(Qt::CTRL | Qt::Key_0), [this]() { canvas_->setUserZoom(0); });
     fillScene();
 }
 
@@ -817,7 +886,7 @@ void FormDesigner::setArea(QSize area)
 {
     if (area.isValid() && area != area_) {
         area_ = area;
-        canvas_->updateGeometry();
+        canvas_->refreshSize(); // a zoomed canvas's size follows
         canvas_->update();
     }
 }

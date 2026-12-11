@@ -7,6 +7,9 @@
 #include <QListWidget>
 #include <QTreeWidget>
 #include <QTemporaryDir>
+#include <QStandardPaths>
+#include <QSettings>
+#include <QComboBox>
 #include <QtTest>
 
 #include "form.h"
@@ -41,6 +44,61 @@ class TestDesigner : public QObject
     }
 
   private slots:
+    void initTestCase()
+    {
+        QStandardPaths::setTestModeEnabled(true); // the zoom is kept in the settings
+        QSettings().clear();
+    }
+    void cleanupTestCase()
+    {
+        QSettings().clear();
+    }
+
+    // Zoom: fit by default, a chosen size scrolls, Ctrl+wheel and Ctrl+0, kept.
+    void zoom()
+    {
+        QTemporaryDir tmp;
+        QString path = tmp.path() + "/main.lua";
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(Form().toLua("main"));
+        f.close();
+        SimDevice dev(tmp.path() + "/device");
+        FormDesigner d(path, &dev);
+        QString err;
+        QVERIFY2(d.load(&err), qPrintable(err));
+        d.resize(1000, 700);
+        d.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&d));
+        FormCanvas *c = d.canvas();
+        QCOMPARE(c->userZoom(), 0);
+        int fit = c->zoom();
+        QVERIFY(fit >= 1 && fit <= 3);
+        QComboBox *box = nullptr;
+        for (QComboBox *b : d.findChildren<QComboBox *>()) {
+            if (b->count() == 5 && b->itemText(0) == "Fit") {
+                box = b;
+            }
+        }
+        QVERIFY(box);
+        box->setCurrentIndex(4); // 400%
+        QCOMPARE(c->zoom(), 4);
+        QCOMPARE(c->minimumSizeHint(), d.area() * 4 + QSize(16, 16));
+        QTest::qWait(50);
+        QVERIFY(c->height() >= d.area().height() * 4); // taller than the view: it scrolls
+        QCOMPARE(QSettings().value("designer/zoom").toInt(), 4);
+        QWheelEvent wheel(QPointF(10, 10), c->mapToGlobal(QPointF(10, 10)), QPoint(), QPoint(0, -120), Qt::NoButton,
+                          Qt::ControlModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(c, &wheel);
+        QCOMPARE(c->zoom(), 3);
+        QCOMPARE(box->currentText(), QString("300%"));
+        QTest::keyClick(c, Qt::Key_0, Qt::ControlModifier);
+        QCOMPARE(c->userZoom(), 0);
+        QTest::qWait(50); // laid out in the view again
+        QCOMPARE(c->zoom(), fit);
+        QCOMPARE(box->currentText(), QString("Fit"));
+    }
+
     void designAForm()
     {
         QTemporaryDir tmp;

@@ -200,6 +200,30 @@ class TestExamples : public QObject
         QSettings().clear();
     }
 
+    // Copy Again: a fresh copy beside the first, numbered, its name told apart.
+    void copyAgain()
+    {
+        QTemporaryDir parent;
+        Example e;
+        QVERIFY(exampleAt(QStringLiteral(ALMANAC_OS_DIR "/sdk/examples/tally.pda"), &e));
+        QString target, err;
+        QVERIFY(!exampleCopied(e, parent.path()));
+        QVERIFY2(copyExample(e, parent.path(), &target, &err), qPrintable(err));
+        QCOMPARE(target, parent.path() + "/tally.pda");
+        QVERIFY(exampleCopied(e, parent.path()));
+        write(target + "/main.lua", "-- mine\n"); // the user's changes stay
+        QVERIFY(copyExample(e, parent.path(), &target, &err));
+        QCOMPARE(target, parent.path() + "/tally.pda");
+        QVERIFY(copyExample(e, parent.path(), &target, &err, true));
+        QCOMPARE(target, parent.path() + "/tally-2.pda");
+        Project two;
+        QVERIFY(Project::open(target, &two, &err));
+        QCOMPARE(two.name, QString("Tally 2"));
+        QVERIFY(QFile(target + "/main.lua").size() > 100); // the example's, not the changed one
+        QVERIFY(copyExample(e, parent.path(), &target, &err, true));
+        QCOMPARE(target, parent.path() + "/tally-3.pda");
+    }
+
     // Pictures of an example from the tests that run it.
     void previews()
     {

@@ -41,5 +41,9 @@ QStringList examplePictures(const Example &e, bool color, int max = 12);
 // the app a `copydir` whose source ends with `source` installed (any copydir if empty).
 QStringList scriptPictures(const QString &script, const QString &source, const QStringList &refDirs,
                            bool color);
-// The example's copy in parent (made the first time), as *target.
-bool copyExample(const Example &e, const QString &parent, QString *target, QString *error);
+// The example's copy in parent (made the first time), as *target. fresh: another copy
+// beside an earlier one, "<copyId>-2.pda" (the first number free), its manifest's name
+// "<name> 2" (Copy Again).
+bool copyExample(const Example &e, const QString &parent, QString *target, QString *error, bool fresh = false);
+// Whether the example was copied into parent before.
+bool exampleCopied(const Example &e, const QString &parent);

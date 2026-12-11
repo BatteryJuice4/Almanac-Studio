@@ -228,9 +228,25 @@ QString standaloneCargoToml(const QString &text, const QString &srcDir, const QS
     return s;
 }
 
-bool copyExample(const Example &e, const QString &parent, QString *target, QString *error)
+bool exampleCopied(const Example &e, const QString &parent)
 {
-    *target = parent + "/" + e.copyId + ".pda";
+    return QFileInfo::exists(parent + "/" + e.copyId + ".pda");
+}
+
+bool copyExample(const Example &e, const QString &parent, QString *target, QString *error, bool fresh)
+{
+    QString id = e.copyId;
+    int number = 0;
+    if (fresh) { // the first "<id>-N" free, the id kept to the device's 24 characters
+        for (number = 2;; number++) {
+            QString suffix = QString("-%1").arg(number);
+            id = e.copyId.left(24 - int(suffix.size())) + suffix;
+            if (!QFileInfo::exists(parent + "/" + id + ".pda")) {
+                break;
+            }
+        }
+    }
+    *target = parent + "/" + id + ".pda";
     if (QFileInfo::exists(*target)) {
         return true; // made before: the user's copy, maybe changed
     }
@@ -238,9 +254,24 @@ bool copyExample(const Example &e, const QString &parent, QString *target, QStri
     if (!Project::open(e.dir, &src, error)) {
         return false;
     }
-    src.id = e.copyId;
+    src.id = id;
     if (!src.copyTo(parent, error)) {
         return false;
+    }
+    if (number > 0) { // "Tally 2": told apart in the lists (the manifest's own text kept)
+        QFile m(*target + "/manifest.json");
+        if (m.open(QIODevice::ReadOnly)) {
+            QString text = QString::fromUtf8(m.readAll());
+            m.close();
+            static const QRegularExpression nameRe("(\"name\"\\s*:\\s*\")((?:[^\"\\\\]|\\\\.)*)\"");
+            auto mm = nameRe.match(text);
+            if (mm.hasMatch()) {
+                text.replace(mm.capturedStart(2), mm.capturedLength(2), mm.captured(2) + QString(" %1").arg(number));
+                if (m.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+                    m.write(text.toUtf8());
+                }
+            }
+        }
     }
     if (e.lang == Project::Lang::Rust) {
         QString sdk = rustSdkDir();

@@ -28,7 +28,17 @@ class FormCanvas : public QWidget
   public:
     FormCanvas(FormDesigner *designer, SimDevice *device);
     QSize sizeHint() const override;
+    QSize minimumSizeHint() const override; // the zoomed form, when zoomed
+    void refreshSize();                     // after the zoom or the form's area changed
     void setLive(bool live); // the device is showing this form's preview
+    // 0: fit the view (whole steps, 1x to 3x); else that many screen pixels a pixel, the
+    // view scrolling (Ctrl+wheel, Ctrl+= / Ctrl+- / Ctrl+0, the zoom box under it)
+    void setUserZoom(int z);
+    int userZoom() const
+    {
+        return userZoom_;
+    }
+    int zoom() const; // what it draws at
     bool isLive() const
     {
         return live_;
@@ -44,8 +54,10 @@ class FormCanvas : public QWidget
     void contextMenuEvent(QContextMenuEvent *) override;
     void wheelEvent(QWheelEvent *) override; // over a pane: scrolls it
 
+  signals:
+    void zoomChanged(int userZoom);
+
   private:
-    int zoom() const;
     QPoint origin() const;
     QPoint toApp(QPoint widget) const;
     QRect toWidget(const QRect &app) const;
@@ -54,6 +66,7 @@ class FormCanvas : public QWidget
     FormDesigner *d_;
     SimDevice *device_;
     bool live_ = false;
+    int userZoom_ = 0;
     enum { None, Move, Resize, Band } drag_ = None;
     int handle_ = -1;
     QPoint pressApp_;
@@ -223,6 +236,7 @@ class FormDesigner : public QWidget
     QSplitter *split_;
     bool docked_ = false, filling_ = false;
     FormCanvas *canvas_;
+    class QComboBox *zoomBox_ = nullptr;
     QWidget *props_;
     QFormLayout *propsLayout_ = nullptr;
     QPointer<QSpinBox> gx_, gy_, gw_, gh_;

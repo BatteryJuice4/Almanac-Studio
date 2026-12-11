@@ -24,6 +24,7 @@
 #include <QDockWidget>
 #include <QStackedWidget>
 #include <QToolButton>
+#include <QDateTime>
 #include <QRegularExpression>
 #include <QTextBlock>
 #include <QPointer>
@@ -312,6 +313,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         connect(b, &QPushButton::released, this, [this, key]() { device_->key(key, false); });
         buttons->addWidget(b);
     }
+    auto *shotB = new QToolButton;
+    shotB->setIcon(Theme::icon(Theme::FileImage));
+    shotB->setToolTip(tr("Save the device's screen as a picture in the project's screenshots folder (for the "
+                         "store, or your guide) and copy it"));
+    shotB->setFocusPolicy(Qt::NoFocus);
+    shotB->setAutoRaise(true);
+    connect(shotB, &QToolButton::clicked, this, [this]() { saveDeviceScreenshot(); });
+    buttons->addWidget(shotB);
     dl->addLayout(buttons);
     auto *opts = new QHBoxLayout;
     panel_ = new QComboBox;
@@ -773,6 +782,9 @@ void MainWindow::buildMenus()
     });
 
     QMenu *dev = menuBar()->addMenu(tr("&Device"));
+    dev->addAction(tr("Save a &Screenshot"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S), this,
+                   [this]() { saveDeviceScreenshot(); });
+    dev->addSeparator();
     dev->addAction(tr("Set the Clock..."), this, [this]() {
         bool ok;
         QString t = QInputDialog::getText(this, tr("Set the Clock"),
@@ -1665,7 +1677,7 @@ void MainWindow::openExample()
 }
 
 // A copy of an example (examples.h) in the projects folder (made once), opened.
-bool MainWindow::openExampleNamed(const QString &dir)
+bool MainWindow::openExampleNamed(const QString &dir, bool ask)
 {
     if (!confirmUnsaved()) {
         return false;
@@ -1678,9 +1690,28 @@ bool MainWindow::openExampleNamed(const QString &dir)
         QMessageBox::warning(this, tr("Open Example"), tr("%1 is not an example.").arg(from));
         return false;
     }
-    if (!copyExample(e, projectsFolder(), &target, &err)) {
+    bool fresh = false;
+    if (ask && exampleCopied(e, projectsFolder())) { // Copy Again
+        QMessageBox box(QMessageBox::Question, tr("Open Example"),
+                        tr("You copied %1 before. Open your copy (with your changes), or make a fresh copy "
+                           "of the example beside it?")
+                            .arg(e.name),
+                        QMessageBox::Cancel, this);
+        QPushButton *mine = box.addButton(tr("Open My Copy"), QMessageBox::AcceptRole);
+        QPushButton *again = box.addButton(tr("Copy Again"), QMessageBox::ActionRole);
+        box.setDefaultButton(mine);
+        box.exec();
+        if (box.clickedButton() != mine && box.clickedButton() != again) {
+            return false;
+        }
+        fresh = box.clickedButton() == again;
+    }
+    if (!copyExample(e, projectsFolder(), &target, &err, fresh)) {
         QMessageBox::warning(this, tr("Open Example"), err);
         return false;
+    }
+    if (fresh) {
+        statusBar()->showMessage(tr("A fresh copy: %1").arg(QDir::toNativeSeparators(target)), 6000);
     }
     return openProject(target);
 }
@@ -2237,6 +2268,32 @@ bool MainWindow::run()
     stopDevice();
     endPreview();
     return startOnDevice();
+}
+
+QString MainWindow::saveDeviceScreenshot()
+{
+    QImage img = device_->frame();
+    if (img.isNull()) {
+        statusBar()->showMessage(tr("Nothing on the device's screen yet: Run first."), 4000);
+        return QString();
+    }
+    QString dir = project_.isOpen() ? project_.path("screenshots") : projectsFolder() + "/screenshots";
+    QDir().mkpath(dir);
+    QString base = (project_.isOpen() ? project_.id : QStringLiteral("device")) + "-" +
+                   QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss");
+    QString path = dir + "/" + base + ".png";
+    for (int n = 2; QFileInfo::exists(path); n++) {
+        path = dir + QString("/%1-%2.png").arg(base).arg(n);
+    }
+    if (!img.save(path)) {
+        QMessageBox::warning(this, tr("Screenshot"), tr("Cannot write %1.").arg(path));
+        return QString();
+    }
+    QApplication::clipboard()->setImage(img);
+    QString shown = project_.isOpen() ? QDir(project_.dir).relativeFilePath(path) : QDir::toNativeSeparators(path);
+    console_->addNote(tr("Screenshot saved as %1 and copied.").arg(shown));
+    statusBar()->showMessage(tr("Screenshot saved as %1 and copied.").arg(shown), 5000);
+    return path;
 }
 
 void MainWindow::showBuildTools(bool modal)
