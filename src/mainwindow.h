@@ -54,6 +54,7 @@ class MainWindow : public QMainWindow
     // The Guide tab (the SDK guide), on a page or on a call's description.
     class GuideView *showGuide(const QString &page = QString());
     void helpOnCall();
+    void showPreferences(); // File > Preferences...: the theme
     SimDevice *device() const
     {
         return device_;

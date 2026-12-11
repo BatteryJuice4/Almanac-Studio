@@ -1,5 +1,6 @@
 // formdesigner.cpp — the form designer.
 #include "formdesigner.h"
+#include "theme.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -498,7 +499,7 @@ FormDesigner::FormDesigner(const QString &path, SimDevice *device, QWidget *pare
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     problems_ = new QLabel;
     problems_->setWordWrap(true);
-    problems_->setStyleSheet("color: #b03a00");
+    problems_->setStyleSheet(QString("color: %1").arg(Theme::warningColor().name()));
     hint_ = new QLabel;
     hint_->setWordWrap(true);
     hint_->setTextInteractionFlags(Qt::TextSelectableByMouse);

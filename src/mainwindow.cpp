@@ -58,6 +58,7 @@
 #include "simlib.h"
 #include "simview.h"
 #include "langfiles.h"
+#include "theme.h"
 
 namespace
 {
@@ -359,6 +360,8 @@ void MainWindow::buildMenus()
     file->addSeparator();
     file->addAction(tr("&Save All"), QKeySequence::Save, this, [this]() { saveAll(); });
     file->addSeparator();
+    file->addAction(tr("&Preferences..."), QKeySequence::Preferences, this, &MainWindow::showPreferences);
+    file->addSeparator();
     file->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);
 
     QMenu *proj = menuBar()->addMenu(tr("&Project"));
@@ -538,9 +541,25 @@ void MainWindow::buildMenus()
             QUrl::fromLocalFile(QStringLiteral(ALMANAC_OS_DIR "/sim/README.md")));
     });
 
+    // Icons in the theme's colours (drawn again when it changes).
+    auto setIcons = [this]() {
+        runAct_->setIcon(Theme::icon(Theme::Play));
+        stopAct_->setIcon(Theme::icon(Theme::Stop));
+        pauseAct_->setIcon(Theme::icon(Theme::Pause));
+        const Theme::Icon dbg[] = {Theme::Continue, Theme::StepOver, Theme::StepIn, Theme::StepOut};
+        for (int k = 0; k < debugActs_.size() && k < 4; k++) {
+            debugActs_[k]->setIcon(Theme::icon(dbg[k]));
+        }
+    };
+    setIcons();
+    connect(Theme::instance(), &Theme::changed, this, setIcons);
+    runAct_->setToolTip(tr("Run the app on the simulated device (F5)"));
+    stopAct_->setToolTip(tr("Stop the app (Shift+F5)"));
+
     auto *tb = addToolBar(tr("Main"));
     tb->setObjectName("main");
     tb->setMovable(false);
+    tb->setIconSize(QSize(18, 18));
     tb->addAction(runAct_);
     tb->addAction(stopAct_);
     tb->addSeparator();
@@ -549,6 +568,34 @@ void MainWindow::buildMenus()
         tb->addAction(a);
     }
     updateDebugActions();
+}
+
+void MainWindow::showPreferences()
+{
+    QDialog d(this);
+    d.setWindowTitle(tr("Preferences"));
+    auto *form = new QFormLayout;
+    auto *theme = new QComboBox(&d);
+    for (Theme::Kind k : {Theme::Dark, Theme::Light, Theme::System}) {
+        theme->addItem(Theme::name(k), int(k));
+    }
+    theme->setCurrentIndex(theme->findData(int(Theme::kind())));
+    connect(theme, &QComboBox::currentIndexChanged, &d,
+            [theme]() { Theme::apply(Theme::Kind(theme->currentData().toInt())); });
+    form->addRow(tr("&Theme:"), theme);
+    auto *lay = new QVBoxLayout(&d);
+    lay->addLayout(form);
+    auto *bb = new QDialogButtonBox(QDialogButtonBox::Close, &d);
+    connect(bb, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    lay->addWidget(bb);
+    d.resize(360, d.sizeHint().height());
+    Theme::Kind was = Theme::kind();
+    d.exec();
+    Theme::Kind now = Theme::kind();
+    QSettings().setValue("ui/theme", now == Theme::Light ? "light" : now == Theme::System ? "system" : "dark");
+    if (now != was) {
+        statusBar()->showMessage(tr("Theme: %1.").arg(Theme::name(now)), 4000);
+    }
 }
 
 QString MainWindow::projectsFolder() const

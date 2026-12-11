@@ -62,7 +62,8 @@ src/        project (packages, install; Lua, C, Rust), nativebuild (builds C/Rus
             consoleview, pbmicon + iconeditor, manifest + manifestdialog, packagecheck,
             langfiles (string files lang/<tag>.txt, read with os/lang.c),
             form (model, Lua out and in) + formdesigner (palette, canvas, fields),
-            mainwindow, main (command line, --screenshot, --show icon|details)
+            theme (palettes, style sheet, icons drawn in code),
+            mainwindow, main (command line, --screenshot, --show icon|details, --theme)
 tests/      test_project (template, ids, install, syntax, error locations),
             test_package (icons, manifests, package check), test_form (Lua round trip),
             test_designer (the designer driven by mouse and keys),
@@ -100,7 +101,11 @@ Build order (one commit each; tests pass and a screenshot is looked at each time
 7. Project Manager start screen.
 Keep every existing command-line option and test working (`--screenshot`, `--show`, `--tap`).
 
-Done so far: (nothing yet)
+Done so far:
+- Step 1 (2026-12-11): `src/theme.{h,cpp}`: Fusion + our dark/light palettes + a small
+  style sheet, `Theme::icon()` drawn in code, `Theme::errorColor/warningColor`; File ▸
+  Preferences... (theme, saved as `ui/theme`); `--theme dark|light|system` for
+  screenshots; editors re-highlight on a theme change.
 
 ## Progress (Phase 14 in `os/CLAUDE.md`)
 

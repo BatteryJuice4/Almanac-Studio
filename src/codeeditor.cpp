@@ -15,6 +15,7 @@
 
 #include "codehighlighter.h"
 #include "luahighlighter.h"
+#include "theme.h"
 
 namespace
 {
@@ -48,6 +49,20 @@ class Gutter : public QWidget
 };
 } // namespace
 
+// Highlighting in the theme's colours (made again when the theme changes).
+void CodeEditor::makeHighlighter()
+{
+    delete highlighter_;
+    highlighter_ = nullptr;
+    if (path_.endsWith(".c") || path_.endsWith(".h")) {
+        highlighter_ = new CodeHighlighter(document(), CodeHighlighter::Lang::C);
+    } else if (path_.endsWith(".rs")) {
+        highlighter_ = new CodeHighlighter(document(), CodeHighlighter::Lang::Rust);
+    } else if (path_.endsWith(".lua")) {
+        highlighter_ = new LuaHighlighter(document());
+    }
+}
+
 void CodeEditor::setApiNames(const QStringList &names)
 {
     g_api = names;
@@ -60,14 +75,16 @@ CodeEditor::CodeEditor(const QString &path, QWidget *parent)
     setFont(f);
     setLineWrapMode(NoWrap);
     setTabStopDistance(fontMetrics().horizontalAdvance(' ') * 2);
-    if (path.endsWith(".c") || path.endsWith(".h")) {
-        new CodeHighlighter(document(), CodeHighlighter::Lang::C);
-    } else if (path.endsWith(".rs")) {
+    if (path.endsWith(".rs")) {
         setTabStopDistance(fontMetrics().horizontalAdvance(' ') * 4);
-        new CodeHighlighter(document(), CodeHighlighter::Lang::Rust);
     }
+    makeHighlighter();
+    connect(Theme::instance(), &Theme::changed, this, [this]() {
+        makeHighlighter();
+        updateSelections();
+        gutter_->update();
+    });
     if (path.endsWith(".lua")) {
-        new LuaHighlighter(document());
         QStringList words = g_api;
         completer_ = new QCompleter(new QStringListModel(words, this), this);
         completer_->setWidget(this);
@@ -204,14 +221,14 @@ void CodeEditor::paintLineNumbers(QPaintEvent *e)
             if (dynamic_cast<BreakMark *>(b.userData())) {
                 p.setRenderHint(QPainter::Antialiasing);
                 p.setPen(Qt::NoPen);
-                p.setBrush(QColor(200, 30, 30));
+                p.setBrush(Theme::errorColor());
                 int d = qMin(h - 4, 10);
                 p.drawEllipse(QRect(4, top + (h - d) / 2, d, d));
                 p.setRenderHint(QPainter::Antialiasing, false);
             }
             if (line == execLine_) {
                 p.setPen(Qt::NoPen);
-                p.setBrush(QColor(230, 170, 0));
+                p.setBrush(Theme::warningColor());
                 QPolygon arrow;
                 int cy = top + h / 2;
                 arrow << QPoint(6, cy - 5) << QPoint(14, cy) << QPoint(6, cy + 5);
@@ -264,14 +281,18 @@ void CodeEditor::updateSelections()
     sel.append(cur);
     if (execLine_ > 0) {
         QTextEdit::ExtraSelection ex;
-        ex.format.setBackground(QColor(255, 210, 60, 110));
+        QColor exc = Theme::warningColor();
+        exc.setAlpha(Theme::isDark() ? 70 : 110);
+        ex.format.setBackground(exc);
         ex.format.setProperty(QTextFormat::FullWidthSelection, true);
         ex.cursor = QTextCursor(document()->findBlockByNumber(execLine_ - 1));
         sel.append(ex);
     }
     if (errorLine_ > 0) {
         QTextEdit::ExtraSelection err;
-        err.format.setBackground(QColor(220, 60, 60, 60));
+        QColor erc = Theme::errorColor();
+        erc.setAlpha(60);
+        err.format.setBackground(erc);
         err.format.setProperty(QTextFormat::FullWidthSelection, true);
         err.cursor = QTextCursor(document()->findBlockByNumber(errorLine_ - 1));
         sel.append(err);

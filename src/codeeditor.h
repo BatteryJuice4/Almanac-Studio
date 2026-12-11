@@ -52,6 +52,8 @@ class CodeEditor : public QPlainTextEdit
     void keyPressEvent(QKeyEvent *e) override;
 
   private:
+    void makeHighlighter();
+    class QSyntaxHighlighter *highlighter_ = nullptr;
     void updateSelections();
     QString wordBeforeCursor() const;
 

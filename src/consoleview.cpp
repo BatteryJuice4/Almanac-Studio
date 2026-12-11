@@ -1,5 +1,6 @@
 // consoleview.cpp — the log pane.
 #include "consoleview.h"
+#include "theme.h"
 
 #include <QFontDatabase>
 #include <QMouseEvent>
@@ -31,9 +32,9 @@ void ConsoleView::addLine(int level, const QString &tag, const QString &message)
     }
     QTextCharFormat fmt;
     if (level >= 3) {
-        fmt.setForeground(QColor(200, 40, 40));
+        fmt.setForeground(Theme::errorColor());
     } else if (level == 2) {
-        fmt.setForeground(QColor(170, 110, 0));
+        fmt.setForeground(Theme::warningColor());
     } else if (!mine) {
         fmt.setForeground(palette().placeholderText());
     }

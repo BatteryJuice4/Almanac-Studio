@@ -1,5 +1,6 @@
 // manifestdialog.cpp — App Details.
 #include "manifestdialog.h"
+#include "theme.h"
 
 #include <QCheckBox>
 #include <QDialogButtonBox>
@@ -128,7 +129,7 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
 
     problems_ = new QLabel;
     problems_->setWordWrap(true);
-    problems_->setStyleSheet("color: #b03a00");
+    problems_->setStyleSheet(QString("color: %1").arg(Theme::warningColor().name()));
 
     auto *form = new QFormLayout;
     form->addRow(tr("Name:"), name_);

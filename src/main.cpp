@@ -2,7 +2,7 @@
 //
 //   almanac-studio [PROJECT.pda] [--run] [--panel NAME] [--open FILE]
 //                  [--screenshot OUT.png [--wait MS]] [--tap X,Y]... [--show icon|details]
-//                  [--break FILE:LINE]... [--guide PAGE.md|pda.CALL]
+//                  [--break FILE:LINE]... [--guide PAGE.md|pda.CALL] [--theme dark|light|system]
 //
 // --screenshot saves the window after --wait milliseconds (default 1500) and quits: with
 // QT_QPA_PLATFORM=offscreen it checks the window without a screen.
@@ -16,6 +16,7 @@
 #include "guideview.h"
 #include "mainwindow.h"
 #include "simdevice.h"
+#include "theme.h"
 
 int main(int argc, char **argv)
 {
@@ -37,11 +38,18 @@ int main(int argc, char **argv)
     QCommandLineOption guideOpt(
         "guide", "Show the guide: a page (tutorial.md) or a call (pda.button).", "page|call");
     QCommandLineOption breakOpt("break", "Set a breakpoint before --run.", "file:line");
+    QCommandLineOption themeOpt("theme", "Use this theme for this run: dark, light or system.", "name");
     QCommandLineOption showOpt("show", "Open a dialog (icon, details) for the screenshot.",
                                "dialog");
     cli.addOptions(
-        {runOpt, panelOpt, openOpt, shotOpt, waitOpt, tapOpt, showOpt, breakOpt, guideOpt});
+        {runOpt, panelOpt, openOpt, shotOpt, waitOpt, tapOpt, showOpt, breakOpt, guideOpt, themeOpt});
     cli.process(app);
+    if (cli.isSet(themeOpt)) {
+        QString t = cli.value(themeOpt);
+        Theme::apply(t == "light" ? Theme::Light : t == "system" ? Theme::System : Theme::Dark);
+    } else {
+        Theme::applySaved();
+    }
 
     QStringList api;
     for (const char *n : kApiNames) {

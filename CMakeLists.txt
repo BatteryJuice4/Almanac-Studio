@@ -84,6 +84,7 @@ add_library(studio_ui STATIC
     src/formdesigner.cpp
     src/guideview.cpp
     src/publishdialog.cpp
+    src/theme.cpp
 )
 target_link_libraries(studio_ui PUBLIC studio_core Qt6::Widgets)
 target_compile_options(studio_ui PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
