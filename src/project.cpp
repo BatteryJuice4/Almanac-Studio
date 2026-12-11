@@ -1,5 +1,6 @@
 // project.cpp — app projects: open, create from the template, install into a card.
 #include "project.h"
+#include "pdafile.h"
 
 #include <QDir>
 #include <QProcess>
@@ -355,6 +356,24 @@ bool Project::installTo(const QString &cardRoot, QString *error, bool forDevice)
         return false;
     }
     return copyFiles(dir, packageFiles(forDevice), target, error);
+}
+
+QString Project::packageFileName() const
+{
+    QString version = "1.0";
+    QFile m(dir + "/manifest.json");
+    if (m.open(QIODevice::ReadOnly)) {
+        QString v = QJsonDocument::fromJson(m.readAll()).object().value("version").toString();
+        if (!v.isEmpty()) {
+            version = v;
+        }
+    }
+    return id + "." + version + ".pda";
+}
+
+bool Project::writePackageFile(const QString &out, QString *error) const
+{
+    return writePdaFile(dir, packageFiles(true), out, error);
 }
 
 QString cargoPdaPath()

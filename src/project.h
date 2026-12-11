@@ -54,6 +54,11 @@ struct Project {
     // app's data in PDA/appdata/), as copying it over USB would.
     // forDevice: a native app's app.bin, not app.so.
     bool installTo(const QString &cardRoot, QString *error, bool forDevice = false) const;
+
+    // The one-file package's usual name: "<id>.<version>.pda" (the manifest's version).
+    QString packageFileName() const;
+    // Writes the device's files as a one-file package (pdafile.h; native apps: app.bin).
+    bool writePackageFile(const QString &out, QString *error) const;
 };
 
 // cargo-pda (the Almanac Rust SDK), on PATH or in ~/.cargo/bin; empty if not installed.

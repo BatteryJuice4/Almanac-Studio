@@ -89,6 +89,10 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
 - The simulated device keeps its settings and data between runs, like a real one;
   Device ▸ Erase Device starts it fresh. Device ▸ Languages... opens its Language
   screen, to see the app in another of its languages at the next Run.
+- **Project ▸ Make Package File...** writes the app as one `.pda` file
+  (`<id>.<version>.pda`: the files the device needs, zipped; native apps are built for
+  the device first; `os/docs/store.md`). Copied into a card's `PDA/apps/` it installs
+  itself; it is also what the app store will take.
 - **Device ▸ Speed** runs the app as slowly as a real device (`os/docs/speed.md`): Like
   Almanac Rev 1, Rev 0 or the Pico Plus 2 W test board, or Other Device Profile... (a
   profile file for a later device); As Fast as This Computer turns it off. The choice is

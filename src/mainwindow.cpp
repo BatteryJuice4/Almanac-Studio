@@ -356,6 +356,7 @@ void MainWindow::buildMenus()
         checkPackageNow(false);
     });
     proj->addAction(tr("Install to &Card..."), this, &MainWindow::installToCard);
+    proj->addAction(tr("Make Package &File..."), this, &MainWindow::makePackageFile);
 
     QMenu *runMenu = menuBar()->addMenu(tr("&Run"));
     runAct_ = runMenu->addAction(tr("Run"), QKeySequence(Qt::Key_F5), this, [this]() { run(); });
@@ -977,6 +978,8 @@ void MainWindow::onBuildDone(bool ok)
         }
     } else if (next == AfterBuild::Install) {
         installAt(buildCard_);
+    } else if (next == AfterBuild::Pack) {
+        packTo(buildCard_);
     } else {
         statusBar()->showMessage(tr("Built."), 4000);
     }
@@ -1141,6 +1144,54 @@ void MainWindow::installToCard()
         return;
     }
     installAt(root);
+}
+
+void MainWindow::makePackageFile()
+{
+    if (project_.dir.isEmpty()) {
+        statusBar()->showMessage(tr("Open or make a project first."), 4000);
+        return;
+    }
+    saveAll();
+    QString start = QSettings().value("lastPackageDir", QFileInfo(project_.dir).absolutePath()).toString();
+    QString file = QFileDialog::getSaveFileName(this, tr("Make Package File"),
+                                                start + "/" + project_.packageFileName(),
+                                                tr("App packages (*.pda)"));
+    if (file.isEmpty()) {
+        return;
+    }
+    if (!file.endsWith(".pda")) {
+        file += ".pda";
+    }
+    QSettings().setValue("lastPackageDir", QFileInfo(file).absolutePath());
+    if (project_.isNative()) {
+        buildCard_ = file;
+        afterBuild_ = AfterBuild::Pack;
+        if (!build_->start(project_, true)) {
+            afterBuild_ = AfterBuild::Nothing;
+            QMessageBox::warning(this, tr("Make Package File"), NativeBuild::missingTool(project_, true));
+        }
+        return;
+    }
+    packTo(file);
+}
+
+void MainWindow::packTo(const QString &file)
+{
+    checkForDevice_ = true;
+    bool clean = checkPackageNow(true);
+    checkForDevice_ = false;
+    if (!clean) {
+        return;
+    }
+    QString err;
+    if (!project_.writePackageFile(file, &err)) {
+        QMessageBox::warning(this, tr("Make Package File"), err);
+        return;
+    }
+    console_->addNote(tr("Wrote %1 (%2 KB). Copy it to a card's PDA/apps/ folder, or publish it.")
+                          .arg(file)
+                          .arg((QFileInfo(file).size() + 1023) / 1024));
 }
 
 void MainWindow::installAt(const QString &root)

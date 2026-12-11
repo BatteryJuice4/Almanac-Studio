@@ -31,6 +31,30 @@ class TestDevice : public QObject
     }
 
   private slots:
+    void packageFile()
+    {
+        // Project > Make Package File: a .pda file the device installs when it is dropped
+        // into PDA/apps/ (os/pkgzip.c), and that then runs.
+        QTemporaryDir tmp;
+        SimDevice dev(tmp.path() + "/device");
+        connect(&dev, &SimDevice::logLine, this,
+                [this](int, const QString &tag, const QString &m) { log_ << tag + ": " + m; });
+        Project tally;
+        QString err;
+        QVERIFY2(Project::open(ALMANAC_OS_DIR "/sdk/examples/tally.pda", &tally, &err),
+                 qPrintable(err));
+        QCOMPARE(tally.packageFileName().section('.', 0, 0), QString("tally"));
+        QDir().mkpath(dev.cardRoot() + "/PDA/apps");
+        QString file = dev.cardRoot() + "/PDA/apps/" + tally.packageFileName();
+        QVERIFY2(tally.writePackageFile(file, &err), qPrintable(err));
+        dev.start("tally");
+        QVERIFY(waitLog("pkgzip: installed tally"));
+        QVERIFY(waitLog("os: starting app 'tally'"));
+        dev.stop();
+        QVERIFY(!QFileInfo::exists(file));
+        QVERIFY(QFileInfo::exists(dev.cardRoot() + "/PDA/apps/tally.pda/manifest.json"));
+    }
+
     void deviceSpeed()
     {
         // os/docs/speed.md: a wrong device is refused; a known one slows the device down

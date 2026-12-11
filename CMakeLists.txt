@@ -63,6 +63,7 @@ add_library(studio_core STATIC
     src/form.cpp
     src/guide.cpp
     src/nativebuild.cpp
+    src/pdafile.cpp
 )
 target_include_directories(studio_core PUBLIC src)
 target_compile_definitions(studio_core PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")

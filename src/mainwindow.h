@@ -89,13 +89,15 @@ class MainWindow : public QMainWindow
     void updateDebugActions();
     bool startOnDevice();                // install the project and start it
     void installAt(const QString &root); // the card, after a device build for native apps
+    void makePackageFile();              // Project > Make Package File...
+    void packTo(const QString &file);    // after a device build for native apps
     void onBuildLine(int level, const QString &text);
     void onBuildDone(bool ok);
 
     Project project_;
     class NativeBuild *build_;
-    enum class AfterBuild { Nothing, Run, Install } afterBuild_ = AfterBuild::Nothing;
-    QString buildCard_;           // the card for AfterBuild::Install
+    enum class AfterBuild { Nothing, Run, Install, Pack } afterBuild_ = AfterBuild::Nothing;
+    QString buildCard_;           // the card for AfterBuild::Install, the file for Pack
     QString buildError_;          // the last compiler error line (rustc puts the place after it)
     bool buildShown_ = false;     // the build's first error is already in an editor
     bool checkForDevice_ = false; // checkPackageNow: the device's files (app.bin)
