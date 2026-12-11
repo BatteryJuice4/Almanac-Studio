@@ -35,7 +35,8 @@ void SimDevice::start(const QString &app, const QString &panel, bool color)
     running_ = true;
     emit runningChanged(true);
     thread_ = std::thread([this, opt]() {
-        simlib_host_t host = {this, &SimDevice::onFrame, &SimDevice::onLog, &SimDevice::onPaused};
+        simlib_host_t host = {this, &SimDevice::onFrame, &SimDevice::onLog, &SimDevice::onPaused,
+                              &SimDevice::onShell};
         simlib_run(&opt, &host);
         running_ = false;
         QMetaObject::invokeMethod(
@@ -180,6 +181,23 @@ void SimDevice::onFrame(void *ctx, const uint32_t *rgb, int w, int h)
             },
             Qt::QueuedConnection);
     }
+}
+
+void SimDevice::shell(const QByteArray &bytes, int cols)
+{
+    if (running_) {
+        // simlib takes text: a NUL (Ctrl+@) would end it early, so it is left out
+        QByteArray b = bytes;
+        b.replace('\0', QByteArray());
+        simlib_shell(b.isEmpty() ? nullptr : b.constData(), cols);
+    }
+}
+
+void SimDevice::onShell(void *ctx, const char *s, int n)
+{
+    auto *self = static_cast<SimDevice *>(ctx);
+    QByteArray b(s, n);
+    QMetaObject::invokeMethod(self, [self, b]() { emit self->shellOutput(b); }, Qt::QueuedConnection);
 }
 
 void SimDevice::onLog(void *ctx, int level, const char *tag, const char *msg)

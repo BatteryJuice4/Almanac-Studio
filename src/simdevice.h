@@ -64,6 +64,10 @@ class SimDevice : public QObject
     void key(int simlibKey, bool down); // SIMLIB_KEY_*
     void command(const QString &line);  // a simulator script command (os/sim/README.md)
     void setColor(bool color);
+    // The device's command line (simlib_shell): no bytes and cols > 0 starts it or sets
+    // its width; bytes are keys. Its text comes back through shellOutput(). Only while
+    // running.
+    void shell(const QByteArray &bytes, int cols = 0);
 
     // Running at a device's speed (os/docs/speed.md): a built-in device's name ("rev1",
     // "rev0", "picoplus2w", "pc") or a profile file; empty = as fast as this computer.
@@ -93,11 +97,13 @@ class SimDevice : public QObject
     void runningChanged(bool running);
     void paused(const DebugStop &stop); // the app stopped in the debugger
     void resumed();
+    void shellOutput(const QByteArray &bytes);
 
   private:
     static void onFrame(void *ctx, const uint32_t *rgb, int w, int h);
     static void onLog(void *ctx, int level, const char *tag, const char *msg);
     static void onPaused(void *ctx, const struct simlib_stop *stop);
+    static void onShell(void *ctx, const char *s, int n);
 
     QString dataDir_;
     std::thread thread_;

@@ -63,6 +63,8 @@
 #include "luacheck.h"
 #include "manifest.h"
 #include "simdevice.h"
+#include "ptyshell.h"
+#include "terminalview.h"
 #include "simlib.h"
 #include "simview.h"
 #include "langfiles.h"
@@ -396,6 +398,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     });
     connect(problems_, &QTreeWidget::itemClicked, problems_, &QTreeWidget::itemActivated);
     dock("problems", tr("Problems"), problems_);
+    makeTerminals();
     problemsTimer_ = new QTimer(this);
     problemsTimer_->setSingleShot(true);
     problemsTimer_->setInterval(600);
@@ -750,7 +753,8 @@ void MainWindow::buildMenus()
         wsActs_ << a;
     }
     view->addSeparator();
-    for (const char *k : {"files", "scene", "controls", "inspector", "output", "problems", "debugger", "device"}) {
+    for (const char *k : {"files", "scene", "controls", "inspector", "output", "problems", "terminal", "deviceshell",
+                          "debugger", "device"}) {
         view->addAction(docks_[k]->toggleViewAction());
     }
     view->addSeparator();
@@ -1057,6 +1061,153 @@ bool MainWindow::inWorkspace(QWidget *tab, Workspace w)
 }
 
 // Each workspace's first arrangement (and View > Reset Layout's).
+// The Terminal docks (user, 2026-12-11), beside Output and Problems: a shell on this
+// computer in the project's folder, and the device's own command line (simlib_shell).
+// Each starts the first time its tab shows.
+void MainWindow::makeTerminals()
+{
+    auto bar = [](QLabel *where, const QList<QPushButton *> &buttons) {
+        auto *l = new QHBoxLayout;
+        l->setContentsMargins(4, 2, 4, 2);
+        l->addWidget(where, 1);
+        for (QPushButton *b : buttons) {
+            l->addWidget(b);
+        }
+        return l;
+    };
+
+    // This computer's shell
+    pcTerm_ = new TerminalView;
+    pcTerm_->setObjectName("pcTerminal");
+    pty_ = new PtyShell(this);
+    auto *pcWhere = new QLabel;
+    pcWhere->setObjectName("pcTerminalWhere");
+    pcWhere->setForegroundRole(QPalette::PlaceholderText);
+    auto *here = new QPushButton(tr("New Shell Here"));
+    here->setToolTip(tr("A new shell in the project's folder."));
+    auto *pcBox = new QWidget;
+    auto *pl = new QVBoxLayout(pcBox);
+    pl->setContentsMargins(0, 0, 0, 0);
+    pl->setSpacing(0);
+    pl->addLayout(bar(pcWhere, {here}));
+    pl->addWidget(pcTerm_, 1);
+    connect(here, &QPushButton::clicked, this, [this]() { startPcShell(true); });
+    connect(pty_, &PtyShell::output, pcTerm_, &TerminalView::feed);
+    connect(pcTerm_, &TerminalView::input, this, [this](const QByteArray &b) {
+        if (pty_->isRunning()) {
+            pty_->write(b);
+        } else if (b == "\r") {
+            startPcShell(false);
+        }
+    });
+    connect(pcTerm_, &TerminalView::resized, pty_, &PtyShell::resize);
+    connect(pty_, &PtyShell::finished, this, [this](int) {
+        pcTerm_->note(tr("The shell ended. Press Enter for a new one."));
+    });
+    QDockWidget *pd = new QDockWidget(tr("Terminal"), this);
+    pd->setObjectName("terminal");
+    pd->setWidget(pcBox);
+    pd->setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable |
+                    QDockWidget::DockWidgetFloatable);
+    docks_["terminal"] = pd;
+    connect(pd, &QDockWidget::visibilityChanged, this, [this](bool on) {
+        if (on && !pty_->isRunning() && pcTerm_->screenText().isEmpty()) {
+            startPcShell(false);
+        }
+    });
+
+    // The device's command line
+    devTerm_ = new TerminalView;
+    devTerm_->setObjectName("deviceTerminal");
+    auto *devWhere = new QLabel(tr("The simulated Almanac's command line (its Terminal app's shell). "
+                                   "/ is the device's card."));
+    devWhere->setForegroundRole(QPalette::PlaceholderText);
+    auto *startDev = new QPushButton(tr("Start Device"));
+    startDev->setObjectName("startDevice");
+    startDev->setToolTip(tr("Turns the simulated device on at its launcher."));
+    auto *devBox = new QWidget;
+    auto *dl = new QVBoxLayout(devBox);
+    dl->setContentsMargins(0, 0, 0, 0);
+    dl->setSpacing(0);
+    dl->addLayout(bar(devWhere, {startDev}));
+    dl->addWidget(devTerm_, 1);
+    connect(startDev, &QPushButton::clicked, this, [this]() {
+        if (!device_->isRunning()) {
+            device_->start("launcher", panel_->currentData().toString(), color_->isChecked());
+        }
+    });
+    connect(device_, &SimDevice::runningChanged, startDev, [startDev](bool on) { startDev->setEnabled(!on); });
+    connect(device_, &SimDevice::shellOutput, devTerm_, &TerminalView::feed);
+    connect(devTerm_, &TerminalView::input, this, [this](const QByteArray &b) {
+        if (devShellOn_) {
+            device_->shell(b);
+        }
+    });
+    connect(devTerm_, &TerminalView::resized, this, [this](int cols, int) {
+        if (devShellOn_) {
+            device_->shell(QByteArray(), cols);
+        }
+    });
+    QDockWidget *dd = new QDockWidget(tr("Device Shell"), this);
+    dd->setObjectName("deviceshell");
+    dd->setWidget(devBox);
+    dd->setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable |
+                    QDockWidget::DockWidgetFloatable);
+    docks_["deviceshell"] = dd;
+    connect(dd, &QDockWidget::visibilityChanged, this, [this](bool on) {
+        if (on) {
+            startDeviceShell();
+        }
+    });
+    connect(device_, &SimDevice::runningChanged, this, [this](bool on) {
+        if (!on && devShellOn_) {
+            devShellOn_ = false;
+            devTerm_->note(tr("\nThe device stopped."));
+            devOffNoted_ = true;
+        } else if (on && docks_["deviceshell"]->isVisible() && !docks_["deviceshell"]->visibleRegion().isEmpty()) {
+            startDeviceShell();
+        }
+    });
+}
+
+void MainWindow::startPcShell(bool fresh)
+{
+    QString dir = project_.isOpen() ? project_.dir : projectsFolder();
+    if (fresh || !pty_->isRunning()) {
+        if (fresh && pty_->isRunning()) {
+            pty_->stop();
+            pcTerm_->feed("\r\n");
+        }
+        QString err;
+        if (!pty_->start(dir, pcTerm_->cols(), pcTerm_->rows(), &err)) {
+            pcTerm_->note(err);
+            return;
+        }
+    }
+    if (auto *where = findChild<QLabel *>("pcTerminalWhere")) {
+        where->setText(tr("A shell on this computer, started in %1").arg(QDir::toNativeSeparators(dir)));
+    }
+}
+
+void MainWindow::startDeviceShell()
+{
+    if (devShellOn_) {
+        return;
+    }
+    if (!device_->isRunning()) {
+        if (!devOffNoted_) {
+            devTerm_->note(tr("The device is off. Run your app, or Start Device for its launcher; "
+                              "the command line starts with it."));
+            devOffNoted_ = true;
+        }
+        return;
+    }
+    devShellOn_ = true;
+    devOffNoted_ = false;
+    devTerm_->reset();
+    device_->shell(QByteArray(), devTerm_->cols());
+}
+
 void MainWindow::applyDefaultLayout(Workspace w)
 {
     restoreState(defaultState_, kLayoutVersion);
@@ -1080,10 +1231,10 @@ void MainWindow::applyDefaultLayout(Workspace w)
         put("files", Qt::LeftDockWidgetArea);
         put("device", Qt::RightDockWidgetArea);
         put("output", Qt::BottomDockWidgetArea);
-        put("debugger", Qt::BottomDockWidgetArea);
-        put("problems", Qt::BottomDockWidgetArea);
-        tabifyDockWidget(docks_["output"], docks_["debugger"]);
-        tabifyDockWidget(docks_["output"], docks_["problems"]);
+        for (const char *k : {"problems", "terminal", "deviceshell", "debugger"}) {
+            put(k, Qt::BottomDockWidgetArea);
+            tabifyDockWidget(docks_["output"], docks_[k]);
+        }
         docks_["output"]->raise();
         resizeDocks({docks_["files"], docks_["device"]}, {190, 500}, Qt::Horizontal);
         resizeDocks({docks_["output"]}, {190}, Qt::Vertical);
@@ -1099,9 +1250,12 @@ void MainWindow::applyDefaultLayout(Workspace w)
         docks_["scene"]->raise();
         put("inspector", Qt::RightDockWidgetArea);
         put("output", Qt::BottomDockWidgetArea);
-        put("problems", Qt::BottomDockWidgetArea);
-        tabifyDockWidget(docks_["output"], docks_["problems"]);
+        for (const char *k : {"problems", "terminal"}) {
+            put(k, Qt::BottomDockWidgetArea);
+            tabifyDockWidget(docks_["output"], docks_[k]);
+        }
         docks_["output"]->raise();
+        hide("deviceshell");
         hide("debugger");
         hide("device");
         resizeDocks({docks_["scene"], docks_["inspector"]}, {210, 300}, Qt::Horizontal);
@@ -1114,10 +1268,10 @@ void MainWindow::applyDefaultLayout(Workspace w)
         }
         put("files", Qt::LeftDockWidgetArea);
         put("output", Qt::RightDockWidgetArea);
-        put("debugger", Qt::RightDockWidgetArea);
-        put("problems", Qt::RightDockWidgetArea);
-        tabifyDockWidget(docks_["output"], docks_["debugger"]);
-        tabifyDockWidget(docks_["output"], docks_["problems"]);
+        for (const char *k : {"problems", "deviceshell", "terminal", "debugger"}) {
+            put(k, Qt::RightDockWidgetArea);
+            tabifyDockWidget(docks_["output"], docks_[k]);
+        }
         docks_["output"]->raise();
         hide("device");
         resizeDocks({docks_["files"], docks_["output"]}, {190, 420}, Qt::Horizontal);
@@ -1129,6 +1283,8 @@ void MainWindow::applyDefaultLayout(Workspace w)
         hide("files");
         hide("problems");
         hide("output");
+        hide("terminal");
+        hide("deviceshell");
         hide("debugger");
         hide("device");
         break;

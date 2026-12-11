@@ -25,6 +25,11 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
 - **Problems** dock: shortly after you type, it lists Lua syntax errors (in the editors'
   text, saved or not), the package check, the open forms' problems and the last run's and
   build's errors. Click one to go to it.
+- **Terminal** and **Device Shell** tabs beside Output and Problems: a shell on this
+  computer started in the project's folder (New Shell Here starts another), and the
+  simulated Almanac's own command line (its Terminal app's shell; Start Device turns the
+  device on at its launcher). Copy and paste with Ctrl+Shift+C / V, scroll back with the
+  wheel or Shift+Page Up. Linux and macOS; Windows not yet.
 - **Project Settings** (Project menu): the app's details (manifest.json), its icon and
   its string files on one page, saved with Save or Save All.
 - **Projects** are app packages: a folder named `<id>.pda` (`main.lua`,

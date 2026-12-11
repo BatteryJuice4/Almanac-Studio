@@ -63,6 +63,8 @@ src/        project (packages, install; Lua, C, Rust), nativebuild (builds C/Rus
             langfiles (string files lang/<tag>.txt, read with os/lang.c),
             form (model, Lua out and in) + formdesigner (palette, canvas, fields),
             theme (palettes, style sheet, icons drawn in code),
+            terminalview (a terminal drawn from os/vt.c) + ptyshell (forkpty) for the
+            Terminal dock, the Device Shell dock through SimDevice::shell (simlib_shell),
             examples (Lua/C from os/sdk/examples, Rust from `cargo pda sdk`'s examples/
             and tests/; copies made standalone; $ALMANAC_RUST_SDK overrides),
             mainwindow, main (command line, --screenshot, --show icon|details, --theme,
@@ -155,7 +157,18 @@ Done so far:
 
 **All seven steps are done (2026-12-11).** Then (user, 2026-12-11): Rust examples and
 the Project Manager's language filter (All / Lua / C / Rust, `manager/lang`; headings
-per language under All; the last tab kept, `manager/tab`); `test_examples`. Ideas not yet asked for: a command palette,
+per language under All; the last tab kept, `manager/tab`); `test_examples`.
+
+**Round 2 (user, 2026-12-11), in this order, one commit each:** (1) Terminal + Device
+Shell docks tabbed with Output, Problems and Debugger (`kLayoutVersion` 4; each starts
+when first shown; `test_terminal`) — done; (2) forms for C, Lua and Rust: `forms/<name>.form`
+(JSON, Studio's design file, never installed) generating Lua `forms/<name>.lua`, C
+`src/forms/<name>.c/.h`, Rust `src/forms/<name>.rs`, with a generated dispatcher calling
+handlers the user writes (double-click a control: go to / add its handler; the
+Inspector's Events); old Lua-only forms still open; (3) code help over LSP (clangd,
+rust-analyzer); (4) test recorder and Tests panel; (5) example previews; (6) Find in
+Files and a command palette; (7) build-tools page; (8) Copy Again, form zoom, Device
+screenshot. Ideas not yet asked for: a command palette,
 editor tabs per workspace that remember their order, a form-preview zoom.
 
 ## Progress (Phase 14 in `os/CLAUDE.md`)

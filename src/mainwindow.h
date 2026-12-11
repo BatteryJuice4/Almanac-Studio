@@ -120,12 +120,19 @@ class MainWindow : public QMainWindow
     void refreshProblems();
     QList<Issue> runIssues_, packageIssues_;
     class QTreeWidget *problems_;
+    // The Terminal docks: a shell on this computer and the device's command line.
+    void makeTerminals();
+    void startPcShell(bool fresh);
+    void startDeviceShell();
+    class TerminalView *pcTerm_ = nullptr, *devTerm_ = nullptr;
+    class PtyShell *pty_ = nullptr;
+    bool devShellOn_ = false, devOffNoted_ = false;
     QTimer *problemsTimer_;
     void showWorkspaceFiles();
     void applyDefaultLayout(Workspace w);
     static QString workspaceName(Workspace w);
     static bool inWorkspace(QWidget *tab, Workspace w);
-    static constexpr int kLayoutVersion = 3;
+    static constexpr int kLayoutVersion = 4;
     Workspace ws_ = Script;
     bool wsSet_ = false;
     QMap<QString, QByteArray> states_; // workspace -> its docks (saveState)
