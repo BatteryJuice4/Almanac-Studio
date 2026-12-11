@@ -73,6 +73,35 @@ tests/      test_project (template, ids, install, syntax, error locations),
 os/         the Almanac OS repo (submodule, pinned)
 ```
 
+## UI redesign, Godot-like (user, 2026-12-11) — in progress
+
+User's choices (2026-12-11):
+- **Workspaces:** a switcher at the top (Design, Script, Device, Guide) changes the big
+  middle area; Run / Stop / Pause at the top right, as in Godot.
+- **Docks:** real Qt dock widgets the user can move, tab together, float and hide, the
+  layout saved (`QSettings`) per workspace, View ▸ Reset Layout. Docks: Files, Scene (the
+  open form's controls as a tree), Inspector (the selected control's fields), Device,
+  Output (console), Debugger, Problems.
+- **Theme:** its own dark theme like Godot's (flat icon toolbars), Light as a choice in
+  Preferences.
+- **Also this round:** a Files dock with a real tree (icons, folders, right-click New /
+  Rename / Delete / Show in Folder); a Problems dock (Check Package and Lua syntax results
+  listed live, clickable) instead of the dialog; a Project Settings page (App Details,
+  icon, languages together) instead of separate dialogs; a Project Manager start screen
+  (recent projects, New, Open, the examples).
+
+Build order (one commit each; tests pass and a screenshot is looked at each time):
+1. Theme (dark/light palette + style sheet, own icons drawn in code) and Preferences.
+2. Main window as docks + workspaces; Output and Debugger docks; Device dock; layout saved.
+3. Form designer split: canvas in Design, its palette, Scene tree and Inspector as docks.
+4. Files dock (tree, context menu).
+5. Problems dock (live checks).
+6. Project Settings page.
+7. Project Manager start screen.
+Keep every existing command-line option and test working (`--screenshot`, `--show`, `--tap`).
+
+Done so far: (nothing yet)
+
 ## Progress (Phase 14 in `os/CLAUDE.md`)
 
 - [x] The simulator as a library (in the OS repo, 2026-11-26: `sim/simlib.h`).
