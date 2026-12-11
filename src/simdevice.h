@@ -65,6 +65,16 @@ class SimDevice : public QObject
     void command(const QString &line);  // a simulator script command (os/sim/README.md)
     void setColor(bool color);
 
+    // Running at a device's speed (os/docs/speed.md): a built-in device's name ("rev1",
+    // "rev0", "picoplus2w", "pc") or a profile file; empty = as fast as this computer.
+    // Applies at once; the device's PSRAM size at the next start. False if no such device.
+    bool setSpeed(const QString &device);
+    QString speed() const
+    {
+        return speed_;
+    }
+    QString speedText() const; // "rev1: 27.4x slower than this PC (estimate); ..."
+
     QImage frame() const; // the panel as last drawn
 
     // The debugger (os/sim/simlib.h): breakpoints on "<id>/<file>.lua" lines (kept
@@ -96,5 +106,6 @@ class SimDevice : public QObject
     std::atomic<bool> paused_{false};
     mutable QMutex mutex_;
     QImage frame_;
-    QByteArray dataUtf8_, appUtf8_, panelUtf8_;
+    QByteArray dataUtf8_, appUtf8_, panelUtf8_, speedUtf8_;
+    QString speed_;
 };

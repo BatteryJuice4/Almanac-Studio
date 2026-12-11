@@ -11,6 +11,7 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QDirIterator>
+#include <QActionGroup>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFileSystemModel>
@@ -310,7 +311,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         }
     });
 
+    speedLabel_ = new QLabel(this);
+    statusBar()->addPermanentWidget(speedLabel_);
     buildMenus();
+    if (!device_->speed().isEmpty()) {
+        speedLabel_->setText(tr("Device speed: %1").arg(QFileInfo(device_->speed()).fileName()));
+    }
     resize(1400, 860);
     updateTitle();
     statusBar()->showMessage(tr("Open or make a project to start."));
@@ -440,6 +446,48 @@ void MainWindow::buildMenus()
     src->addAction(tr("Battery"), this, [this]() { runCommand("power source battery"); });
     src->addAction(tr("USB"), this, [this]() { runCommand("power source usb"); });
     src->addAction(tr("Charging Pad"), this, [this]() { runCommand("power source pad"); });
+    // Speed: as fast as this computer, or as slow as a device (os/docs/speed.md).
+    QMenu *speed = dev->addMenu(tr("Speed"));
+    auto *speeds = new QActionGroup(this);
+    const QList<QPair<QString, QString>> kinds = {
+        {QString(), tr("As Fast as This Computer")},
+        {"rev1", tr("Like Almanac Rev 1")},
+        {"rev0", tr("Like Almanac Rev 0")},
+        {"picoplus2w", tr("Like the Pico Plus 2 W Test Board")},
+    };
+    const QString saved = QSettings().value("device/speed").toString();
+    bool found = false;
+    for (const auto &k : kinds) {
+        QAction *a = speed->addAction(k.second);
+        a->setCheckable(true);
+        a->setData(k.first);
+        speeds->addAction(a);
+        if (k.first == saved) {
+            a->setChecked(true);
+            found = true;
+        }
+        connect(a, &QAction::triggered, this, [this, k]() { setSpeed(k.first); });
+    }
+    QAction *other = speed->addAction(tr("Other Device Profile..."));
+    other->setCheckable(true);
+    speeds->addAction(other);
+    connect(other, &QAction::triggered, this, [this]() {
+        QString f = QFileDialog::getOpenFileName(this, tr("Device Profile"), QString(),
+                                                 tr("Device profiles (*.txt *.device);;All files (*)"));
+        if (!f.isEmpty()) {
+            setSpeed(f);
+        }
+    });
+    if (!found && !saved.isEmpty()) {
+        other->setChecked(true);
+    } else if (!found) {
+        speeds->actions().first()->setChecked(true);
+    }
+    speed->addSeparator();
+    speed->addAction(tr("How Slow?"), this, [this]() { console_->addNote(device_->speedText()); });
+    if (!saved.isEmpty() && !device_->setSpeed(saved)) {
+        QSettings().remove("device/speed");
+    }
     dev->addSeparator();
     dev->addAction(tr("Erase Device..."), this, [this]() {
         if (QMessageBox::question(this, tr("Erase Device"),
@@ -932,6 +980,19 @@ void MainWindow::onBuildDone(bool ok)
     } else {
         statusBar()->showMessage(tr("Built."), 4000);
     }
+}
+
+void MainWindow::setSpeed(const QString &device)
+{
+    if (!device_->setSpeed(device)) {
+        QMessageBox::warning(this, tr("Speed"), tr("%1 is not a device profile.").arg(device));
+        return;
+    }
+    QSettings().setValue("device/speed", device);
+    speedLabel_->setText(device.isEmpty() ? QString() : tr("Device speed: %1").arg(QFileInfo(device).fileName()));
+    console_->addNote(device.isEmpty() ? tr("Running as fast as this computer.")
+                                       : tr("Running at the device's speed: %1. Its PSRAM size applies from the next run.")
+                                             .arg(device_->speedText()));
 }
 
 void MainWindow::setPanel(const QString &name)

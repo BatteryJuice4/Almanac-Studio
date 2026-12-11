@@ -73,6 +73,7 @@ class MainWindow : public QMainWindow
     bool confirmUnsaved();
     void updateTitle();
     void runCommand(const QString &line);
+    void setSpeed(const QString &device); // "" = as fast as this computer
     QString projectsFolder() const;
     void reloadFile(const QString &rel); // an open editor, after a dialog changed the file
     void previewForm(FormDesigner *d);   // shows the form on the device, as it draws it
@@ -108,6 +109,7 @@ class MainWindow : public QMainWindow
     QComboBox *panel_;
     QCheckBox *color_;
     QLabel *state_;
+    QLabel *speedLabel_ = nullptr;
     QAction *runAct_, *stopAct_;
     QTimer *previewTimer_;
     class QSplitter *split_;

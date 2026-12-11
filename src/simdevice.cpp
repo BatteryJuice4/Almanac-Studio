@@ -29,6 +29,9 @@ void SimDevice::start(const QString &app, const QString &panel, bool color)
     opt.app = appUtf8_.constData();
     opt.panel = panelUtf8_.constData();
     opt.color = color;
+    speedUtf8_ = speed_.toUtf8();
+    opt.device = speed_.isEmpty() ? nullptr : speedUtf8_.constData();
+    opt.device_speed = !speed_.isEmpty();
     running_ = true;
     emit runningChanged(true);
     thread_ = std::thread([this, opt]() {
@@ -38,6 +41,23 @@ void SimDevice::start(const QString &app, const QString &panel, bool color)
         QMetaObject::invokeMethod(
             this, [this]() { emit runningChanged(false); }, Qt::QueuedConnection);
     });
+}
+
+bool SimDevice::setSpeed(const QString &device)
+{
+    QByteArray d = device.toUtf8();
+    if (!simlib_set_speed(device.isEmpty() ? nullptr : d.constData())) {
+        return false;
+    }
+    speed_ = device;
+    return true;
+}
+
+QString SimDevice::speedText() const
+{
+    char t[200];
+    simlib_speed_text(t, sizeof(t));
+    return QString::fromUtf8(t);
 }
 
 void SimDevice::stop()

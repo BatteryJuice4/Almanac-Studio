@@ -89,6 +89,11 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
 - The simulated device keeps its settings and data between runs, like a real one;
   Device ▸ Erase Device starts it fresh. Device ▸ Languages... opens its Language
   screen, to see the app in another of its languages at the next Run.
+- **Device ▸ Speed** runs the app as slowly as a real device (`os/docs/speed.md`): Like
+  Almanac Rev 1, Rev 0 or the Pico Plus 2 W test board, or Other Device Profile... (a
+  profile file for a later device); As Fast as This Computer turns it off. The choice is
+  kept, the status bar shows it, How Slow? prints the estimate in the console. The
+  RP2350's figure is an estimate until it is measured on a board.
 
 ## Build
 

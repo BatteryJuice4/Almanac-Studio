@@ -31,6 +31,20 @@ class TestDevice : public QObject
     }
 
   private slots:
+    void deviceSpeed()
+    {
+        // os/docs/speed.md: a wrong device is refused; a known one slows the device down
+        QTemporaryDir tmp;
+        SimDevice dev(tmp.path() + "/device");
+        QVERIFY(!dev.setSpeed("no-such-device"));
+        QVERIFY(dev.setSpeed("rev1"));
+        QCOMPARE(dev.speed(), QString("rev1"));
+        dev.start("launcher");
+        QTRY_VERIFY_WITH_TIMEOUT(dev.speedText().contains("slower than this PC"), 5000);
+        dev.stop();
+        QVERIFY(dev.setSpeed(QString()));
+    }
+
     void runsAnApp()
     {
         QTemporaryDir tmp;
