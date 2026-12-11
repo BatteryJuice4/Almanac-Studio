@@ -1,0 +1,253 @@
+// examples.cpp — see examples.h.
+#include "examples.h"
+
+#include <QDir>
+#include <QDirIterator>
+#include <QFile>
+#include <QFileInfo>
+#include <QProcess>
+#include <QRegularExpression>
+
+#include <algorithm>
+
+namespace
+{
+QString osExamples()
+{
+    return QStringLiteral(ALMANAC_OS_DIR "/sdk/examples");
+}
+
+QString readText(const QString &path)
+{
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+}
+
+int langOrder(Project::Lang l)
+{
+    return l == Project::Lang::Lua ? 0 : l == Project::Lang::C ? 1 : 2;
+}
+
+QStringList folders(const QString &parent)
+{
+    QStringList out;
+    QDirIterator it(parent, {"*.pda"}, QDir::Dirs);
+    while (it.hasNext()) {
+        out << it.next();
+    }
+    return out;
+}
+} // namespace
+
+QString rustSdkDir()
+{
+    static bool asked = false;
+    static QString dir;
+    QString env = qEnvironmentVariable("ALMANAC_RUST_SDK");
+    if (!env.isEmpty()) {
+        return QFileInfo::exists(env + "/pda/Cargo.toml") ? QDir::cleanPath(env) : QString();
+    }
+    if (!asked) {
+        asked = true;
+        QString tool = cargoPdaPath();
+        if (!tool.isEmpty()) {
+            QProcess p;
+            p.start(tool, {"sdk"});
+            if (p.waitForFinished(5000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0) {
+                QString d = QString::fromLocal8Bit(p.readAllStandardOutput()).trimmed();
+                if (QFileInfo::exists(d + "/pda/Cargo.toml")) {
+                    dir = QDir::cleanPath(d);
+                }
+            } else {
+                p.kill();
+            }
+        }
+    }
+    return dir;
+}
+
+QString describeSource(const QString &text)
+{
+    QStringList parts;
+    bool inBlock = false;
+    for (const QString &raw : text.split('\n')) {
+        QString l = raw.trimmed();
+        QString body;
+        if (l.startsWith("//!")) {
+            body = l.mid(3);
+        } else if (l.startsWith("--") && !l.startsWith("--[[")) {
+            body = l.mid(2);
+        } else if (l.startsWith("/*")) {
+            inBlock = true;
+            body = l.mid(2);
+        } else if (inBlock && l.startsWith("*") && !l.startsWith("*/")) {
+            body = l.mid(1);
+        } else {
+            break;
+        }
+        int end = body.indexOf("*/");
+        if (end >= 0) {
+            body = body.left(end);
+            inBlock = false;
+        }
+        body = body.trimmed();
+        if (body.isEmpty()) {
+            if (!parts.isEmpty()) {
+                break; // the end of the first paragraph
+            }
+            continue;
+        }
+        parts << body;
+        if (end >= 0) {
+            break;
+        }
+    }
+    QString s = parts.join(' ');
+    s.remove('`'); // Markdown code marks in Rust's doc comments
+    int colon = s.indexOf(": ");
+    if (colon > 0 && colon <= 30 && !s.left(colon).contains('.')) {
+        s = s.mid(colon + 2); // "Birds: a two-sided ..."
+    }
+    int stop = s.indexOf(QRegularExpression("\\.(\\s|$)"));
+    if (stop >= 0) {
+        s = s.left(stop + 1);
+    }
+    if (!s.isEmpty()) {
+        s[0] = s[0].toUpper();
+    }
+    return s;
+}
+
+bool exampleAt(const QString &dir, Example *out)
+{
+    Project p;
+    QString err;
+    if (!Project::open(dir, &p, &err)) {
+        return false;
+    }
+    Example e;
+    e.dir = p.dir;
+    e.name = p.name;
+    e.lang = p.lang;
+    e.about = describeSource(readText(p.path(p.mainFile())));
+    e.copyId = p.id;
+    // A Rust example of the same name as a Lua or C one ("birds") gets its own copy.
+    if (p.lang == Project::Lang::Rust && QFileInfo::exists(osExamples() + "/" + p.id + ".pda") &&
+        !QFileInfo(dir).canonicalFilePath().startsWith(QFileInfo(osExamples()).canonicalFilePath() + "/")) {
+        e.copyId = p.id + "-rs";
+    }
+    *out = e;
+    return true;
+}
+
+QList<Example> listExamples()
+{
+    QStringList dirs;
+    for (const QString &d : folders(osExamples())) {
+        if (QFileInfo(d).fileName() != "crash.pda") { // a test, not an example
+            dirs << d;
+        }
+    }
+    QString sdk = rustSdkDir();
+    if (!sdk.isEmpty()) {
+        dirs << folders(sdk + "/examples") << folders(sdk + "/tests");
+    }
+    QList<Example> out;
+    for (const QString &d : dirs) {
+        Example e;
+        if (exampleAt(d, &e)) {
+            out << e;
+        }
+    }
+    std::stable_sort(out.begin(), out.end(), [](const Example &a, const Example &b) {
+        if (a.lang != b.lang) {
+            return langOrder(a.lang) < langOrder(b.lang);
+        }
+        return a.name.compare(b.name, Qt::CaseInsensitive) < 0;
+    });
+    return out;
+}
+
+QString standaloneCargoToml(const QString &text, const QString &srcDir, const QString &sdkDir)
+{
+    // The SDK's shared package values.
+    QHash<QString, QString> shared;
+    QString section;
+    static const QRegularExpression keyValue("^([A-Za-z0-9_-]+)\\s*=\\s*(.+)$");
+    for (const QString &raw : readText(sdkDir + "/Cargo.toml").split('\n')) {
+        QString l = raw.trimmed();
+        if (l.startsWith('[')) {
+            section = l;
+        } else if (section == "[workspace.package]") {
+            auto m = keyValue.match(l);
+            if (m.hasMatch()) {
+                shared.insert(m.captured(1), m.captured(2));
+            }
+        }
+    }
+    static const QRegularExpression inherited("^([A-Za-z0-9_-]+)\\.workspace\\s*=\\s*true\\s*$");
+    static const QRegularExpression relPath("path\\s*=\\s*\"([^\"]+)\"");
+    QStringList out;
+    bool hasWorkspace = false;
+    section.clear();
+    for (const QString &line : text.split('\n')) {
+        QString l = line.trimmed();
+        if (l.startsWith('[')) {
+            section = l;
+            hasWorkspace = hasWorkspace || l == "[workspace]";
+        }
+        auto m = inherited.match(l);
+        if (m.hasMatch() && section == "[package]") {
+            if (shared.contains(m.captured(1))) {
+                out << m.captured(1) + " = " + shared.value(m.captured(1));
+            }
+            continue;
+        }
+        if (section.contains("dependencies") && l.contains('{')) {
+            auto p = relPath.match(line);
+            if (p.hasMatch() && QDir::isRelativePath(p.captured(1))) {
+                QString abs = QDir::cleanPath(QDir(srcDir).absoluteFilePath(p.captured(1)));
+                QString fixed = line;
+                fixed.replace(p.capturedStart(1), p.capturedLength(1), QDir::fromNativeSeparators(abs));
+                out << fixed;
+                continue;
+            }
+        }
+        out << line;
+    }
+    QString s = out.join('\n');
+    if (!hasWorkspace) {
+        if (!s.endsWith('\n')) {
+            s += '\n';
+        }
+        s += "\n# Its own workspace, wherever the folder is.\n[workspace]\n";
+    }
+    return s;
+}
+
+bool copyExample(const Example &e, const QString &parent, QString *target, QString *error)
+{
+    *target = parent + "/" + e.copyId + ".pda";
+    if (QFileInfo::exists(*target)) {
+        return true; // made before: the user's copy, maybe changed
+    }
+    Project src;
+    if (!Project::open(e.dir, &src, error)) {
+        return false;
+    }
+    src.id = e.copyId;
+    if (!src.copyTo(parent, error)) {
+        return false;
+    }
+    if (e.lang == Project::Lang::Rust) {
+        QString sdk = rustSdkDir();
+        QString toml = standaloneCargoToml(readText(e.dir + "/Cargo.toml"), e.dir,
+                                           sdk.isEmpty() ? QDir::cleanPath(e.dir + "/../..") : sdk);
+        QFile f(*target + "/Cargo.toml");
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(toml.toUtf8()) < 0) {
+            *error = QObject::tr("Cannot write %1.").arg(f.fileName());
+            return false;
+        }
+    }
+    return true;
+}

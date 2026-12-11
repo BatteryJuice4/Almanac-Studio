@@ -1,6 +1,8 @@
 // mainwindow.cpp — Almanac Studio's main window.
 #include "mainwindow.h"
 
+#include "examples.h"
+
 #include "nativebuild.h"
 
 #include <QAction>
@@ -346,7 +348,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(manager_, &ProjectManager::openProject, this, [this](const QString &d) { openProject(d); });
     connect(manager_, &ProjectManager::newProject, this, &MainWindow::newProject);
     connect(manager_, &ProjectManager::browse, this, &MainWindow::chooseProject);
-    connect(manager_, &ProjectManager::openExample, this, &MainWindow::openExampleNamed);
+    connect(manager_, &ProjectManager::openExample, this, [this](const QString &d) { openExampleNamed(d); });
     setCentralWidget(center_);
 
     // The docks: moved, tabbed together, floated or closed by the user; each workspace
@@ -1290,39 +1292,46 @@ void MainWindow::chooseProject()
 
 void MainWindow::openExample()
 {
+    const QList<Example> all = listExamples();
     QStringList names;
-    QDirIterator it(QStringLiteral(ALMANAC_OS_DIR "/sdk/examples"), {"*.pda"}, QDir::Dirs);
-    while (it.hasNext()) {
-        names << QFileInfo(it.next()).fileName();
+    for (const Example &e : all) {
+        QString lang = e.lang == Project::Lang::C ? tr("C") : e.lang == Project::Lang::Rust ? tr("Rust") : tr("Lua");
+        names << tr("%1 (%2)").arg(e.name, lang);
     }
-    names.sort();
-    names.removeAll("crash.pda");
+    if (names.isEmpty()) {
+        QMessageBox::information(this, tr("Open Example"), tr("No examples found."));
+        return;
+    }
     bool ok;
-    QString pick =
-        QInputDialog::getItem(this, tr("Open Example"),
-                              tr("A copy goes into your projects folder:"), names, 0, false, &ok);
+    QString pick = QInputDialog::getItem(
+        this, tr("Open Example"),
+        rustSdkDir().isEmpty() ? tr("A copy goes into your projects folder (Rust examples need the Almanac Rust SDK):")
+                               : tr("A copy goes into your projects folder:"),
+        names, 0, false, &ok);
     if (ok) {
-        openExampleNamed(pick);
+        openExampleNamed(all.at(names.indexOf(pick)).dir);
     }
 }
 
-// A copy of an SDK example in the projects folder (made once), opened.
-void MainWindow::openExampleNamed(const QString &pick)
+// A copy of an example (examples.h) in the projects folder (made once), opened.
+bool MainWindow::openExampleNamed(const QString &dir)
 {
     if (!confirmUnsaved()) {
-        return;
+        return false;
     }
-    QString target = projectsFolder() + "/" + pick;
-    if (!QFileInfo::exists(target)) {
-        Project src;
-        QString err;
-        if (!Project::open(QStringLiteral(ALMANAC_OS_DIR "/sdk/examples/") + pick, &src, &err) ||
-            !src.copyTo(projectsFolder(), &err)) {
-            QMessageBox::warning(this, tr("Open Example"), err);
-            return;
-        }
+    Example e;
+    QString target, err;
+    // A bare folder name is one of the OS's examples ("tally.pda").
+    QString from = QDir::isAbsolutePath(dir) ? dir : QStringLiteral(ALMANAC_OS_DIR "/sdk/examples/") + dir;
+    if (!exampleAt(from, &e)) {
+        QMessageBox::warning(this, tr("Open Example"), tr("%1 is not an example.").arg(from));
+        return false;
     }
-    openProject(target);
+    if (!copyExample(e, projectsFolder(), &target, &err)) {
+        QMessageBox::warning(this, tr("Open Example"), err);
+        return false;
+    }
+    return openProject(target);
 }
 
 bool MainWindow::openProject(const QString &dir)

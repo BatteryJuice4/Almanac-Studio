@@ -63,14 +63,18 @@ src/        project (packages, install; Lua, C, Rust), nativebuild (builds C/Rus
             langfiles (string files lang/<tag>.txt, read with os/lang.c),
             form (model, Lua out and in) + formdesigner (palette, canvas, fields),
             theme (palettes, style sheet, icons drawn in code),
-            mainwindow, main (command line, --screenshot, --show icon|details, --theme)
+            examples (Lua/C from os/sdk/examples, Rust from `cargo pda sdk`'s examples/
+            and tests/; copies made standalone; $ALMANAC_RUST_SDK overrides),
+            mainwindow, main (command line, --screenshot, --show icon|details, --theme,
+            --example FOLDER)
 tests/      test_project (template, ids, install, syntax, error locations),
             test_package (icons, manifests, package check), test_form (Lua round trip),
             test_designer (the designer driven by mouse and keys),
             test_device (runs Tally, a failing app, a generated form; the debugger),
             test_guide (the guide's pages, pictures, call lookup, F1),
             test_native (C and Rust projects: template, build, errors, install, run;
-            the Rust part needs cargo-pda), test_settings (Project Settings)
+            the Rust part needs cargo-pda), test_settings (Project Settings),
+            test_examples (the examples list, Rust copies, the language filter)
 os/         the Almanac OS repo (submodule, pinned)
 ```
 
@@ -149,7 +153,9 @@ Done so far:
   Folder, Remove from List) and Examples (Copy and Edit); tiles show the app's icon or
   first letter. `test_settings::recentProjects` (QSettings in test mode).
 
-**All seven steps are done (2026-12-11).** Ideas not yet asked for: a command palette,
+**All seven steps are done (2026-12-11).** Then (user, 2026-12-11): Rust examples and
+the Project Manager's language filter (All / Lua / C / Rust, `manager/lang`; headings
+per language under All; the last tab kept, `manager/tab`); `test_examples`. Ideas not yet asked for: a command palette,
 editor tabs per workspace that remember their order, a form-preview zoom.
 
 ## Progress (Phase 14 in `os/CLAUDE.md`)

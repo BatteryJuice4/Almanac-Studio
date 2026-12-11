@@ -17,8 +17,9 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   closed (View menu). Each workspace remembers its own arrangement; View ▸ Reset Layout
   puts it back.
 - **Project Manager** at start (File ▸ Project Manager, Ctrl+Shift+Q): your recent
-  projects with their icons, the SDK's examples (Copy and Edit), New Project and Open
-  Folder. Preferences can open the last project instead.
+  projects with their icons, the examples (Copy and Edit), New Project and Open
+  Folder, filtered by language (All, Lua, C, Rust; remembered) and by a search that also
+  reads each example's description. Preferences can open the last project instead.
 - **Files** dock: icons by kind, and a right-click menu for New File, New Folder and New
   Form, Rename (F2), Delete (Del, to the trash), Copy Path and Show in Folder.
 - **Problems** dock: shortly after you type, it lists Lua syntax errors (in the editors'
@@ -28,8 +29,11 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   its string files on one page, saved with Save or Save All.
 - **Projects** are app packages: a folder named `<id>.pda` (`main.lua`,
   `manifest.json`, `icon.pbm`, more `.lua` modules). File ▸ New Project makes one from a
-  template; File ▸ Open Example copies one of the SDK's examples into your projects
-  folder (`~/Documents/Almanac Projects`).
+  template; File ▸ Open Example copies an example into your projects folder
+  (`~/Documents/Almanac Projects`). Lua and C examples come from the OS's SDK; Rust
+  examples from the Almanac Rust SDK your `cargo-pda` belongs to (its `examples/` and
+  `tests/` apps, found with `cargo pda sdk`; the copy uses that SDK's `pda` crate, like
+  `cargo pda new`). A Rust example named like a Lua one is copied as `<id>-rs.pda`.
 - **C and Rust apps** (native code, the guide's "Native apps" chapter): File ▸ New
   Project ▸ Language. A C project comes from `os/sdk/templates/c` (CMake, `src/main.c`);
   a Rust one from the Almanac Rust SDK's `cargo pda new` (`Cargo.toml`, `src/lib.rs`).

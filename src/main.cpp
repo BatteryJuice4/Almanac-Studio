@@ -43,10 +43,11 @@ int main(int argc, char **argv)
     QCommandLineOption raiseOpt("raise", "Bring a dock to the front (files, problems, ...).", "dock");
     QCommandLineOption wsOpt("workspace", "Show a workspace: design, script, device or guide.", "name");
     QCommandLineOption themeOpt("theme", "Use this theme for this run: dark, light or system.", "name");
+    QCommandLineOption exampleOpt("example", "Open an example's copy (its folder, or tally.pda).", "folder");
     QCommandLineOption showOpt("show", "Show Project Settings (icon, details) for the screenshot.",
                                "dialog");
     cli.addOptions(
-        {runOpt, panelOpt, openOpt, shotOpt, waitOpt, tapOpt, showOpt, breakOpt, guideOpt, themeOpt, wsOpt, raiseOpt});
+        {runOpt, panelOpt, openOpt, shotOpt, waitOpt, tapOpt, showOpt, breakOpt, guideOpt, themeOpt, wsOpt, raiseOpt, exampleOpt});
     cli.process(app);
     if (cli.isSet(themeOpt)) {
         QString t = cli.value(themeOpt);
@@ -71,7 +72,8 @@ int main(int argc, char **argv)
     if (project.isEmpty() && !cli.isSet(shotOpt) && QSettings().value("ui/openLast", false).toBool()) {
         project = QSettings().value("lastProject").toString();
     }
-    bool opened = !project.isEmpty() && w.openProject(project);
+    bool opened = cli.isSet(exampleOpt) ? w.openExampleNamed(cli.value(exampleOpt))
+                                        : !project.isEmpty() && w.openProject(project);
     if (!opened) {
         w.showManager();
     }

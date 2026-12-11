@@ -1,0 +1,195 @@
+// test_examples.cpp — the examples list (examples.h) and the Project Manager's language
+// filter, with a fake Rust SDK ($ALMANAC_RUST_SDK).
+#include <QDir>
+#include <QFile>
+#include <QLabel>
+#include <QListWidget>
+#include <QSettings>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QtTest>
+
+#include "examples.h"
+#include "projectmanager.h"
+
+namespace
+{
+void write(const QString &path, const QByteArray &text)
+{
+    QDir().mkpath(QFileInfo(path).path());
+    QFile f(path);
+    QVERIFY(f.open(QIODevice::WriteOnly));
+    f.write(text);
+}
+
+const QByteArray kMemberToml = "[package]\n"
+                               "name = \"birds\"\n"
+                               "description = \"Birds in Rust\"\n"
+                               "version.workspace = true\n"
+                               "edition.workspace = true\n"
+                               "license.workspace = true\n"
+                               "publish = false\n\n"
+                               "[lib]\npath = \"src/lib.rs\"\n\n"
+                               "[dependencies]\npda = { path = \"../../pda\" }\n";
+
+// A Rust app in the fake SDK.
+void rustApp(const QString &dir, const QByteArray &name, const QByteArray &about)
+{
+    write(dir + "/Cargo.toml", kMemberToml);
+    write(dir + "/manifest.json", "{\"name\": \"" + name + "\", \"version\": \"1.0\", \"native\": \"app.bin\"}");
+    write(dir + "/src/lib.rs", "//! " + name + ": " + about + "\n//! More words.\n#![no_std]\n");
+}
+} // namespace
+
+class TestExamples : public QObject
+{
+    Q_OBJECT
+    QTemporaryDir sdk_;
+
+  private slots:
+    void initTestCase()
+    {
+        QStandardPaths::setTestModeEnabled(true);
+        QSettings().clear();
+        write(sdk_.path() + "/Cargo.toml", "[workspace]\nmembers = []\n\n[workspace.package]\n"
+                                           "version = \"0.1.0\"\nedition = \"2021\"\nlicense = \"MIT\"\n");
+        write(sdk_.path() + "/pda/Cargo.toml", "[package]\nname = \"pda\"\n");
+        rustApp(sdk_.path() + "/tests/birds.pda", "Birds", "a test app for two sides (pda.h revision 27). Not this.");
+        rustApp(sdk_.path() + "/examples/hedge.pda", "Hedge", "an original maze game, in Rust");
+        qputenv("ALMANAC_RUST_SDK", sdk_.path().toUtf8());
+    }
+
+    void cleanupTestCase()
+    {
+        QSettings().clear();
+    }
+
+    void describes()
+    {
+        QCOMPARE(describeSource("-- Tiles: slide the numbered tiles into order, 1 at the top left and the gap at the\n"
+                                "-- bottom right. Tap a tile.\nlocal app = {}\n"),
+                 QString("Slide the numbered tiles into order, 1 at the top left and the gap at the bottom right."));
+        QCOMPARE(describeSource("/* Tally in C: the tutorial's app (sdk/examples/tally.pda) as a native app. It\n"
+                                " * draws.\n */\n#include <pda.h>\n"),
+                 QString("The tutorial's app (sdk/examples/tally.pda) as a native app."));
+        QCOMPARE(describeSource("//! Birds: a test app for revision 27 (two sides).\n//!\n//! Later.\n"),
+                 QString("A test app for revision 27 (two sides)."));
+        QCOMPARE(describeSource("local x = 1\n"), QString());
+    }
+
+    void standaloneToml()
+    {
+        QString t = standaloneCargoToml(QString::fromUtf8(kMemberToml), sdk_.path() + "/tests/birds.pda", sdk_.path());
+        QVERIFY(t.contains("version = \"0.1.0\"\n"));
+        QVERIFY(t.contains("edition = \"2021\"\n"));
+        QVERIFY(t.contains("license = \"MIT\"\n"));
+        QVERIFY(!t.contains(".workspace"));
+        QVERIFY(t.contains("path = \"src/lib.rs\"")); // the package's own paths stay
+        QVERIFY(t.contains("pda = { path = \"" + QDir::cleanPath(sdk_.path() + "/pda") + "\" }"));
+        QVERIFY(t.trimmed().endsWith("[workspace]"));
+        // made standalone twice: the same
+        QCOMPARE(standaloneCargoToml(t, "/elsewhere", sdk_.path()), t);
+    }
+
+    void listsAllThree()
+    {
+        QCOMPARE(rustSdkDir(), QDir::cleanPath(sdk_.path()));
+        const QList<Example> all = listExamples();
+        int lua = 0, c = 0, rust = 0;
+        int last = 0;
+        for (const Example &e : all) {
+            int order = e.lang == Project::Lang::Lua ? 0 : e.lang == Project::Lang::C ? 1 : 2;
+            QVERIFY(order >= last); // Lua, then C, then Rust
+            last = order;
+            (e.lang == Project::Lang::Lua ? lua : e.lang == Project::Lang::C ? c : rust)++;
+            QVERIFY(!e.dir.endsWith("crash.pda"));
+        }
+        QVERIFY(lua >= 5);
+        QVERIFY(c >= 1);
+        QCOMPARE(rust, 2);
+        Example birds, hedge;
+        QVERIFY(exampleAt(sdk_.path() + "/tests/birds.pda", &birds));
+        QVERIFY(exampleAt(sdk_.path() + "/examples/hedge.pda", &hedge));
+        QCOMPARE(birds.copyId, QString("birds-rs")); // the OS has a Lua Birds
+        QCOMPARE(hedge.copyId, QString("hedge"));
+        QCOMPARE(birds.about, QString("A test app for two sides (pda.h revision 27)."));
+        Example luaBirds;
+        QVERIFY(exampleAt(QStringLiteral(ALMANAC_OS_DIR "/sdk/examples/birds.pda"), &luaBirds));
+        QCOMPARE(luaBirds.copyId, QString("birds"));
+    }
+
+    void copiesRust()
+    {
+        QTemporaryDir out;
+        Example birds;
+        QVERIFY(exampleAt(sdk_.path() + "/tests/birds.pda", &birds));
+        QString target, err;
+        QVERIFY2(copyExample(birds, out.path(), &target, &err), qPrintable(err));
+        QCOMPARE(target, out.path() + "/birds-rs.pda");
+        Project p;
+        QVERIFY(Project::open(target, &p, &err));
+        QCOMPARE(p.lang, Project::Lang::Rust);
+        QCOMPARE(p.id, QString("birds-rs"));
+        QFile f(target + "/Cargo.toml");
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QByteArray toml = f.readAll();
+        QVERIFY(toml.contains("[workspace]"));
+        QVERIFY(!toml.contains("../../pda"));
+        f.close();
+        // a second time keeps the user's copy
+        write(target + "/src/lib.rs", "// changed\n");
+        QVERIFY(copyExample(birds, out.path(), &target, &err));
+        QFile lib(target + "/src/lib.rs");
+        QVERIFY(lib.open(QIODevice::ReadOnly));
+        QCOMPARE(lib.readAll(), QByteArray("// changed\n"));
+    }
+
+    void filters()
+    {
+        ProjectManager m;
+        auto *list = m.findChild<QListWidget *>();
+        m.showExamples(true);
+        auto selectable = [list]() {
+            int n = 0;
+            for (int i = 0; i < list->count(); ++i) {
+                n += (list->item(i)->flags() & Qt::ItemIsSelectable) ? 1 : 0;
+            }
+            return n;
+        };
+        QCOMPARE(m.language(), -1);
+        QVERIFY(!(list->item(0)->flags() & Qt::ItemIsSelectable)); // the "Lua (n)" heading
+        int every = selectable();
+        QCOMPARE(list->count(), every + 3); // three headings
+        m.setLanguage(int(Project::Lang::Rust));
+        QCOMPARE(list->count(), 2); // no headings when one language is shown
+        QCOMPARE(list->currentItem()->data(Qt::UserRole).toString(), QDir::cleanPath(sdk_.path() + "/tests/birds.pda")); // by name
+        QCOMPARE(QSettings().value("manager/lang").toInt(), int(Project::Lang::Rust));
+        m.setLanguage(int(Project::Lang::Lua));
+        QVERIFY(selectable() >= 5 && selectable() < every);
+        if (qEnvironmentVariableIsSet("STUDIO_EX_SHOT")) {
+            m.setLanguage(-1);
+            m.resize(1000, 640);
+            m.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&m));
+            m.grab().save(qEnvironmentVariable("STUDIO_EX_SHOT"));
+        }
+
+        // no Rust SDK: Rust shows how to get one
+        qputenv("ALMANAC_RUST_SDK", "/no/such/sdk");
+        ProjectManager none;
+        none.showExamples(true);
+        none.setLanguage(int(Project::Lang::Rust));
+        auto *list2 = none.findChild<QListWidget *>();
+        QCOMPARE(list2->count(), 0);
+        bool told = false;
+        for (QLabel *l : none.findChildren<QLabel *>()) {
+            told = told || l->text().contains("Almanac Rust SDK");
+        }
+        QVERIFY(told);
+        qputenv("ALMANAC_RUST_SDK", sdk_.path().toUtf8());
+        QSettings().clear();
+    }
+};
+
+QTEST_MAIN(TestExamples)
+#include "test_examples.moc"

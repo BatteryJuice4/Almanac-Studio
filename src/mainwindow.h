@@ -37,6 +37,9 @@ class MainWindow : public QMainWindow
     ~MainWindow() override;
 
     bool openProject(const QString &dir);
+    // Copies an example (its folder, or an OS example's folder name such as "tally.pda")
+    // into the projects folder the first time, and opens the copy.
+    bool openExampleNamed(const QString &dir);
     // Opens a package file (relative path): forms the designer made open in it, unless
     // asText; returns the text editor, or nullptr for a form or on failure.
     CodeEditor *openFile(const QString &rel, bool asText = false);
@@ -79,7 +82,6 @@ class MainWindow : public QMainWindow
     void newProject();
     void chooseProject();
     void openExample();
-    void openExampleNamed(const QString &folder);
     class ProjectManager *manager_;
     bool managerShown_ = false;
     class QToolBar *mainBar_;

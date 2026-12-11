@@ -4,9 +4,13 @@
 // Manager.
 #pragma once
 
+#include <QList>
 #include <QStringList>
 #include <QWidget>
 
+#include "examples.h"
+
+class QButtonGroup;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -24,12 +28,15 @@ class ProjectManager : public QWidget
     static void removeRecent(const QString &dir);
     void refresh(); // reads the list and the projects again
     void showExamples(bool on); // the Examples tab, or Your Projects
+    // The language filter: -1 all, else a Project::Lang (saved as "manager/lang").
+    void setLanguage(int lang);
+    int language() const;
 
   signals:
     void openProject(const QString &dir);
     void newProject();
     void browse();
-    void openExample(const QString &name); // a folder name in os/sdk/examples
+    void openExample(const QString &dir); // an example's folder (examples.h)
 
   private:
     void fill();
@@ -37,6 +44,9 @@ class ProjectManager : public QWidget
     QString chosen() const;
 
     QTabBar *tabs_;
+    QButtonGroup *langs_;
+    QList<Example> examples_;
+    bool examplesRead_ = false;
     QLineEdit *find_;
     QListWidget *list_;
     QPushButton *open_, *remove_, *show_;

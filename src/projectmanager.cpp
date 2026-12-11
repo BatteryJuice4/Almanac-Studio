@@ -2,6 +2,7 @@
 #include "projectmanager.h"
 
 #include <QDateTime>
+#include <QButtonGroup>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDirIterator>
@@ -15,6 +16,7 @@
 #include <QPushButton>
 #include <QSettings>
 #include <QTabBar>
+#include <QToolButton>
 #include <QUrl>
 #include <QVBoxLayout>
 
@@ -25,6 +27,7 @@
 namespace
 {
 const int kRecentMax = 30;
+const int kAllButton = 9; // the All button's id: QButtonGroup takes -1 as "choose one"
 
 // A project's launcher icon on a white tile, as the device shows it.
 QIcon tile(const QString &dir, const QString &name)
@@ -93,13 +96,36 @@ ProjectManager::ProjectManager(QWidget *parent) : QWidget(parent)
     tabs_->addTab(tr("Your Projects"));
     tabs_->addTab(tr("Examples"));
     tabs_->setExpanding(false);
+    // All / Lua / C / Rust, for both tabs
+    langs_ = new QButtonGroup(this);
+    langs_->setExclusive(true);
+    auto *langRow = new QHBoxLayout;
+    langRow->setSpacing(2);
+    const QList<QPair<QString, int>> choices{{tr("All"), -1},
+                                             {tr("Lua"), int(Project::Lang::Lua)},
+                                             {tr("C"), int(Project::Lang::C)},
+                                             {tr("Rust"), int(Project::Lang::Rust)}};
+    for (const auto &c : choices) {
+        auto *b = new QToolButton;
+        b->setText(c.first);
+        b->setCheckable(true);
+        b->setAutoRaise(true);
+        b->setMinimumWidth(44);
+        b->setToolTip(c.second < 0 ? tr("Every language") : tr("Only %1 apps").arg(c.first));
+        langs_->addButton(b, c.second < 0 ? kAllButton : c.second);
+        langRow->addWidget(b);
+    }
+    {
+        int saved = QSettings().value("manager/lang", -1).toInt();
+        QAbstractButton *b = saved >= 0 ? langs_->button(saved) : nullptr;
+        (b ? b : langs_->button(kAllButton))->setChecked(true);
+    }
     find_ = new QLineEdit;
     find_->setPlaceholderText(tr("Filter projects"));
     find_->setClearButtonEnabled(true);
     list_ = new QListWidget;
     list_->setIconSize(QSize(48, 48));
     list_->setSpacing(2);
-    list_->setUniformItemSizes(true);
     empty_ = new QLabel;
     empty_->setAlignment(Qt::AlignCenter);
     empty_->setWordWrap(true);
@@ -142,11 +168,18 @@ ProjectManager::ProjectManager(QWidget *parent) : QWidget(parent)
             QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(c).path()));
         }
     });
-    connect(tabs_, &QTabBar::currentChanged, this, [this]() {
+    // the tab last shown (Examples while there are no projects yet)
+    tabs_->setCurrentIndex(QSettings().value("manager/tab", recent().isEmpty() ? 1 : 0).toInt() == 1 ? 1 : 0);
+    connect(tabs_, &QTabBar::currentChanged, this, [this](int i) {
+        QSettings().setValue("manager/tab", i);
         find_->clear();
         fill();
     });
     connect(find_, &QLineEdit::textChanged, this, &ProjectManager::fill);
+    connect(langs_, &QButtonGroup::idClicked, this, [this]() {
+        QSettings().setValue("manager/lang", language());
+        fill();
+    });
     connect(list_, &QListWidget::currentRowChanged, this, &ProjectManager::updateButtons);
 
     auto *side = new QVBoxLayout;
@@ -160,6 +193,8 @@ ProjectManager::ProjectManager(QWidget *parent) : QWidget(parent)
 
     auto *top = new QHBoxLayout;
     top->addWidget(tabs_);
+    top->addSpacing(16);
+    top->addLayout(langRow);
     top->addStretch(1);
     top->addWidget(find_);
     auto *left = new QVBoxLayout;
@@ -180,7 +215,23 @@ ProjectManager::ProjectManager(QWidget *parent) : QWidget(parent)
 
 void ProjectManager::refresh()
 {
+    examplesRead_ = false;
     fill();
+}
+
+void ProjectManager::setLanguage(int lang)
+{
+    if (QAbstractButton *b = langs_->button(lang < 0 ? kAllButton : lang)) {
+        b->setChecked(true);
+        QSettings().setValue("manager/lang", lang);
+        fill();
+    }
+}
+
+int ProjectManager::language() const
+{
+    int id = langs_->checkedId();
+    return id == kAllButton || id < 0 ? -1 : id;
 }
 
 void ProjectManager::showExamples(bool on)
@@ -198,58 +249,110 @@ void ProjectManager::fill()
 {
     const bool examples = tabs_->currentIndex() == 1;
     const QString needle = find_->text().trimmed();
+    const int lang = language();
+    auto matches = [&](const QString &a, const QString &b, const QString &c) {
+        return needle.isEmpty() || a.contains(needle, Qt::CaseInsensitive) ||
+               b.contains(needle, Qt::CaseInsensitive) || c.contains(needle, Qt::CaseInsensitive);
+    };
     list_->clear();
-    QStringList dirs;
+    find_->setPlaceholderText(examples ? tr("Filter examples") : tr("Filter projects"));
+    auto header = [this](const QString &text) {
+        auto *h = new QListWidgetItem(text, list_);
+        h->setFlags(Qt::ItemIsEnabled); // not chosen, not opened
+        QFont f = list_->font();
+        f.setBold(true);
+        h->setFont(f);
+        h->setForeground(palette().placeholderText());
+        h->setSizeHint(QSize(0, 30));
+    };
+    int shown = 0;
     if (examples) {
-        QDirIterator it(QStringLiteral(ALMANAC_OS_DIR "/sdk/examples"), {"*.pda"}, QDir::Dirs);
-        while (it.hasNext()) {
-            QString d = it.next();
-            if (QFileInfo(d).fileName() != "crash.pda") { // a test, not an example
-                dirs << d;
+        if (!examplesRead_) {
+            examples_ = listExamples();
+            examplesRead_ = true;
+        }
+        const bool haveRust = !rustSdkDir().isEmpty();
+        for (Project::Lang l : {Project::Lang::Lua, Project::Lang::C, Project::Lang::Rust}) {
+            if (lang >= 0 && lang != int(l)) {
+                continue;
+            }
+            QList<const Example *> group;
+            for (const Example &e : examples_) {
+                if (e.lang == l && matches(e.name, e.about, QFileInfo(e.dir).fileName())) {
+                    group << &e;
+                }
+            }
+            if (lang < 0 && (!group.isEmpty() || (l == Project::Lang::Rust && !haveRust && needle.isEmpty()))) {
+                header(l == Project::Lang::Rust && !haveRust
+                           ? tr("Rust: install the Almanac Rust SDK to see its examples")
+                           : tr("%1 (%2)").arg(langName(l)).arg(group.size()));
+            }
+            for (const Example *e : group) {
+                QString second = e->about.isEmpty() ? QFileInfo(e->dir).fileName() : e->about;
+                auto *it = new QListWidgetItem(tile(e->dir, e->name), e->name + "\n" + second, list_);
+                it->setData(Qt::UserRole, e->dir);
+                it->setToolTip(QString("<b>%1</b> (%2)<br>%3<br><i>%4</i>")
+                                   .arg(e->name.toHtmlEscaped(), langName(e->lang), e->about.toHtmlEscaped(),
+                                        QDir::toNativeSeparators(e->dir).toHtmlEscaped()));
+                it->setSizeHint(QSize(0, 58));
+                ++shown;
             }
         }
-        dirs.sort();
     } else {
-        dirs = recent();
+        for (const QString &d : recent()) {
+            Project p;
+            QString err;
+            bool ok = Project::open(d, &p, &err);
+            if (lang >= 0 && (!ok || int(p.lang) != lang)) {
+                continue;
+            }
+            QString name = ok ? p.name : QFileInfo(d).completeBaseName();
+            QString second;
+            if (!ok) {
+                second = tr("Missing: %1").arg(d);
+            } else {
+                QDateTime when = QSettings().value("recentTimes/" + QString::fromLatin1(d.toUtf8().toHex())).toDateTime();
+                second = when.isValid() ? tr("%1 · %2 · opened %3").arg(langName(p.lang), QDir::toNativeSeparators(d),
+                                                                        QLocale().toString(when, QLocale::ShortFormat))
+                                        : tr("%1 · %2").arg(langName(p.lang), QDir::toNativeSeparators(d));
+            }
+            if (!matches(name, d, QString())) {
+                continue;
+            }
+            auto *it = new QListWidgetItem(tile(d, name), name + "\n" + second, list_);
+            it->setData(Qt::UserRole, d);
+            it->setSizeHint(QSize(0, 58));
+            if (!ok) {
+                it->setForeground(palette().placeholderText());
+            }
+            ++shown;
+        }
     }
-    for (const QString &d : dirs) {
-        Project p;
-        QString err;
-        bool ok = Project::open(d, &p, &err);
-        QString name = ok ? p.name : QFileInfo(d).completeBaseName();
-        QString second;
-        if (examples) {
-            second = tr("%1 · %2").arg(langName(p.lang), QFileInfo(d).fileName());
-        } else if (!ok) {
-            second = tr("Missing: %1").arg(d);
-        } else {
-            QDateTime when = QSettings().value("recentTimes/" + QString::fromLatin1(d.toUtf8().toHex())).toDateTime();
-            second = when.isValid() ? tr("%1 · %2 · opened %3").arg(langName(p.lang), QDir::toNativeSeparators(d),
-                                                                    QLocale().toString(when, QLocale::ShortFormat))
-                                    : tr("%1 · %2").arg(langName(p.lang), QDir::toNativeSeparators(d));
-        }
-        if (!needle.isEmpty() && !name.contains(needle, Qt::CaseInsensitive) && !d.contains(needle, Qt::CaseInsensitive)) {
-            continue;
-        }
-        auto *it = new QListWidgetItem(tile(d, name), name + "\n" + second, list_);
-        it->setData(Qt::UserRole, examples ? QFileInfo(d).fileName() : d);
-        it->setSizeHint(QSize(0, 58));
-        if (!ok) {
-            it->setForeground(palette().placeholderText());
-        }
-    }
-    bool none = list_->count() == 0;
+    bool none = shown == 0 && list_->count() == 0;
     list_->setVisible(!none);
     empty_->setVisible(none);
-    empty_->setText(!needle.isEmpty() ? tr("Nothing matches \"%1\".").arg(needle)
-                    : examples       ? tr("No examples found.")
-                                     : tr("No projects yet.\n\nMake one with New Project, open a folder named "
-                                          "<id>.pda with Open Folder, or start from one of the Examples."));
+    QString langWord = lang >= 0 ? langName(Project::Lang(lang)) + " " : QString();
+    if (!needle.isEmpty()) {
+        empty_->setText(tr("Nothing matches \"%1\".").arg(needle));
+    } else if (examples && lang == int(Project::Lang::Rust) && rustSdkDir().isEmpty()) {
+        empty_->setText(tr("Rust examples come with the Almanac Rust SDK.\n\nInstall Rust (rustup.rs), then run "
+                           "\"cargo install --path cargo-pda\" in the SDK's folder, and open Studio again."));
+    } else if (examples) {
+        empty_->setText(tr("No %1examples found.").arg(langWord));
+    } else if (lang >= 0) {
+        empty_->setText(tr("No %1projects yet.").arg(langWord));
+    } else {
+        empty_->setText(tr("No projects yet.\n\nMake one with New Project, open a folder named "
+                           "<id>.pda with Open Folder, or start from one of the Examples."));
+    }
     open_->setText(examples ? tr("&Copy and Edit") : tr("&Edit"));
     remove_->setVisible(!examples);
     show_->setVisible(!examples);
-    if (list_->count() > 0) {
-        list_->setCurrentRow(0);
+    for (int i = 0; i < list_->count(); ++i) {
+        if (list_->item(i)->flags() & Qt::ItemIsSelectable) {
+            list_->setCurrentRow(i);
+            break;
+        }
     }
     updateButtons();
 }
