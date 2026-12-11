@@ -98,6 +98,9 @@ class SimDevice : public QObject
     void paused(const DebugStop &stop); // the app stopped in the debugger
     void resumed();
     void shellOutput(const QByteArray &bytes);
+    // Input that reached the running device (the test recorder listens).
+    void penSent(int what, int x, int y); // Pen
+    void keySent(int simlibKey, bool down);
 
   private:
     static void onFrame(void *ctx, const uint32_t *rgb, int w, int h);
@@ -108,6 +111,7 @@ class SimDevice : public QObject
     QString dataDir_;
     std::thread thread_;
     std::atomic<bool> running_{false};
+    int runs_ = 0; // starts (the GUI thread's)
     std::atomic<bool> framePending_{false};
     std::atomic<bool> paused_{false};
     mutable QMutex mutex_;

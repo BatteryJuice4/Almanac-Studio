@@ -63,6 +63,18 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   wavy lines in the editor and entries in Problems. clangd reads the build's
   `build/sim/compile_commands.json` (Studio's builds write it); before the first build it
   uses the SDK's headers. rust-analyzer's `cargo check` runs when a file is saved.
+- **Tests** (2026-12-11): the Tests tab records a test while you use the app. **Record**
+  asks for a name, then starts the app on a fresh device. What you do is written down as
+  the SDK's test script (`tap`, `stroke`, `down`/`up` for a hold, `key`, a `wait` for a
+  pause of a second or more), and **Check Screen** (Ctrl+K) marks where the screen is
+  compared. Stop Recording saves `tests/<name>.txt`, then plays it back to make its
+  pictures in `tests/ref/`. **Run** (Ctrl+F5 runs them all) plays each script on a fresh
+  device in a separate Studio process with no window (`almanac-studio --run-test
+  tests/NAME.txt`, the same code as `pda-sim --headless --script`; C and Rust apps are
+  built first). A failed check opens the test's picture, what the run saw, and the
+  pixels that differ; **Use the New Picture** keeps the new one when the app is right.
+  Studio never installs or packs `tests/`. The script and its pictures also work with
+  pda-sim (the guide's "Testing your app").
 - **Run (F5)** saves, checks every `.lua` file with the device's own Lua compiler, copies
   the package onto the simulated device's card and starts it. **Restart** runs it again
   from the top; **Stop** (Shift+F5) closes it (its `stop()` runs, as on the device).

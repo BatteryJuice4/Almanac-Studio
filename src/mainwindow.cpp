@@ -68,6 +68,7 @@
 #include "simdevice.h"
 #include "ptyshell.h"
 #include "terminalview.h"
+#include "testspanel.h"
 #include "simlib.h"
 #include "simview.h"
 #include "langfiles.h"
@@ -402,6 +403,36 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(problems_, &QTreeWidget::itemClicked, problems_, &QTreeWidget::itemActivated);
     dock("problems", tr("Problems"), problems_);
     makeTerminals();
+    tests_ = new TestsPanel(device_, this);
+    dock("tests", tr("Tests"), tests_);
+    connect(docks_["tests"], &QDockWidget::visibilityChanged, tests_, [this](bool on) {
+        if (on) {
+            tests_->refresh();
+        }
+    });
+    connect(tests_, &TestsPanel::runRequested, this, &MainWindow::runTests);
+    connect(tests_, &TestsPanel::recordRequested, this, [this](const QString &name) {
+        recordName_ = name;
+        if (!project_.isNative()) { // a native app's device is erased when its build ends
+            device_->erase();
+        }
+        if (!run()) {
+            recordName_.clear();
+        }
+    });
+    connect(tests_, &TestsPanel::openScript, this, [this](const QString &rel, int line) {
+        if (CodeEditor *ed = openFile(rel, true)) {
+            if (line > 0) {
+                ed->goToLine(line);
+            }
+        }
+    });
+    connect(tests_, &TestsPanel::note, this, [this](const QString &t) { console_->addNote(t); });
+    connect(tests_, &TestsPanel::finished, this, [this](int passed, int failed) {
+        statusBar()->showMessage(failed ? tr("Tests: %1 passed, %2 failed.").arg(passed).arg(failed)
+                                        : tr("Tests: %1 passed.").arg(passed),
+                                 6000);
+    });
     problemsTimer_ = new QTimer(this);
     problemsTimer_->setSingleShot(true);
     problemsTimer_->setInterval(600);
@@ -556,6 +587,27 @@ void MainWindow::buildMenus()
         endPreview();
     });
     stopAct_->setEnabled(false);
+    runMenu->addSeparator();
+    runMenu->addAction(tr("Run &Tests"), QKeySequence(Qt::CTRL | Qt::Key_F5), this, [this]() {
+        showDock("tests");
+        tests_->refresh();
+        runTests(listTests(project_), false);
+    });
+    runMenu->addAction(tr("&Record a Test..."), this, [this]() {
+        showDock("tests");
+        if (tests_->recorder()->isRecording()) {
+            tests_->stopRecording();
+        } else {
+            tests_->askRecord();
+        }
+    });
+    runMenu->addAction(tr("Check the &Screen (while recording)"), QKeySequence(Qt::CTRL | Qt::Key_K), this, [this]() {
+        if (tests_->recorder()->isRecording()) {
+            QString n = tests_->recorder()->check();
+            statusBar()->showMessage(tr("The test checks the screen here (%1).").arg(n), 3000);
+        }
+    });
+    runMenu->addSeparator();
     runMenu->addAction(tr("Check Syntax"), QKeySequence(Qt::CTRL | Qt::Key_B), this, [this]() {
         saveAll();
         if (checkSyntax()) {
@@ -757,8 +809,8 @@ void MainWindow::buildMenus()
         wsActs_ << a;
     }
     view->addSeparator();
-    for (const char *k : {"files", "scene", "controls", "inspector", "output", "problems", "terminal", "deviceshell",
-                          "debugger", "device"}) {
+    for (const char *k : {"files", "scene", "controls", "inspector", "output", "problems", "tests", "terminal",
+                          "deviceshell", "debugger", "device"}) {
         view->addAction(docks_[k]->toggleViewAction());
     }
     view->addSeparator();
@@ -1258,7 +1310,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
         put("files", Qt::LeftDockWidgetArea);
         put("device", Qt::RightDockWidgetArea);
         put("output", Qt::BottomDockWidgetArea);
-        for (const char *k : {"problems", "terminal", "deviceshell", "debugger"}) {
+        for (const char *k : {"problems", "tests", "terminal", "deviceshell", "debugger"}) {
             put(k, Qt::BottomDockWidgetArea);
             tabifyDockWidget(docks_["output"], docks_[k]);
         }
@@ -1281,6 +1333,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
             put(k, Qt::BottomDockWidgetArea);
             tabifyDockWidget(docks_["output"], docks_[k]);
         }
+        hide("tests");
         docks_["output"]->raise();
         hide("deviceshell");
         hide("debugger");
@@ -1295,7 +1348,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
         }
         put("files", Qt::LeftDockWidgetArea);
         put("output", Qt::RightDockWidgetArea);
-        for (const char *k : {"problems", "deviceshell", "terminal", "debugger"}) {
+        for (const char *k : {"problems", "tests", "deviceshell", "terminal", "debugger"}) {
             put(k, Qt::RightDockWidgetArea);
             tabifyDockWidget(docks_["output"], docks_[k]);
         }
@@ -1309,6 +1362,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
         }
         hide("files");
         hide("problems");
+        hide("tests");
         hide("output");
         hide("terminal");
         hide("deviceshell");
@@ -1535,6 +1589,8 @@ bool MainWindow::openProject(const QString &dir)
         delete w;
     }
     project_ = p;
+    tests_->setProject(p);
+    recordName_.clear();
     startCodeHelp();
     breaks_.clear();
     for (const QString &b : QSettings().value("breakpoints/" + p.dir).toStringList()) {
@@ -2068,6 +2124,44 @@ bool MainWindow::run()
     return startOnDevice();
 }
 
+void MainWindow::showDock(const char *name)
+{
+    if (QDockWidget *d = docks_.value(name)) {
+        d->show();
+        d->raise();
+    }
+}
+
+void MainWindow::runTests(const QStringList &names, bool updateRefs)
+{
+    if (!project_.isOpen() || names.isEmpty()) {
+        if (project_.isOpen()) {
+            statusBar()->showMessage(tr("No tests yet: Record one in the Tests panel."), 5000);
+        }
+        return;
+    }
+    if (!saveAll()) {
+        return;
+    }
+    if (project_.isNative()) { // the runs use the app built for this PC
+        if (build_->isRunning()) {
+            statusBar()->showMessage(tr("A build is running: try again when it ends."), 4000);
+            return;
+        }
+        testsToRun_ = names;
+        testsUpdate_ = updateRefs;
+        afterBuild_ = AfterBuild::Tests;
+        if (!build_->start(project_, false)) {
+            afterBuild_ = AfterBuild::Nothing;
+        }
+        return;
+    }
+    if (!checkSyntax()) {
+        return;
+    }
+    tests_->runTests(names, updateRefs, panel_->currentData().toString());
+}
+
 bool MainWindow::startOnDevice()
 {
     QString err;
@@ -2080,6 +2174,14 @@ bool MainWindow::startOnDevice()
     sendBreakpoints();
     device_->start(project_.id, panel_->currentData().toString(), color_->isChecked());
     view_->setFocus();
+    if (!recordName_.isEmpty()) { // Tests > Record: from the app's first screen
+        tests_->beginRecording(recordName_, panel_->currentData().toString(), color_->isChecked());
+        recordName_.clear();
+        showDock("device");
+        statusBar()->showMessage(tr("Recording a test: use the app; Ctrl+K checks the screen; Stop Recording "
+                                    "in the Tests panel ends it."));
+        return true;
+    }
     statusBar()->showMessage(tr("Running. Click the device to use it: the mouse is the stylus, "
                                 "and arrows, H (Home) and Tab (Menu) are its buttons."));
     return true;
@@ -2120,7 +2222,11 @@ void MainWindow::onBuildDone(bool ok)
     if (!ok) {
         console_->addLine(3, "build", tr("The build failed."));
         statusBar()->showMessage(tr("The build failed: see the console."));
+        recordName_.clear();
         return;
+    }
+    if (next == AfterBuild::Run && !recordName_.isEmpty()) {
+        device_->erase(); // a recording starts on a fresh device
     }
     if (next == AfterBuild::Run) {
         if (checkPackageNow(true)) {
@@ -2132,6 +2238,8 @@ void MainWindow::onBuildDone(bool ok)
         packTo(buildCard_);
     } else if (next == AfterBuild::Publish) {
         uploadPackage(buildCard_);
+    } else if (next == AfterBuild::Tests) {
+        tests_->runTests(testsToRun_, testsUpdate_, panel_->currentData().toString());
     } else {
         statusBar()->showMessage(tr("Built."), 4000);
     }
@@ -2755,6 +2863,7 @@ void MainWindow::showManager()
             delete guide_;
         }
         project_ = Project();
+        tests_->setProject(project_);
         console_->clear();
         files_->setRootPath(QString());
         tree_->setRootIndex(QModelIndex());

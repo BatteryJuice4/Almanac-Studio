@@ -5,17 +5,26 @@
 //                  [--break FILE:LINE]... [--guide PAGE.md|pda.CALL] [--theme dark|light|system]
 //                  [--workspace design|script|device|guide]
 //
+//   almanac-studio --run-test SCRIPT --project DIR [--work DIR] [--update-refs] [--panel NAME]
+//
+// --run-test runs one app test with no window (apptests.h: the Tests panel runs each in
+// its own process this way) and exits with the failed checks, or 100.
+//
 // --screenshot saves the window after --wait milliseconds (default 1500) and quits: with
 // QT_QPA_PLATFORM=offscreen it checks the window without a screen.
 #include <QApplication>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
+#include <QDir>
+#include <QFileInfo>
 #include <QCommandLineParser>
 #include <QDockWidget>
 #include <QSettings>
 #include <QTimer>
 
 #include "api_names.h"
+#include "apptests.h"
 #include "codeeditor.h"
 #include "guideview.h"
 #include "formdesigner.h"
@@ -23,8 +32,42 @@
 #include "simdevice.h"
 #include "theme.h"
 
+static int runTest(int argc, char **argv)
+{
+    QCoreApplication app(argc, argv);
+    QCoreApplication::setOrganizationName("Almanac");
+    QCoreApplication::setApplicationName("Almanac Studio");
+    QCommandLineParser cli;
+    cli.addOption({"run-test", "Runs an app test.", "script"});
+    cli.addOption({"project", "The app's project folder.", "dir"});
+    cli.addOption({"work", "Where the device and what it saw go.", "dir"});
+    cli.addOption({"update-refs", "Saves the pictures instead of comparing."});
+    cli.addOption({"panel", "The panel.", "name"});
+    cli.process(app);
+    QString project = cli.value("project");
+    if (project.isEmpty()) { // the script's folder is <project>/tests
+        project = QFileInfo(cli.value("run-test")).absoluteDir().absolutePath() + "/..";
+    }
+    Project p;
+    QString err;
+    if (!Project::open(QDir::cleanPath(QDir(project).absolutePath()), &p, &err)) {
+        std::fprintf(stderr, "%s\n", qPrintable(err));
+        return 100;
+    }
+    QString work = cli.value("work");
+    if (work.isEmpty()) {
+        work = testWorkDir(p);
+    }
+    return runTestCommand(cli.value("run-test"), p.dir, cli.isSet("update-refs"), cli.value("panel"), work);
+}
+
 int main(int argc, char **argv)
 {
+    for (int i = 1; i < argc; i++) {
+        if (std::strcmp(argv[i], "--run-test") == 0) {
+            return runTest(argc, argv);
+        }
+    }
     QApplication app(argc, argv);
     QApplication::setOrganizationName("Almanac");
     QApplication::setApplicationName("Almanac Studio");

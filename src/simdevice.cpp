@@ -33,14 +33,22 @@ void SimDevice::start(const QString &app, const QString &panel, bool color)
     opt.device = speed_.isEmpty() ? nullptr : speedUtf8_.constData();
     opt.device_speed = !speed_.isEmpty();
     running_ = true;
+    int run = ++runs_;
     emit runningChanged(true);
-    thread_ = std::thread([this, opt]() {
+    thread_ = std::thread([this, opt, run]() {
         simlib_host_t host = {this, &SimDevice::onFrame, &SimDevice::onLog, &SimDevice::onPaused,
                               &SimDevice::onShell};
         simlib_run(&opt, &host);
         running_ = false;
+        // not if it was started again meanwhile (it arrives after the new start)
         QMetaObject::invokeMethod(
-            this, [this]() { emit runningChanged(false); }, Qt::QueuedConnection);
+            this,
+            [this, run]() {
+                if (run == runs_ && !running_) {
+                    emit runningChanged(false);
+                }
+            },
+            Qt::QueuedConnection);
     });
 }
 
@@ -130,6 +138,7 @@ void SimDevice::pen(Pen what, int x, int y)
                    : what == PenMove ? SIMLIB_PEN_MOVE
                                      : SIMLIB_PEN_UP,
                    x, y);
+        emit penSent(int(what), x, y);
     }
 }
 
@@ -137,6 +146,7 @@ void SimDevice::key(int simlibKey, bool down)
 {
     if (running_) {
         simlib_key((simlib_key_t)simlibKey, down);
+        emit keySent(simlibKey, down);
     }
 }
 

@@ -132,6 +132,14 @@ class MainWindow : public QMainWindow
     bool lspHadCommands_ = false; // clangd started with build/sim's compile_commands.json
     QList<Issue> runIssues_, packageIssues_;
     class QTreeWidget *problems_;
+    // The Tests dock (testspanel.h): runs build a native app first; a recording starts the
+    // app on a fresh device.
+    class TestsPanel *tests_ = nullptr;
+    void runTests(const QStringList &names, bool updateRefs);
+    void showDock(const char *name);
+    QString recordName_; // the test to record once the app starts
+    QStringList testsToRun_;
+    bool testsUpdate_ = false;
     // The Terminal docks: a shell on this computer and the device's command line.
     void makeTerminals();
     void startPcShell(bool fresh);
@@ -144,7 +152,7 @@ class MainWindow : public QMainWindow
     void applyDefaultLayout(Workspace w);
     static QString workspaceName(Workspace w);
     static bool inWorkspace(QWidget *tab, Workspace w);
-    static constexpr int kLayoutVersion = 4;
+    static constexpr int kLayoutVersion = 5;
     Workspace ws_ = Script;
     bool wsSet_ = false;
     QMap<QString, QByteArray> states_; // workspace -> its docks (saveState)
@@ -175,7 +183,7 @@ class MainWindow : public QMainWindow
 
     Project project_;
     class NativeBuild *build_;
-    enum class AfterBuild { Nothing, Run, Install, Pack, Publish } afterBuild_ = AfterBuild::Nothing;
+    enum class AfterBuild { Nothing, Run, Install, Pack, Publish, Tests } afterBuild_ = AfterBuild::Nothing;
     QString buildCard_;           // the card for AfterBuild::Install, the file for Pack/Publish
     class StoreClient *store_;
     QString publishStore_, publishToken_, publishNotes_, publishChanges_;
