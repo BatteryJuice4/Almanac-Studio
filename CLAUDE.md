@@ -122,6 +122,11 @@ Done so far:
   `controls`, `scene`, `inspector` through `formStacks_`; the designer deletes them. The
   Design layout: Scene + Controls tabbed over Files on the left, Inspector right, Output
   below. `kLayoutVersion` 2. Test `test_designer::docked`.
+- Step 4 (2026-12-11): the Files dock's icons (`FileIcons`, the theme's by kind; forms
+  get the form icon) and its menu (`filesMenu`): Open, Open as Text (forms), New File /
+  Folder / Form, Rename (F2), Delete (Del, to the trash, warns for main.lua and
+  manifest.json), Copy Path, Show in Folder; open tabs of a renamed or deleted file are
+  closed first (asking to save), a renamed open file opens again.
 
 ## Progress (Phase 14 in `os/CLAUDE.md`)
 

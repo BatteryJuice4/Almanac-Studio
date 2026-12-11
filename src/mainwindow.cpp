@@ -16,6 +16,8 @@
 #include <QFileInfo>
 #include <QFileSystemModel>
 #include <QFormLayout>
+#include <QAbstractFileIconProvider>
+#include <QClipboard>
 #include <QDialogButtonBox>
 #include <QDockWidget>
 #include <QStackedWidget>
@@ -66,6 +68,39 @@
 
 namespace
 {
+// The Files dock's icons: the theme's, by kind of file.
+class FileIcons : public QAbstractFileIconProvider
+{
+  public:
+    QIcon icon(IconType t) const override
+    {
+        return Theme::icon(t == Folder ? Theme::Folder : Theme::File);
+    }
+    QIcon icon(const QFileInfo &fi) const override
+    {
+        if (fi.isDir()) {
+            return Theme::icon(Theme::Folder);
+        }
+        QString s = fi.suffix().toLower();
+        if (s == "lua") {
+            return Theme::icon(fi.dir().dirName() == "forms" ? Theme::FileForm : Theme::FileLua);
+        }
+        if (s == "c" || s == "h" || s == "rs" || s == "toml" || fi.fileName() == "CMakeLists.txt") {
+            return Theme::icon(Theme::FileCode);
+        }
+        if (s == "json") {
+            return Theme::icon(Theme::FileJson);
+        }
+        if (s == "pbm" || s == "png" || s == "jpg") {
+            return Theme::icon(Theme::FileImage);
+        }
+        if (s == "txt" || s == "md") {
+            return Theme::icon(Theme::FileText);
+        }
+        return Theme::icon(Theme::File);
+    }
+};
+
 // Tabs hold text editors or form designers.
 QString tabPath(QWidget *w)
 {
@@ -138,6 +173,22 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     }
     tree_->header()->hide();
     tree_->setMinimumWidth(140);
+    files_->setIconProvider(new FileIcons);
+    files_->setReadOnly(false);
+    tree_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    tree_->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(tree_, &QTreeView::customContextMenuRequested, this, &MainWindow::filesMenu);
+    connect(Theme::instance(), &Theme::changed, tree_->viewport(), qOverload<>(&QWidget::update));
+    auto *del = new QAction(tr("Delete"), tree_);
+    del->setShortcut(QKeySequence::Delete);
+    del->setShortcutContext(Qt::WidgetShortcut);
+    connect(del, &QAction::triggered, this, [this]() { deleteFile(tree_->currentIndex()); });
+    tree_->addAction(del);
+    auto *ren = new QAction(tr("Rename"), tree_);
+    ren->setShortcut(QKeySequence(Qt::Key_F2));
+    ren->setShortcutContext(Qt::WidgetShortcut);
+    connect(ren, &QAction::triggered, this, [this]() { renameFile(tree_->currentIndex()); });
+    tree_->addAction(ren);
     connect(tree_, &QTreeView::activated, this, [this](const QModelIndex &i) {
         if (files_->isDir(i)) {
             return;
@@ -705,6 +756,156 @@ void MainWindow::showPreferences()
     QSettings().setValue("ui/theme", now == Theme::Light ? "light" : now == Theme::System ? "system" : "dark");
     if (now != was) {
         statusBar()->showMessage(tr("Theme: %1.").arg(Theme::name(now)), 4000);
+    }
+}
+
+// The open tab of a file (or of a file in a folder), or null.
+QWidget *MainWindow::tabOf(const QString &path) const
+{
+    for (int i = 0; i < tabs_->count(); i++) {
+        QString p = tabPath(tabs_->widget(i));
+        if (!p.isEmpty() && (p == path || p.startsWith(path + "/"))) {
+            return tabs_->widget(i);
+        }
+    }
+    return nullptr;
+}
+
+// Closes the open tabs of a file or folder; false if one has changes the user keeps.
+bool MainWindow::closeTabsOf(const QString &path)
+{
+    while (QWidget *w = tabOf(path)) {
+        if (tabModified(w)) {
+            auto b = QMessageBox::question(this, tr("Files"),
+                                           tr("Save the changes to %1 first?").arg(QFileInfo(tabPath(w)).fileName()),
+                                           QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
+            QString err;
+            if (b == QMessageBox::Cancel || (b == QMessageBox::Save && !saveTab(w, &err))) {
+                return false;
+            }
+        }
+        tabs_->removeTab(tabs_->indexOf(w));
+        delete w;
+    }
+    showWorkspaceFiles();
+    return true;
+}
+
+void MainWindow::filesMenu(const QPoint &at)
+{
+    if (!project_.isOpen()) {
+        return;
+    }
+    QModelIndex i = tree_->indexAt(at);
+    QString path = i.isValid() ? files_->filePath(i) : project_.dir;
+    bool dir = !i.isValid() || files_->isDir(i);
+    QString folder = dir ? path : QFileInfo(path).path();
+    QString rel = QDir(project_.dir).relativeFilePath(path);
+    QMenu m(this);
+    if (!dir) {
+        m.addAction(tr("Open"), this, [this, rel]() { rel == "icon.pbm" ? editIcon() : (void)openFile(rel); });
+        if (rel.startsWith("forms/") && rel.endsWith(".lua")) {
+            m.addAction(tr("Open as Text"), this, [this, rel]() { openFile(rel, true); });
+        }
+        m.addSeparator();
+    }
+    m.addAction(Theme::icon(Theme::FileText), tr("New File..."), this, [this, folder]() { newFileIn(folder, false); });
+    m.addAction(Theme::icon(Theme::Folder), tr("New Folder..."), this, [this, folder]() { newFileIn(folder, true); });
+    m.addAction(Theme::icon(Theme::FileForm), tr("New Form..."), this, &MainWindow::newForm);
+    if (i.isValid()) {
+        m.addSeparator();
+        m.addAction(tr("Rename..."), QKeySequence(Qt::Key_F2), this, [this, i]() { renameFile(i); });
+        m.addAction(tr("Delete"), QKeySequence::Delete, this, [this, i]() { deleteFile(i); });
+    }
+    m.addSeparator();
+    m.addAction(tr("Copy Path"), this, [path]() { QApplication::clipboard()->setText(path); });
+    m.addAction(tr("Show in Folder"), this,
+                [folder]() { QDesktopServices::openUrl(QUrl::fromLocalFile(folder)); });
+    m.exec(tree_->viewport()->mapToGlobal(at));
+}
+
+void MainWindow::newFileIn(const QString &folder, bool isDir)
+{
+    bool ok;
+    QString name = QInputDialog::getText(this, isDir ? tr("New Folder") : tr("New File"),
+                                         isDir ? tr("Folder name:") : tr("File name (for example util.lua):"),
+                                         QLineEdit::Normal, QString(), &ok)
+                       .trimmed();
+    if (!ok || name.isEmpty()) {
+        return;
+    }
+    if (name.contains('/') || name.contains('\\') || name.startsWith('.')) {
+        QMessageBox::warning(this, tr("Files"), tr("A name can't hold / or \\ or start with a dot."));
+        return;
+    }
+    QString path = folder + "/" + name;
+    if (QFileInfo::exists(path)) {
+        QMessageBox::warning(this, tr("Files"), tr("%1 already exists.").arg(name));
+        return;
+    }
+    if (isDir) {
+        QDir().mkpath(path);
+        return;
+    }
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly)) {
+        QMessageBox::warning(this, tr("Files"), tr("Cannot make %1.").arg(name));
+        return;
+    }
+    f.close();
+    openFile(QDir(project_.dir).relativeFilePath(path));
+}
+
+void MainWindow::renameFile(const QModelIndex &i)
+{
+    if (!i.isValid() || !project_.isOpen()) {
+        return;
+    }
+    QString path = files_->filePath(i), old = QFileInfo(path).fileName();
+    bool ok;
+    QString name = QInputDialog::getText(this, tr("Rename"), tr("New name for %1:").arg(old),
+                                         QLineEdit::Normal, old, &ok)
+                       .trimmed();
+    if (!ok || name.isEmpty() || name == old) {
+        return;
+    }
+    if (name.contains('/') || name.contains('\\') || name.startsWith('.')) {
+        QMessageBox::warning(this, tr("Files"), tr("A name can't hold / or \\ or start with a dot."));
+        return;
+    }
+    QString to = QFileInfo(path).path() + "/" + name;
+    if (QFileInfo::exists(to)) {
+        QMessageBox::warning(this, tr("Files"), tr("%1 already exists.").arg(name));
+        return;
+    }
+    bool wasOpen = tabOf(path) != nullptr;
+    if (!closeTabsOf(path)) {
+        return;
+    }
+    if (!QFile::rename(path, to)) {
+        QMessageBox::warning(this, tr("Files"), tr("Cannot rename %1.").arg(old));
+        return;
+    }
+    if (wasOpen && QFileInfo(to).isFile()) {
+        openFile(QDir(project_.dir).relativeFilePath(to));
+    }
+}
+
+void MainWindow::deleteFile(const QModelIndex &i)
+{
+    if (!i.isValid() || !project_.isOpen()) {
+        return;
+    }
+    QString path = files_->filePath(i), rel = QDir(project_.dir).relativeFilePath(path);
+    QString q = tr("Move %1 to the trash?").arg(rel);
+    if (rel == "main.lua" || rel == "manifest.json") {
+        q += "\n\n" + tr("The app can't run without it.");
+    }
+    if (QMessageBox::question(this, tr("Delete"), q) != QMessageBox::Yes || !closeTabsOf(path)) {
+        return;
+    }
+    if (!QFile::moveToTrash(path)) {
+        QMessageBox::warning(this, tr("Delete"), tr("Cannot move %1 to the trash.").arg(rel));
     }
 }
 

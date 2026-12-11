@@ -92,6 +92,13 @@ class MainWindow : public QMainWindow
     void endPreview();
     QWidget *addDocTab(QWidget *w, const QString &rel);
     void showTab(QWidget *tab);
+    // The Files dock: its menu, New File/Folder, Rename (F2), Delete (to the trash).
+    void filesMenu(const QPoint &at);
+    void newFileIn(const QString &folder, bool isDir);
+    void renameFile(const QModelIndex &i);
+    void deleteFile(const QModelIndex &i);
+    QWidget *tabOf(const QString &path) const;
+    bool closeTabsOf(const QString &path);
     void showWorkspaceFiles();
     void applyDefaultLayout(Workspace w);
     static QString workspaceName(Workspace w);
