@@ -173,6 +173,14 @@ remember their order.
 
 ## Next: round 3 and plugins (user, 2026-12-11) — planned
 
+Progress: **the MCP tool server, part 1, done 2026-12-11**: `mcpserver.{h,cpp}` (the
+protocol, no window), `mcplink.{h,cpp}` (a per-user `QLocalServer` with a token in the
+settings folder, and the `--mcp` bridge that answers by itself while Studio is away and
+replays `initialize` when it comes), `mcptools.{h,cpp}` (`StudioTools`, a friend of
+`MainWindow`: project, Problems, guide and device tools), Preferences ▸ AI, the status
+bar's "AI:" label; `tests/test_mcp.cpp`. Next: changing files with Accept/Undo, forms
+and tests tools, the guide page.
+
 Plan in `docs/plugins.md`. Plugins in sandboxed Lua plus helper programs (JSON over
 stdin/stdout, with permission); first kinds: commands and panels, linters, templates and
 form controls, build and run hooks; shared through the Almanac Store; selling planned,

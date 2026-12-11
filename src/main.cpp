@@ -6,6 +6,10 @@
 //                  [--workspace design|script|device|guide]
 //
 //   almanac-studio --run-test SCRIPT --project DIR [--work DIR] [--update-refs] [--panel NAME]
+//   almanac-studio --mcp
+//
+// --mcp is for AI programs: MCP on stdin/stdout, passed to the running Studio when
+// Preferences > AI allows it (mcplink.h, docs/ai.md).
 //
 // --run-test runs one app test with no window (apptests.h: the Tests panel runs each in
 // its own process this way) and exits with the failed checks, or 100.
@@ -31,6 +35,7 @@
 #include "findwidgets.h"
 #include "formdesigner.h"
 #include "mainwindow.h"
+#include "mcplink.h"
 #include "simdevice.h"
 #include "theme.h"
 
@@ -66,6 +71,9 @@ static int runTest(int argc, char **argv)
 int main(int argc, char **argv)
 {
     for (int i = 1; i < argc; i++) {
+        if (std::strcmp(argv[i], "--mcp") == 0) {
+            return runMcpBridge(argc, argv); // for AI programs (mcplink.h), no window
+        }
         if (std::strcmp(argv[i], "--run-test") == 0) {
             return runTest(argc, argv);
         }
@@ -92,7 +100,7 @@ int main(int argc, char **argv)
     QCommandLineOption wsOpt("workspace", "Show a workspace: design, script, device or guide.", "name");
     QCommandLineOption themeOpt("theme", "Use this theme for this run: dark, light or system.", "name");
     QCommandLineOption exampleOpt("example", "Open an example's copy (its folder, or tally.pda).", "folder");
-    QCommandLineOption showOpt("show", "Show Project Settings (icon, details) or Build Tools (buildtools) for the screenshot.",
+    QCommandLineOption showOpt("show", "Show Project Settings (icon, details), Build Tools (buildtools) or Preferences (preferences) for the screenshot.",
                                "dialog");
     QCommandLineOption selectOpt("select", "Choose this control in the form --open opened.", "name");
     QCommandLineOption handlerOpt("handler", "Go to the handler of this control of the form --open opened.",
@@ -199,6 +207,8 @@ int main(int argc, char **argv)
             QTimer::singleShot(wait / 2, &w, [&w, show]() {
                 if (show == "buildtools") {
                     w.showBuildTools(false);
+                } else if (show == "preferences") {
+                    w.showPreferences(); // modal: the screenshot is taken while it's open
                 } else if (show == "icon") {
                     w.editIcon();
                 } else {
@@ -212,6 +222,10 @@ int main(int argc, char **argv)
             if (auto *pal = w.findChild<CommandPalette *>(); pal && pal->isVisible()) {
                 QString o = out;
                 pal->grab().save(o.insert(o.lastIndexOf('.'), "-palette"));
+            }
+            if (QWidget *modal = QApplication::activeModalWidget()) { // OUT-dialog.png
+                QString o = out;
+                modal->grab().save(o.insert(o.lastIndexOf('.'), "-dialog"));
             }
             if (auto *bt = w.findChild<BuildToolsDialog *>(); bt && bt->isVisible()) {
                 QString o = out;

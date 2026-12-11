@@ -1,5 +1,8 @@
 // mainwindow.cpp — Almanac Studio's main window.
 #include "mainwindow.h"
+#include "mcptools.h"
+#include "mcpserver.h"
+#include "mcplink.h"
 
 #include "examples.h"
 
@@ -24,6 +27,8 @@
 #include <QDockWidget>
 #include <QStackedWidget>
 #include <QToolButton>
+#include <QSignalBlocker>
+#include <QGroupBox>
 #include <QDateTime>
 #include <QRegularExpression>
 #include <QTextBlock>
@@ -580,6 +585,20 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 
     speedLabel_ = new QLabel(this);
     statusBar()->addPermanentWidget(speedLabel_);
+    aiLabel_ = new QLabel(this);
+    aiLabel_->hide();
+    statusBar()->addPermanentWidget(aiLabel_);
+    mcp_ = new McpServer(this);
+    mcpTools_ = new StudioTools(this, mcp_);
+    connect(mcp_, &McpServer::toolCalled, this, [this](const QString &client, const QString &tool) {
+        console_->addNote(tr("AI (%1): %2").arg(client, tool));
+    });
+    if (QSettings().value("ai/allow", false).toBool()) {
+        QString err;
+        if (!setAiAccess(true, &err)) {
+            console_->addNote(tr("AI programs can't use Studio: %1").arg(err));
+        }
+    }
     buildMenus();
     if (!device_->speed().isEmpty()) {
         speedLabel_->setText(tr("Device speed: %1").arg(QFileInfo(device_->speed()).fileName()));
@@ -990,12 +1009,56 @@ void MainWindow::showPreferences()
     openLast->setChecked(QSettings().value("ui/openLast", false).toBool());
     connect(openLast, &QCheckBox::toggled, &d, [](bool on) { QSettings().setValue("ui/openLast", on); });
     form->addRow(tr("At start:"), openLast);
+
+    // AI programs (docs/ai.md): any program that speaks MCP; none is favoured.
+    auto *ai = new QGroupBox(tr("AI"), &d);
+    auto *al = new QVBoxLayout(ai);
+    auto *allow = new QCheckBox(tr("Let AI programs use Studio"), ai);
+    allow->setChecked(aiAccess());
+    allow->setToolTip(tr("AI programs that speak MCP (the Model Context Protocol) can then read the open "
+                         "project, run the app, look at the device's screen and use it. Only from this "
+                         "computer, and only while Studio runs."));
+    al->addWidget(allow);
+    QString cmd = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
+    auto *how = new QLabel(tr("In your AI program, add an MCP server (\"stdio\") that runs this command:"), ai);
+    how->setWordWrap(true);
+    al->addWidget(how);
+    auto *row = new QHBoxLayout;
+    auto *cmdEdit = new QLineEdit(QString("\"%1\" --mcp").arg(cmd), ai);
+    cmdEdit->setReadOnly(true);
+    cmdEdit->setCursorPosition(0);
+    auto *copy = new QPushButton(tr("Copy"), ai);
+    connect(copy, &QPushButton::clicked, ai, [cmdEdit]() { QApplication::clipboard()->setText(cmdEdit->text()); });
+    row->addWidget(cmdEdit, 1);
+    row->addWidget(copy);
+    al->addLayout(row);
+    auto *aiState = new QLabel(ai);
+    aiState->setWordWrap(true);
+    al->addWidget(aiState);
+    auto showState = [this, aiState]() {
+        QStringList who = mcpListen_ ? mcpListen_->clients() : QStringList();
+        aiState->setText(!aiAccess()       ? tr("Off: AI programs can't reach Studio.")
+                         : who.isEmpty() ? tr("On. No AI program is connected now.")
+                                         : tr("On. Connected: %1.").arg(who.join(", ")));
+    };
+    showState();
+    connect(allow, &QCheckBox::toggled, &d, [this, allow, showState](bool on) {
+        QString err;
+        if (!setAiAccess(on, &err)) {
+            QMessageBox::warning(allow->window(), tr("AI"), err);
+            QSignalBlocker b(allow);
+            allow->setChecked(false);
+        }
+        QSettings().setValue("ai/allow", aiAccess());
+        showState();
+    });
     auto *lay = new QVBoxLayout(&d);
     lay->addLayout(form);
+    lay->addWidget(ai);
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Close, &d);
     connect(bb, &QDialogButtonBox::rejected, &d, &QDialog::reject);
     lay->addWidget(bb);
-    d.resize(360, d.sizeHint().height());
+    d.resize(520, d.sizeHint().height());
     Theme::Kind was = Theme::kind();
     d.exec();
     Theme::Kind now = Theme::kind();
@@ -1239,6 +1302,7 @@ void MainWindow::refreshProblems()
         it->setData(0, Qt::UserRole, i.file);
         it->setData(0, Qt::UserRole + 1, i.line);
         it->setData(0, Qt::UserRole + 2, i.line < 0);
+        it->setData(0, Qt::UserRole + 3, i.level);
         errors += i.level >= 3;
     }
     if (all.isEmpty() && project_.isOpen()) {
@@ -2270,6 +2334,48 @@ bool MainWindow::run()
     return startOnDevice();
 }
 
+bool MainWindow::aiAccess() const
+{
+    return mcpListen_ && mcpListen_->isListening();
+}
+
+bool MainWindow::setAiAccess(bool on, QString *error)
+{
+    QString err;
+    if (on && !aiAccess()) {
+        if (!mcpListen_) {
+            mcpListen_ = new McpListener(mcp_, this);
+            connect(mcpListen_, &McpListener::clientsChanged, this, &MainWindow::updateAiLabel);
+        }
+        if (!mcpListen_->start(&err)) {
+            if (error) {
+                *error = err;
+            }
+            updateAiLabel();
+            return false;
+        }
+    } else if (!on && mcpListen_) {
+        mcpListen_->stop();
+    }
+    updateAiLabel();
+    return true;
+}
+
+void MainWindow::updateAiLabel()
+{
+    if (!aiAccess()) {
+        aiLabel_->hide();
+        return;
+    }
+    QStringList who = mcpListen_->clients();
+    who.removeDuplicates();
+    aiLabel_->setText(who.isEmpty() ? tr("AI: ready") : tr("AI: %1").arg(who.join(", ")));
+    aiLabel_->setToolTip(who.isEmpty() ? tr("AI programs may use Studio's tools (Preferences > AI); none is "
+                                            "connected now.")
+                                       : tr("Connected through MCP: %1").arg(who.join(", ")));
+    aiLabel_->show();
+}
+
 QString MainWindow::saveDeviceScreenshot()
 {
     QImage img = device_->frame();
@@ -2439,6 +2545,7 @@ bool MainWindow::startOnDevice()
 
 void MainWindow::onBuildLine(int level, const QString &text)
 {
+    emit outputLine(level, "build", text);
     console_->addLine(level, "build", text);
     if (level >= 3 && !text.trimmed().startsWith("-->")) {
         buildError_ = text.trimmed();
@@ -2462,6 +2569,7 @@ void MainWindow::onBuildDone(bool ok)
 {
     AfterBuild next = afterBuild_;
     afterBuild_ = AfterBuild::Nothing;
+    emit buildFinished(ok);
     buildShown_ = false;
     buildError_.clear();
     // clangd started before the first build had no compile_commands.json: it has one now
@@ -3013,6 +3121,7 @@ void MainWindow::stopDevice()
 
 void MainWindow::onLog(int level, const QString &tag, const QString &msg)
 {
+    emit outputLine(level, tag, msg);
     if (tag == "lua" && msg.startsWith(QString(kPreviewId) + ": area ")) {
         QStringList p = msg.split(' ');
         QSize area(p.value(2).toInt(), p.value(3).toInt());

@@ -67,6 +67,14 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   wavy lines in the editor and entries in Problems. clangd reads the build's
   `build/sim/compile_commands.json` (Studio's builds write it); before the first build it
   uses the SDK's headers. rust-analyzer's `cargo check` runs when a file is saved.
+- **AI programs** (2026-12-11, `docs/ai.md`): File ▸ Preferences ▸ AI ▸ **Let AI
+  programs use Studio**. Any AI program that speaks MCP (the Model Context Protocol) can
+  then use Studio's tools: read and search the open project, Problems, the SDK guide,
+  run and stop the app, take the device's screenshot, tap, draw strokes, press buttons,
+  type, and send simulator commands. In the AI program, add an MCP server ("stdio") that
+  runs `almanac-studio --mcp` (Preferences shows the full command, with Copy). Only from
+  this computer, only while Studio runs; the status bar shows who is connected and the
+  Output each tool used. No AI program is favoured. Changing files comes next.
 - **Small things** (2026-12-11): opening an example you copied before asks **Open My
   Copy** or **Copy Again**. Copy Again makes a fresh copy beside the first
   (`tally-2.pda`, named "Tally 2"). The form designer **zooms**: Fit, or 100-400% with

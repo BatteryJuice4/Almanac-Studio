@@ -41,6 +41,14 @@ class MainWindow : public QMainWindow
     // The device's screen as <project>/screenshots/<id>-<time>.png, also copied; its path
     // (empty if nothing is shown yet). The Device dock's picture button, Device > Screenshot.
     QString saveDeviceScreenshot();
+    // AI programs (docs/ai.md): Preferences > AI lets them use Studio's tools over MCP,
+    // through `almanac-studio --mcp`. False (and *error) if it can't listen.
+    bool setAiAccess(bool on, QString *error = nullptr);
+    bool aiAccess() const;
+    class McpServer *mcpServer() const
+    {
+        return mcp_;
+    }
     void openPalette(const QString &typed)
     {
         showPalette(typed);
@@ -90,10 +98,20 @@ class MainWindow : public QMainWindow
         return ws_;
     }
 
+  signals:
+    void outputLine(int level, const QString &tag, const QString &message); // the app's and builds'
+    void buildFinished(bool ok);
+
   protected:
     void closeEvent(QCloseEvent *e) override;
 
   private:
+    friend class StudioTools; // mcptools.h: AI programs' tools act on the window
+    class McpServer *mcp_ = nullptr;
+    class StudioTools *mcpTools_ = nullptr;
+    class McpListener *mcpListen_ = nullptr;
+    class QLabel *aiLabel_ = nullptr;
+    void updateAiLabel();
     void buildMenus();
     void newProject();
     void chooseProject();

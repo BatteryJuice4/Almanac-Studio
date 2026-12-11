@@ -89,6 +89,8 @@ add_library(studio_core STATIC
     src/apptests.cpp
     src/search.cpp
     src/buildtools.cpp
+    src/mcpserver.cpp
+    src/mcplink.cpp
 )
 target_include_directories(studio_core PUBLIC src PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/gen)
 target_compile_definitions(studio_core PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")
@@ -116,6 +118,7 @@ add_library(studio_ui STATIC
     src/testspanel.cpp
     src/findwidgets.cpp
     src/buildtoolsdialog.cpp
+    src/mcptools.cpp
 )
 target_link_libraries(studio_ui PUBLIC studio_core Qt6::Widgets)
 if(UNIX AND NOT APPLE)
@@ -134,7 +137,7 @@ target_include_directories(almanac-studio PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/ge
 enable_testing()
 find_package(Qt6 COMPONENTS Test)
 if(Qt6Test_FOUND)
-    foreach(t test_project test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode test_lsp test_apptests test_search test_buildtools test_window)
+    foreach(t test_project test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode test_lsp test_apptests test_search test_buildtools test_window test_mcp)
         add_executable(${t} tests/${t}.cpp)
         target_link_libraries(${t} PRIVATE studio_ui Qt6::Test)
         target_compile_definitions(${t} PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")
@@ -143,4 +146,6 @@ if(Qt6Test_FOUND)
     # the runs are Studio's own --run-test processes
     target_compile_definitions(test_apptests PRIVATE STUDIO_BIN="$<TARGET_FILE:almanac-studio>")
     add_dependencies(test_apptests almanac-studio)
+    target_compile_definitions(test_mcp PRIVATE STUDIO_BIN="$<TARGET_FILE:almanac-studio>")
+    add_dependencies(test_mcp almanac-studio)
 endif()
