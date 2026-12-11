@@ -99,11 +99,24 @@ class MainWindow : public QMainWindow
     void deleteFile(const QModelIndex &i);
     QWidget *tabOf(const QString &path) const;
     bool closeTabsOf(const QString &path);
+    // The Problems dock: Lua syntax (the editors' text, saved or not), the package check
+    // (Lua apps live; native apps at Check Package), the open forms' problems, and the
+    // last run's and build's errors.
+    struct Issue {
+        int level; // 2 warning, 3 error
+        QString source, file;
+        int line;
+        QString message;
+    };
+    void refreshProblems();
+    QList<Issue> runIssues_, packageIssues_;
+    class QTreeWidget *problems_;
+    QTimer *problemsTimer_;
     void showWorkspaceFiles();
     void applyDefaultLayout(Workspace w);
     static QString workspaceName(Workspace w);
     static bool inWorkspace(QWidget *tab, Workspace w);
-    static constexpr int kLayoutVersion = 2;
+    static constexpr int kLayoutVersion = 3;
     Workspace ws_ = Script;
     bool wsSet_ = false;
     QMap<QString, QByteArray> states_; // workspace -> its docks (saveState)

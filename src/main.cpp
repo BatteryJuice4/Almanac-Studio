@@ -9,6 +9,7 @@
 // QT_QPA_PLATFORM=offscreen it checks the window without a screen.
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QDockWidget>
 #include <QSettings>
 #include <QTimer>
 
@@ -39,12 +40,13 @@ int main(int argc, char **argv)
     QCommandLineOption guideOpt(
         "guide", "Show the guide: a page (tutorial.md) or a call (pda.button).", "page|call");
     QCommandLineOption breakOpt("break", "Set a breakpoint before --run.", "file:line");
+    QCommandLineOption raiseOpt("raise", "Bring a dock to the front (files, problems, ...).", "dock");
     QCommandLineOption wsOpt("workspace", "Show a workspace: design, script, device or guide.", "name");
     QCommandLineOption themeOpt("theme", "Use this theme for this run: dark, light or system.", "name");
     QCommandLineOption showOpt("show", "Open a dialog (icon, details) for the screenshot.",
                                "dialog");
     cli.addOptions(
-        {runOpt, panelOpt, openOpt, shotOpt, waitOpt, tapOpt, showOpt, breakOpt, guideOpt, themeOpt, wsOpt});
+        {runOpt, panelOpt, openOpt, shotOpt, waitOpt, tapOpt, showOpt, breakOpt, guideOpt, themeOpt, wsOpt, raiseOpt});
     cli.process(app);
     if (cli.isSet(themeOpt)) {
         QString t = cli.value(themeOpt);
@@ -87,6 +89,14 @@ int main(int argc, char **argv)
         if (cli.isSet(runOpt)) {
             w.run();
         }
+    }
+    for (const QString &d : cli.values(raiseOpt)) {
+        QTimer::singleShot(0, &w, [&w, d]() {
+            if (auto *dock = w.findChild<QDockWidget *>(d)) {
+                dock->show();
+                dock->raise();
+            }
+        });
     }
     if (cli.isSet(wsOpt)) {
         QString n = cli.value(wsOpt);

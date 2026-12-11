@@ -352,6 +352,41 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     dock("output", tr("Output"), consoleBox);
     dock("debugger", tr("Debugger"), dbg);
     dock("device", tr("Device"), deviceBox);
+    problems_ = new QTreeWidget;
+    problems_->setHeaderLabels({tr("Problem"), tr("Where"), tr("From")});
+    problems_->setRootIsDecorated(false);
+    problems_->header()->setStretchLastSection(false);
+    problems_->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+    problems_->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    problems_->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+    problems_->setToolTip(tr("Click a problem to go to it."));
+    connect(problems_, &QTreeWidget::itemActivated, this, [this](QTreeWidgetItem *it) {
+        QString rel = it->data(0, Qt::UserRole).toString();
+        int line = it->data(0, Qt::UserRole + 1).toInt();
+        bool form = it->data(0, Qt::UserRole + 2).toBool();
+        if (rel.isEmpty()) {
+            return;
+        }
+        if (rel == "manifest.json" && !form) {
+            editDetails();
+        } else if (form) {
+            openFile(rel);
+        } else if (CodeEditor *ed = openFile(rel, true)) {
+            if (line > 0) {
+                ed->goToLine(line);
+            }
+        }
+    });
+    connect(problems_, &QTreeWidget::itemClicked, problems_, &QTreeWidget::itemActivated);
+    dock("problems", tr("Problems"), problems_);
+    problemsTimer_ = new QTimer(this);
+    problemsTimer_->setSingleShot(true);
+    problemsTimer_->setInterval(600);
+    connect(problemsTimer_, &QTimer::timeout, this, &MainWindow::refreshProblems);
+    connect(files_, &QFileSystemModel::directoryLoaded, problemsTimer_, qOverload<>(&QTimer::start));
+    connect(files_, &QFileSystemModel::fileRenamed, problemsTimer_, qOverload<>(&QTimer::start));
+    connect(files_, &QFileSystemModel::rowsRemoved, problemsTimer_, qOverload<>(&QTimer::start));
+    connect(files_, &QFileSystemModel::rowsInserted, problemsTimer_, qOverload<>(&QTimer::start));
     // The form designer's panels: the current form's, or a note.
     for (auto k : {std::pair{"controls", tr("Controls")}, std::pair{"scene", tr("Scene")},
                    std::pair{"inspector", tr("Inspector")}}) {
@@ -479,6 +514,8 @@ void MainWindow::buildMenus()
     proj->addAction(tr("&Check Package"), this, [this]() {
         saveAll();
         checkPackageNow(false);
+        docks_["problems"]->show();
+        docks_["problems"]->raise();
     });
     proj->addAction(tr("Install to &Card..."), this, &MainWindow::installToCard);
     proj->addAction(tr("Make Package &File..."), this, &MainWindow::makePackageFile);
@@ -692,7 +729,7 @@ void MainWindow::buildMenus()
         wsActs_ << a;
     }
     view->addSeparator();
-    for (const char *k : {"files", "scene", "controls", "inspector", "output", "debugger", "device"}) {
+    for (const char *k : {"files", "scene", "controls", "inspector", "output", "problems", "debugger", "device"}) {
         view->addAction(docks_[k]->toggleViewAction());
     }
     view->addSeparator();
@@ -909,6 +946,80 @@ void MainWindow::deleteFile(const QModelIndex &i)
     }
 }
 
+void MainWindow::refreshProblems()
+{
+    QList<Issue> all;
+    if (project_.isOpen()) {
+        // Lua: what the editors hold now, else the file
+        for (const QString &rel : project_.luaFiles()) {
+            QByteArray text;
+            auto *ed = qobject_cast<CodeEditor *>(tabOf(project_.path(rel)));
+            if (ed && ed->path() == QDir::cleanPath(project_.path(rel))) {
+                text = ed->toPlainText().toUtf8();
+            } else {
+                QFile f(project_.path(rel));
+                if (!f.open(QIODevice::ReadOnly)) {
+                    continue;
+                }
+                text = f.readAll();
+            }
+            QString err = luaSyntaxError(text, project_.id + "/" + rel);
+            if (!err.isEmpty()) {
+                SourceLocation loc = findLocation(err, project_.id);
+                all << Issue{3, tr("Lua"), loc.file.isEmpty() ? rel : loc.file, loc.line,
+                             loc.message.isEmpty() ? err : loc.message};
+            }
+        }
+        if (!project_.isNative()) { // a native app's is checked once built
+            packageIssues_.clear();
+            for (const PackageIssue &i : checkPackage(project_)) {
+                packageIssues_ << Issue{i.level == PackageIssue::Error ? 3 : 2, tr("Package"), i.file, 0, i.message};
+            }
+        }
+        for (const Issue &pi : packageIssues_) {
+            // the package check reads the Lua too: its copy of a syntax error is left out
+            bool dup = false;
+            for (const Issue &li : all) {
+                dup = dup || (li.source == tr("Lua") && pi.file == li.file && pi.message.endsWith(li.message));
+            }
+            if (!dup) {
+                all << pi;
+            }
+        }
+        for (int i = 0; i < tabs_->count(); i++) {
+            if (auto *d = qobject_cast<FormDesigner *>(tabs_->widget(i))) {
+                QString rel = QDir(project_.dir).relativeFilePath(d->path());
+                for (const QString &p : d->form().problems()) {
+                    all << Issue{2, tr("Form"), rel, -1, p};
+                }
+            }
+        }
+        all << runIssues_;
+    }
+    std::stable_sort(all.begin(), all.end(), [](const Issue &a, const Issue &b) { return a.level > b.level; });
+    problems_->clear();
+    int errors = 0;
+    for (const Issue &i : all) {
+        QString where = i.file.isEmpty() ? QString() : i.line > 0 ? QString("%1:%2").arg(i.file).arg(i.line) : i.file;
+        auto *it = new QTreeWidgetItem(problems_, {i.message.section('\n', 0, 0), where, i.source});
+        it->setIcon(0, Theme::icon(i.level >= 3 ? Theme::Problem : Theme::Warning));
+        it->setToolTip(0, i.message);
+        it->setData(0, Qt::UserRole, i.file);
+        it->setData(0, Qt::UserRole + 1, i.line);
+        it->setData(0, Qt::UserRole + 2, i.line < 0);
+        errors += i.level >= 3;
+    }
+    if (all.isEmpty() && project_.isOpen()) {
+        auto *it = new QTreeWidgetItem(problems_, {tr("No problems found.")});
+        it->setIcon(0, Theme::icon(Theme::Check));
+        it->setForeground(0, palette().placeholderText());
+    }
+    QDockWidget *d = docks_["problems"];
+    d->setWindowTitle(all.isEmpty() ? tr("Problems") : tr("Problems (%1)").arg(all.size()));
+    d->toggleViewAction()->setText(tr("Problems"));
+    d->toggleViewAction()->setIcon(Theme::icon(errors ? Theme::Problem : all.isEmpty() ? Theme::Check : Theme::Warning));
+}
+
 QString MainWindow::workspaceName(Workspace w)
 {
     return w == Design ? "design" : w == Device ? "device" : w == Guide ? "guide" : "script";
@@ -945,7 +1056,9 @@ void MainWindow::applyDefaultLayout(Workspace w)
         put("device", Qt::RightDockWidgetArea);
         put("output", Qt::BottomDockWidgetArea);
         put("debugger", Qt::BottomDockWidgetArea);
+        put("problems", Qt::BottomDockWidgetArea);
         tabifyDockWidget(docks_["output"], docks_["debugger"]);
+        tabifyDockWidget(docks_["output"], docks_["problems"]);
         docks_["output"]->raise();
         resizeDocks({docks_["files"], docks_["device"]}, {190, 500}, Qt::Horizontal);
         resizeDocks({docks_["output"]}, {190}, Qt::Vertical);
@@ -961,6 +1074,9 @@ void MainWindow::applyDefaultLayout(Workspace w)
         docks_["scene"]->raise();
         put("inspector", Qt::RightDockWidgetArea);
         put("output", Qt::BottomDockWidgetArea);
+        put("problems", Qt::BottomDockWidgetArea);
+        tabifyDockWidget(docks_["output"], docks_["problems"]);
+        docks_["output"]->raise();
         hide("debugger");
         hide("device");
         resizeDocks({docks_["scene"], docks_["inspector"]}, {210, 300}, Qt::Horizontal);
@@ -974,7 +1090,9 @@ void MainWindow::applyDefaultLayout(Workspace w)
         put("files", Qt::LeftDockWidgetArea);
         put("output", Qt::RightDockWidgetArea);
         put("debugger", Qt::RightDockWidgetArea);
+        put("problems", Qt::RightDockWidgetArea);
         tabifyDockWidget(docks_["output"], docks_["debugger"]);
+        tabifyDockWidget(docks_["output"], docks_["problems"]);
         docks_["output"]->raise();
         hide("device");
         resizeDocks({docks_["files"], docks_["output"]}, {190, 420}, Qt::Horizontal);
@@ -984,6 +1102,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
             hide(k);
         }
         hide("files");
+        hide("problems");
         hide("output");
         hide("debugger");
         hide("device");
@@ -1204,6 +1323,9 @@ bool MainWindow::openProject(const QString &dir)
     console_->setAppId(p.id);
     console_->setProjectDir(p.dir);
     openFile(p.mainFile());
+    runIssues_.clear();
+    packageIssues_.clear();
+    refreshProblems();
     QSettings().setValue("lastProject", p.dir);
     updateTitle();
     statusBar()->showMessage(tr("Press F5 to run %1 on the simulated device.").arg(p.name));
@@ -1250,6 +1372,7 @@ CodeEditor *MainWindow::openFile(const QString &rel, bool asText)
         QMessageBox::warning(this, tr("Open"), err);
         return nullptr;
     }
+    connect(ed, &QPlainTextEdit::textChanged, problemsTimer_, qOverload<>(&QTimer::start));
     addDocTab(ed, rel);
     if (rel.endsWith(".lua")) {
         ed->setBreakpoints(breaks_.value(rel));
@@ -1302,6 +1425,7 @@ FormDesigner *MainWindow::openForm(const QString &rel)
         }
     });
     connect(d, &FormDesigner::formChanged, previewTimer_, qOverload<>(&QTimer::start));
+    connect(d, &FormDesigner::formChanged, problemsTimer_, qOverload<>(&QTimer::start));
     addDocTab(d, label);
     previewForm(d);
     return d;
@@ -1449,6 +1573,8 @@ bool MainWindow::run()
         statusBar()->showMessage(tr("Open or make a project first."), 4000);
         return false;
     }
+    runIssues_.clear(); // the last run's and build's errors
+    problemsTimer_->start();
     if (project_.isNative()) {
         // Build first (its output goes to the console); the device starts when it's done.
         if (!saveAll()) {
@@ -1505,6 +1631,8 @@ void MainWindow::onBuildLine(int level, const QString &text)
             return; // warnings stay in the console
         }
         buildShown_ = true;
+        runIssues_ << Issue{3, tr("Build"), loc.file, loc.line, loc.message};
+        problemsTimer_->start();
         showError(loc.file, loc.line, loc.message);
     }
 }
@@ -1636,6 +1764,11 @@ bool MainWindow::checkPackageNow(bool quietIfClean)
     }
     // A native app is checked after its build: for the device when installing to a card.
     QVector<PackageIssue> issues = checkPackage(project_, checkForDevice_);
+    packageIssues_.clear();
+    for (const PackageIssue &i : issues) {
+        packageIssues_ << Issue{i.level == PackageIssue::Error ? 3 : 2, tr("Package"), i.file, 0, i.message};
+    }
+    refreshProblems();
     bool errors = false;
     for (const PackageIssue &i : issues) {
         errors = errors || i.level == PackageIssue::Error;
@@ -2034,6 +2167,8 @@ void MainWindow::onLog(int level, const QString &tag, const QString &msg)
     if (tag == "lua" && msg.startsWith(project_.id + " stopped: ")) {
         SourceLocation loc = findLocation(msg, project_.id);
         QString first = msg.section('\n', 0, 0).mid(project_.id.size() + 10);
+        runIssues_ << Issue{3, tr("Run"), loc.file, loc.line, loc.line > 0 ? loc.message : first};
+        problemsTimer_->start();
         if (loc.line > 0) {
             showError(loc.file, loc.line, loc.message);
         } else {

@@ -52,7 +52,7 @@ void SimView::paintEvent(QPaintEvent *)
     p.fillRect(r.adjusted(-3, -3, 3, 3), hasFocus() ? palette().highlight() : palette().mid());
     if (f.isNull() || !device_->isRunning()) {
         p.fillRect(r, QColor(0xd8, 0xd8, 0xd0));
-        p.setPen(palette().text().color());
+        p.setPen(QColor(0x50, 0x50, 0x48)); // on the blank panel's grey, in either theme
         p.drawText(r, Qt::AlignCenter | Qt::TextWordWrap,
                    device_->isRunning() ? tr("Starting…") : tr("Not running.\nPress Run (F5)."));
         return;

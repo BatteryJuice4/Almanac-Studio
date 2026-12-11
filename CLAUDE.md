@@ -127,6 +127,13 @@ Done so far:
   Folder / Form, Rename (F2), Delete (Del, to the trash, warns for main.lua and
   manifest.json), Copy Path, Show in Folder; open tabs of a renamed or deleted file are
   closed first (asking to save), a renamed open file opens again.
+- Step 5 (2026-12-11): the Problems dock (`problems`, tabbed with Output; title with the
+  count): `refreshProblems()` 600 ms after typing, a form change or a file change: Lua
+  syntax of the editors' text (else the file), `checkPackage` for Lua apps (native: the
+  last Check Package's, `packageIssues_`; its copy of a syntax error is left out), open
+  forms' `problems()`, the last run's and build's errors (`runIssues_`, cleared by Run).
+  A click opens the place (manifest.json: App Details; forms: the designer). Project ▸
+  Check Package raises it. `--raise DOCK` for screenshots. `kLayoutVersion` 3.
 
 ## Progress (Phase 14 in `os/CLAUDE.md`)
 
