@@ -194,8 +194,18 @@ every-screen check done 2026-12-11:** `screencheck.{h,cpp}` (`screenKinds()`,
 state, and this laptop little memory), `screensdialog.{h,cpp}` (Device ▸ On Every
 Screen..., `--show screens` saves OUT-screens.png), the AI tool `every_screen`,
 `tests/test_screens.cpp`. A panel added to the simulator goes in `screenKinds()`. The
-edge checks run only for apps whose manifest says `"screen": "any"`. Next: format and
-rename.
+edge checks run only for apps whose manifest says `"screen": "any"`. **Format and
+rename done 2026-12-11:** `luacode.{h,cpp}` (our own Lua tokens, formatter and
+scope reader: `formatLua` never splits or joins lines, checks that the tokens are the same
+afterwards, and leaves every SDK example as it is; `luaPlaces`, `luaRenameProblem`),
+`codeformat.{h,cpp}` (clang-format, rustfmt), `renamedialog.{h,cpp}`,
+`LspClient::rename` (asks again on ContentModified), `CodeEditor::replaceText` (one Undo
+step, breakpoints kept), `MainWindow::renameLua`/`renameNative` (clangd is shown the app's
+unopened sources first). A rename opens the files it changes and saves nothing. Names that
+a form owns, the device's and the SDK's are refused. Lua fields are matched by the
+variable they are on; the others are offered unticked. `tests/test_{luacode,rename}.cpp`;
+`STUDIO_LUA_DIR` and `STUDIO_FORMAT_DIR` try the formatter on other apps. Next: the Git
+panel.
 
 Plan in `docs/plugins.md`. Plugins in sandboxed Lua plus helper programs (JSON over
 stdin/stdout, with permission); first kinds: commands and panels, linters, templates and

@@ -61,30 +61,37 @@ QList<BuildTool> buildTools(const QString &system)
 {
     // the system's package commands for the C tools
     struct Pkg {
-        const char *cmake, *cc, *ninja, *arm, *clangd;
+        const char *cmake, *cc, *ninja, *arm, *clangd, *format;
     };
     Pkg pkg{};
     if (system == "arch") {
-        pkg = {"sudo pacman -S cmake", "sudo pacman -S gcc", "sudo pacman -S ninja",
-               "sudo pacman -S arm-none-eabi-gcc arm-none-eabi-newlib", "sudo pacman -S clang"};
+        pkg = {"sudo pacman -S cmake", "sudo pacman -S gcc",
+               "sudo pacman -S ninja", "sudo pacman -S arm-none-eabi-gcc arm-none-eabi-newlib",
+               "sudo pacman -S clang", "sudo pacman -S clang"};
     } else if (system == "debian") {
-        pkg = {"sudo apt install cmake", "sudo apt install build-essential",
+        pkg = {"sudo apt install cmake",
+               "sudo apt install build-essential",
                "sudo apt install ninja-build",
                "sudo apt install gcc-arm-none-eabi libnewlib-arm-none-eabi",
-               "sudo apt install clangd"};
+               "sudo apt install clangd",
+               "sudo apt install clang-format"};
     } else if (system == "fedora") {
-        pkg = {"sudo dnf install cmake", "sudo dnf install gcc", "sudo dnf install ninja-build",
+        pkg = {"sudo dnf install cmake",
+               "sudo dnf install gcc",
+               "sudo dnf install ninja-build",
                "sudo dnf install arm-none-eabi-gcc-cs arm-none-eabi-newlib",
+               "sudo dnf install clang-tools-extra",
                "sudo dnf install clang-tools-extra"};
     } else if (system == "macos") {
-        pkg = {"brew install cmake", "xcode-select --install", "brew install ninja",
-               "brew install --cask gcc-arm-embedded", "brew install llvm"};
+        pkg = {"brew install cmake", "xcode-select --install",
+               "brew install ninja", "brew install --cask gcc-arm-embedded",
+               "brew install llvm",  "brew install clang-format"};
     } else if (system == "windows") {
-        pkg = {"winget install Kitware.CMake", "pacman -S mingw-w64-ucrt-x86_64-gcc",
+        pkg = {"winget install Kitware.CMake",     "pacman -S mingw-w64-ucrt-x86_64-gcc",
                "winget install Ninja-build.Ninja", "winget install Arm.GnuArmEmbeddedToolchain",
-               "winget install LLVM.LLVM"};
+               "winget install LLVM.LLVM",         "winget install LLVM.LLVM"};
     } else {
-        pkg = {"", "", "", "", ""};
+        pkg = {"", "", "", "", "", ""};
     }
     const QString rustup = system == "windows"
                                ? QStringLiteral("winget install Rustlang.Rustup")
@@ -128,6 +135,9 @@ QList<BuildTool> buildTools(const QString &system)
                    find("clangd"),
                    {"--version"},
                    pkg.clangd};
+    t << BuildTool{"clang-format", "clang-format",       QObject::tr("C apps: Format Document"),
+                   true,           find("clang-format"), {"--version"},
+                   pkg.format};
     t << BuildTool{"cargo",
                    QObject::tr("Rust (rustup)"),
                    QObject::tr("Rust apps: builds them"),
@@ -152,6 +162,13 @@ QList<BuildTool> buildTools(const QString &system)
     t << BuildTool{
         "rust-analyzer",       "rust-analyzer", QObject::tr("Rust apps: code help"), true,
         find("rust-analyzer"), {"--version"},   "rustup component add rust-analyzer"};
+    t << BuildTool{"rustfmt",
+                   "rustfmt",
+                   QObject::tr("Rust apps: Format Document"),
+                   true,
+                   find("rustfmt"),
+                   {"--version"},
+                   "rustup component add rustfmt"};
     // words for the rows that need them
     for (BuildTool &b : t) {
         if (b.key == "cargo-pda") {

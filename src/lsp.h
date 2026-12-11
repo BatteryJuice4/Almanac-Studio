@@ -27,6 +27,14 @@ struct LspCompletion {
     QString detail; // its type, "int"
 };
 
+struct LspEdit { // text to put in a range of a file
+    QString path;
+    int line = 1, col = 0, endLine = 1, endCol = 0;
+    QString text;
+};
+// `text` with the edits whose path is `path` made.
+QString applyLspEdits(const QString &text, const QString &path, const QList<LspEdit> &edits);
+
 struct LspLocation {
     QString path;
     int line = 1, col = 0;
@@ -70,6 +78,10 @@ class LspClient : public QObject
                     std::function<void(const QList<LspLocation> &)> done);
     void hover(const QString &path, int line, int col, std::function<void(const QString &)> done);
 
+    // Every change that gives the name there a new one; no edits and why, if it can't.
+    void rename(const QString &path, int line, int col, const QString &name,
+                std::function<void(const QList<LspEdit> &, const QString &error)> done, int tries = 15);
+
     static QString languageFor(const QString &path); // "c", "rust", or empty
 
   signals:
@@ -80,6 +92,8 @@ class LspClient : public QObject
 
   private:
     using Reply = std::function<void(const QJsonValue &result)>;
+    int errorCode_ = 0;
+    QString error_; // the server's reason, while a reply to a failed request runs
     void request(const QString &method, const QJsonObject &params, Reply reply);
     void notify(const QString &method, const QJsonObject &params);
     void send(const QJsonObject &msg, bool evenBeforeReady = false);

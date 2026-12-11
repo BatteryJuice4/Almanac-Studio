@@ -36,8 +36,8 @@ void TestBuildTools::hints()
     for (const BuildTool &t : buildTools("arch")) {
         keys << t.key;
     }
-    QCOMPARE(keys, QStringList({"cmake", "cc", "ninja", "arm", "clangd", "cargo", "target",
-                                "cargo-pda", "rust-analyzer"}));
+    QCOMPARE(keys, QStringList({"cmake", "cc", "ninja", "arm", "clangd", "clang-format", "cargo", "target",
+                                "cargo-pda", "rust-analyzer", "rustfmt"}));
     QCOMPARE(tool(buildTools("arch"), "arm").install,
              QString("sudo pacman -S arm-none-eabi-gcc arm-none-eabi-newlib"));
     QCOMPARE(tool(buildTools("debian"), "arm").install,

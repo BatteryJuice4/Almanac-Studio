@@ -7,6 +7,7 @@
 #include <QJsonDocument>
 #include <QTimer>
 #include <QUrl>
+#include <algorithm>
 
 #include "nativebuild.h"
 
@@ -112,6 +113,7 @@ bool LspClient::start(const QString &program, const QStringList &args, const QSt
               QJsonObject{{"completionItem", QJsonObject{{"snippetSupport", false}}}}},
              {"hover", QJsonObject{{"contentFormat", QJsonArray{"plaintext", "markdown"}}}},
              {"definition", QJsonObject{{"linkSupport", false}}},
+             {"rename", QJsonObject{{"prepareSupport", false}}},
              {"publishDiagnostics", QJsonObject{{"relatedInformation", false}}},
          }},
         {"general", QJsonObject{{"positionEncodings", QJsonArray{"utf-16"}}}},
@@ -284,6 +286,8 @@ void LspClient::handle(const QJsonObject &msg)
     }
     Reply r = it.value();
     replies_.erase(it);
+    error_ = msg.value("error").toObject().value("message").toString();
+    errorCode_ = msg.value("error").toObject().value("code").toInt();
     r(msg.contains("error") ? QJsonValue() : msg.value("result"));
 }
 
@@ -384,6 +388,67 @@ void LspClient::definition(const QString &path, int line, int col,
             out << l;
         }
         done(out);
+    });
+}
+
+QString applyLspEdits(const QString &text, const QString &path, const QList<LspEdit> &edits)
+{
+    QList<int> starts{0};
+    for (int i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1)) {
+        starts << i + 1;
+    }
+    auto at = [&](int line, int col) {
+        return line > starts.size() ? int(text.size()) : qMin(int(text.size()), starts[qMax(1, line) - 1] + col);
+    };
+    QList<LspEdit> mine;
+    for (const LspEdit &e : edits) {
+        if (e.path == path) {
+            mine << e;
+        }
+    }
+    std::stable_sort(mine.begin(), mine.end(), [](const LspEdit &a, const LspEdit &b) {
+        return a.line != b.line ? a.line > b.line : a.col > b.col; // the last first
+    });
+    QString out = text;
+    for (const LspEdit &e : mine) {
+        int from = at(e.line, e.col);
+        out.replace(from, at(e.endLine, e.endCol) - from, e.text);
+    }
+    return out;
+}
+
+void LspClient::rename(const QString &path, int line, int col, const QString &name,
+                       std::function<void(const QList<LspEdit> &, const QString &)> done, int tries)
+{
+    QJsonObject params = position(path, line, col);
+    params["newName"] = name;
+    request("textDocument/rename", params, [=, this](const QJsonValue &r) {
+        if (errorCode_ == -32801 && tries > 0) { // ContentModified: it is still reading; ask again
+            QTimer::singleShot(400, this, [=, this]() { rename(path, line, col, name, done, tries - 1); });
+            return;
+        }
+        QList<LspEdit> out;
+        auto add = [&out](const QString &uri, const QJsonArray &edits) {
+            for (const QJsonValue &v : edits) {
+                QJsonObject range = v.toObject().value("range").toObject(), a = range.value("start").toObject(),
+                            b = range.value("end").toObject();
+                out << LspEdit{pathOf(uri),
+                               a.value("line").toInt() + 1,
+                               a.value("character").toInt(),
+                               b.value("line").toInt() + 1,
+                               b.value("character").toInt(),
+                               v.toObject().value("newText").toString()};
+            }
+        };
+        const QJsonObject changes = r.toObject().value("changes").toObject();
+        for (auto it = changes.begin(); it != changes.end(); ++it) {
+            add(it.key(), it.value().toArray());
+        }
+        for (const QJsonValue &v : r.toObject().value("documentChanges").toArray()) {
+            add(v.toObject().value("textDocument").toObject().value("uri").toString(),
+                v.toObject().value("edits").toArray());
+        }
+        done(out, error_);
     });
 }
 

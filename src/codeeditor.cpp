@@ -13,12 +13,16 @@
 #include <QMouseEvent>
 #include <QRegularExpression>
 #include <QToolTip>
+#include <QContextMenuEvent>
 #include <QHelpEvent>
+#include <QMenu>
+#include <QScopedPointer>
 #include <QCursor>
 #include <QPointer>
 
 #include "codehighlighter.h"
 #include "luahighlighter.h"
+#include "textdiff.h"
 #include "theme.h"
 
 namespace
@@ -509,6 +513,96 @@ void CodeEditor::setDiagnostics(const QList<LspDiagnostic> &list)
 {
     diags_ = list;
     updateSelections();
+}
+
+void CodeEditor::contextMenuEvent(QContextMenuEvent *e)
+{
+    QTextCursor c = textCursor();
+    if (!c.hasSelection()) { // the menu is about the name that was clicked
+        setTextCursor(cursorForPosition(viewport()->mapFrom(this, e->pos())));
+    }
+    QScopedPointer<QMenu> m(createStandardContextMenu());
+    if (!menuActions_.isEmpty()) {
+        m->addSeparator();
+        m->addActions(menuActions_);
+    }
+    m->exec(e->globalPos());
+}
+
+void CodeEditor::replaceText(const QString &to)
+{
+    struct Part { // lines [at, at + gone) become `lines`
+        int at, gone;
+        QStringList lines;
+    };
+    QList<Part> parts;
+    int old = 0;
+    bool open = false;
+    for (const DiffLine &l : diffLines(toPlainText(), to)) {
+        if (l.kind == DiffLine::Same) {
+            open = false;
+            old++;
+            continue;
+        }
+        if (!open) {
+            parts.append({old, 0, {}});
+            open = true;
+        }
+        if (l.kind == DiffLine::Removed) {
+            parts.last().gone++;
+            old++;
+        } else {
+            parts.last().lines << l.text;
+        }
+    }
+    QTextCursor c(document());
+    c.beginEditBlock();
+    for (int k = parts.size() - 1; k >= 0; k--) { // from the end: the line numbers hold
+        const Part &p = parts[k];
+        const int both = qMin(p.gone, int(p.lines.size()));
+        for (int i = p.gone - 1; i >= both; i--) {
+            QTextBlock b = document()->findBlockByNumber(p.at + i);
+            c.setPosition(b.position());
+            if (b.next().isValid()) {
+                c.setPosition(b.next().position(), QTextCursor::KeepAnchor);
+            } else {
+                c.setPosition(qMax(0, b.position() - 1));
+                c.movePosition(QTextCursor::End, QTextCursor::KeepAnchor);
+            }
+            c.removeSelectedText();
+        }
+        if (p.lines.size() > both) {
+            const QString more = p.lines.mid(both).join('\n');
+            QTextBlock b = document()->findBlockByNumber(p.at + both);
+            if (b.isValid()) {
+                c.setPosition(b.position());
+                c.insertText(more + "\n");
+            } else {
+                c.movePosition(QTextCursor::End);
+                c.insertText("\n" + more);
+            }
+        }
+        for (int i = both - 1; i >= 0; i--) { // within its line, only what differs
+            QTextBlock b = document()->findBlockByNumber(p.at + i);
+            const QString from = b.text(), want = p.lines[i];
+            int s = 0, x = from.size(), y = want.size();
+            while (s < x && s < y && from[s] == want[s]) {
+                s++;
+            }
+            while (x > s && y > s && from[x - 1] == want[y - 1]) {
+                x--;
+                y--;
+            }
+            c.setPosition(b.position() + s);
+            c.setPosition(b.position() + x, QTextCursor::KeepAnchor);
+            c.insertText(want.mid(s, y - s));
+        }
+    }
+    if (toPlainText() != to) { // never leave it half right
+        c.select(QTextCursor::Document);
+        c.insertText(to);
+    }
+    c.endEditBlock();
 }
 
 void CodeEditor::keyPressEvent(QKeyEvent *e)

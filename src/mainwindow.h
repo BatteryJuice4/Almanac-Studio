@@ -12,6 +12,7 @@
 #include "simdevice.h"
 
 #include "lsp.h"
+#include "luacode.h"
 #include "project.h"
 
 class CodeEditor;
@@ -156,6 +157,20 @@ class MainWindow : public QMainWindow
     };
     void refreshProblems();
     // Code help (lsp.h): a language server for a C or Rust project, clangd or rust-analyzer.
+    // Format Document and Rename (codeformat.h, luacode.h, renamedialog.h)
+    QAction *renameAct_ = nullptr, *formatAct_ = nullptr;
+    QString formOfCode(const QString &rel) const;
+    bool formatDocument(CodeEditor *ed, bool quiet);
+    QList<LuaFile> luaSources() const;
+    bool changeSources(const QMap<QString, QString> &texts);
+    void renameSymbol(CodeEditor *ed);
+    void renameLua(CodeEditor *ed, const QString &rel);
+    void renameNative(CodeEditor *ed);
+    void renamed(bool ok, const QString &from, const QString &to, int places, int files);
+    QString projectPath(const QString &path) const;
+    QString sourceText(const QString &rel) const;
+    QString foreignEdit(const QList<LspEdit> &edits) const;
+    QList<CodePlace> placesOf(const QList<LspEdit> &edits) const;
     void startCodeHelp();
     void stopCodeHelp();
     void attachCodeHelp(class CodeEditor *ed);

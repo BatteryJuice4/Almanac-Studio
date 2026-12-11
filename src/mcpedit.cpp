@@ -55,26 +55,6 @@ QString normal(const QString &rel, const QString &text)
     f.previewDetails.clear();
     return QString::fromUtf8(f.toJson());
 }
-// The editor's text made `to`, in one Undo step, touching only the part that differs (the
-// cursor and breakpoints elsewhere stay).
-void replaceText(CodeEditor *ed, const QString &to)
-{
-    QString from = ed->toPlainText();
-    int start = 0, a = from.size(), b = to.size();
-    while (start < a && start < b && from[start] == to[start]) {
-        start++;
-    }
-    while (a > start && b > start && from[a - 1] == to[b - 1]) {
-        a--;
-        b--;
-    }
-    QTextCursor c(ed->document());
-    c.beginEditBlock();
-    c.setPosition(start);
-    c.setPosition(a, QTextCursor::KeepAnchor);
-    c.insertText(to.mid(start, b - start));
-    c.endEditBlock();
-}
 } // namespace
 
 // ---- Asking ------------------------------------------------------------------------------
@@ -517,7 +497,7 @@ bool StudioTools::putText(const QString &rel, const QString &from, bool wasThere
             }
         }
     } else if (CodeEditor *ed = w_->editorFor(rel)) {
-        replaceText(ed, to);
+        ed->replaceText(to);
         if (!unsaved && !ed->save(error)) { // the user's own unsaved changes stay unsaved
             return false;
         }

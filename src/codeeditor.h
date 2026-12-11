@@ -36,6 +36,15 @@ class CodeEditor : public QPlainTextEdit
         return document()->isModified();
     }
 
+    // The text made `to` in one Undo step, changing only the lines that differ: the cursor
+    // and the breakpoints stay where they are.
+    void replaceText(const QString &to);
+    // The window's actions for the right-click menu, after the usual ones.
+    void setMenuActions(const QList<QAction *> &actions)
+    {
+        menuActions_ = actions;
+    }
+
     void goToLine(int line);
     void markError(int line, const QString &message); // 0 clears
     // Breakpoints (Lua files): a click in the line numbers toggles one. They move with
@@ -78,6 +87,7 @@ class CodeEditor : public QPlainTextEdit
   protected:
     void resizeEvent(QResizeEvent *e) override;
     void keyPressEvent(QKeyEvent *e) override;
+    void contextMenuEvent(QContextMenuEvent *e) override;
     void mouseReleaseEvent(QMouseEvent *e) override;
     bool viewportEvent(QEvent *e) override;
 
@@ -88,6 +98,7 @@ class CodeEditor : public QPlainTextEdit
     QString wordBeforeCursor() const;
     QString identBeforeCursor() const; // letters, digits and _ (C and Rust)
     QTextCursor rangeCursor(int line, int col, int endLine, int endCol) const;
+    QList<QAction *> menuActions_;
     CodeHelp help_;
     QList<LspDiagnostic> diags_;
     QRegularExpression search_;

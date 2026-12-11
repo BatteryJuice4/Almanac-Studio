@@ -25,6 +25,7 @@
 #include <QClipboard>
 #include <QDialogButtonBox>
 #include <QDockWidget>
+#include <algorithm>
 #include <QStackedWidget>
 #include <QToolButton>
 #include <QSignalBlocker>
@@ -61,6 +62,7 @@
 #include <QVBoxLayout>
 
 #include "codeeditor.h"
+#include "codeformat.h"
 #include "consoleview.h"
 #include "form.h"
 #include "formcode.h"
@@ -85,6 +87,7 @@
 #include "langfiles.h"
 #include "theme.h"
 #include "projectsettings.h"
+#include "renamedialog.h"
 #include "screencheck.h"
 #include "screensdialog.h"
 #include "projectmanager.h"
@@ -663,6 +666,23 @@ void MainWindow::buildMenus()
         QString sel = editor() ? editor()->textCursor().selectedText() : QString();
         search_->focusQuery(sel.contains(QChar::ParagraphSeparator) ? QString() : sel);
     });
+    edit->addSeparator();
+    // F2 only in the documents: in the Files dock it renames the file
+    renameAct_ = edit->addAction(tr("Rena&me..."), QKeySequence(Qt::Key_F2), this, [this, editor]() {
+        if (editor()) {
+            renameSymbol(editor());
+        }
+    });
+    renameAct_->setToolTip(tr("Give the variable, function or field at the cursor another name, everywhere it is"));
+    renameAct_->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    tabs_->addAction(renameAct_);
+    formatAct_ = edit->addAction(tr("F&ormat Document"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_I), this,
+                                 [this, editor]() {
+                                     if (editor()) {
+                                         formatDocument(editor(), false);
+                                     }
+                                 });
+    formatAct_->setToolTip(tr("Lay the file out evenly: indentation and spaces (Lua, C and Rust)"));
 
     QMenu *proj = menuBar()->addMenu(tr("&Project"));
     proj->addAction(tr("New &Form..."), this, &MainWindow::newForm);
@@ -987,6 +1007,11 @@ void MainWindow::showPreferences()
     openLast->setChecked(QSettings().value("ui/openLast", false).toBool());
     connect(openLast, &QCheckBox::toggled, &d, [](bool on) { QSettings().setValue("ui/openLast", on); });
     form->addRow(tr("At start:"), openLast);
+    auto *tidy = new QCheckBox(tr("Format documents when saving them"), &d);
+    tidy->setToolTip(tr("Lua, C and Rust files you changed, as Edit > Format Document does"));
+    tidy->setChecked(QSettings().value("editor/formatOnSave", false).toBool());
+    connect(tidy, &QCheckBox::toggled, &d, [](bool on) { QSettings().setValue("editor/formatOnSave", on); });
+    form->addRow(tr("Editor:"), tidy);
 
     // AI programs (docs/ai.md): any program that speaks MCP; none is favoured.
     auto *ai = new QGroupBox(tr("AI"), &d);
@@ -1826,6 +1851,9 @@ bool MainWindow::openProject(const QString &dir)
 
 QWidget *MainWindow::addDocTab(QWidget *w, const QString &rel)
 {
+    if (auto *ed = qobject_cast<CodeEditor *>(w)) {
+        ed->setMenuActions({renameAct_, formatAct_});
+    }
     tabs_->addTab(w, rel);
     showTab(w);
     return w;
@@ -2238,12 +2266,367 @@ bool MainWindow::saveAll()
 {
     for (int i = 0; i < tabs_->count(); i++) {
         QString err;
+        if (auto *ed = qobject_cast<CodeEditor *>(tabs_->widget(i));
+            ed && ed->isModified() && !ed->isReadOnly() && QSettings().value("editor/formatOnSave", false).toBool()) {
+            formatDocument(ed, true);
+        }
         if (!saveTab(tabs_->widget(i), &err)) {
             QMessageBox::warning(this, tr("Save"), err);
             return false;
         }
     }
     return true;
+}
+
+// The form a file is written from ("forms/main.form"), or empty.
+QString MainWindow::formOfCode(const QString &rel) const
+{
+    for (const QString &f : QDir(project_.path("forms")).entryList({"*.form"}, QDir::Files)) {
+        if (formCodeFiles(project_.lang, QFileInfo(f).completeBaseName()).contains(rel)) {
+            return "forms/" + f;
+        }
+    }
+    return QString();
+}
+
+bool MainWindow::formatDocument(CodeEditor *ed, bool quiet)
+{
+    const QString rel = QDir(project_.dir).relativeFilePath(ed->path());
+    const QString form = formOfCode(rel);
+    QString out, err;
+    if (ed->isReadOnly() || !form.isEmpty()) {
+        err = form.isEmpty() ? tr("This file is not the app's.")
+                             : tr("Studio writes %1 from %2, in its own layout.").arg(rel, form);
+    } else if (!canFormat(ed->path())) {
+        err = tr("Studio can format Lua, C and Rust files.");
+    } else if (formatSource(ed->path(), ed->toPlainText(), &out, &err)) {
+        const bool changed = out != ed->toPlainText();
+        if (changed) {
+            ed->replaceText(out);
+        }
+        if (!quiet) {
+            statusBar()->showMessage(changed ? tr("Formatted.") : tr("It was laid out like that already."), 4000);
+        }
+        return true;
+    }
+    if (!quiet) {
+        statusBar()->showMessage(tr("Not formatted: %1").arg(err.section('\n', 0, 0)), 8000);
+    }
+    return false;
+}
+
+// ---- Rename --------------------------------------------------------------------------------
+
+// The app's source files as they are now, saved or not, without the code written from forms.
+QList<LuaFile> MainWindow::luaSources() const
+{
+    QList<LuaFile> out;
+    for (const QString &rel : project_.luaFiles()) {
+        if (!formOfCode(rel).isEmpty()) {
+            continue;
+        }
+        if (CodeEditor *ed = editorFor(rel)) {
+            out << LuaFile{rel, ed->toPlainText()};
+            continue;
+        }
+        QFile f(project_.path(rel));
+        if (f.open(QIODevice::ReadOnly)) {
+            const QByteArray data = f.readAll();
+            if (!Form::isGenerated(data.left(1024))) {
+                out << LuaFile{rel, QString::fromUtf8(data).replace("\r\n", "\n")};
+            }
+        }
+    }
+    return out;
+}
+
+// Changes files in their editors, opening those that aren't: each is one step for its Undo,
+// and nothing is written until the user saves.
+bool MainWindow::changeSources(const QMap<QString, QString> &texts)
+{
+    QWidget *shown = tabs_->currentWidget();
+    bool ok = true;
+    for (auto it = texts.begin(); it != texts.end(); ++it) {
+        CodeEditor *ed = editorFor(it.key());
+        if (!ed) {
+            ed = openFile(it.key(), true);
+        }
+        if (ed) {
+            ed->replaceText(it.value());
+        }
+        ok = ok && ed;
+    }
+    if (shown) {
+        showTab(shown);
+    }
+    return ok;
+}
+
+void MainWindow::renameSymbol(CodeEditor *ed)
+{
+    const QString rel = QDir(project_.dir).relativeFilePath(ed->path());
+    const QString form = formOfCode(rel);
+    auto no = [this](const QString &why) { statusBar()->showMessage(why, 8000); };
+    if (!form.isEmpty()) {
+        no(tr("Studio writes %1 from %2: change the names in the form.").arg(rel, form));
+    } else if (ed->isReadOnly()) {
+        no(tr("This file is not the app's."));
+    } else if (rel.endsWith(".lua")) {
+        renameLua(ed, rel);
+    } else if (!LspClient::languageFor(ed->path()).isEmpty()) {
+        renameNative(ed);
+    } else {
+        no(tr("Studio can rename names in Lua, C and Rust files."));
+    }
+}
+
+void MainWindow::renameLua(CodeEditor *ed, const QString &rel)
+{
+    const QList<LuaFile> files = luaSources();
+    int at = -1;
+    for (int i = 0; i < files.size(); i++) {
+        at = files[i].rel == rel ? i : at;
+    }
+    if (at < 0) {
+        return;
+    }
+    LuaSymbol sym;
+    QStringList skipped;
+    QString err;
+    const QList<CodePlace> places = luaPlaces(files, at, ed->textCursor().position(), &sym, &skipped, &err);
+    if (!places.isEmpty() && sym.kind == LuaSymbol::Field) { // a form's controls and handlers
+        for (const QString &f : QDir(project_.path("forms")).entryList({"*.form"}, QDir::Files)) {
+            QFile file(project_.path("forms/" + f));
+            Form form;
+            QString bad;
+            if (!file.open(QIODevice::ReadOnly) || !Form::fromJson(file.readAll(), &form, &bad)) {
+                continue;
+            }
+            for (const FormControl &c : form.controls) {
+                if (c.name == sym.name || c.handlerName() == sym.name) {
+                    err = tr("%1 belongs to %2 in forms/%3: change it in the form designer.").arg(sym.name, c.name, f);
+                }
+            }
+        }
+    }
+    if (!err.isEmpty() || places.isEmpty()) {
+        statusBar()->showMessage(err, 8000);
+        return;
+    }
+    const QString what = sym.kind == LuaSymbol::Local    ? tr("Local")
+                         : sym.kind == LuaSymbol::Global ? tr("Global")
+                         : sym.kind == LuaSymbol::Label  ? tr("Label")
+                                                         : tr("Field");
+    RenameDialog d(
+        sym.name, what, places, sym.kind == LuaSymbol::Field,
+        [&files, &sym](const QString &name, const QList<CodePlace> &chosen) {
+            return luaRenameProblem(files, sym, chosen, name);
+        },
+        this);
+    QStringList notes;
+    if (!skipped.isEmpty()) {
+        notes << tr("Not looked at, because of syntax errors: %1.").arg(skipped.join(", "));
+    }
+    if (sym.kind == LuaSymbol::Field) {
+        notes << tr("Unticked places may be other fields of the same name.");
+    }
+    d.setNote(notes.join(' '));
+    if (d.exec() != QDialog::Accepted) {
+        return;
+    }
+    QMap<QString, QString> changed;
+    const QList<CodePlace> chosen = d.places();
+    for (const LuaFile &f : files) {
+        const QString now = renamePlaces(f.rel, f.text, chosen, d.name());
+        if (now != f.text) {
+            changed[f.rel] = now;
+        }
+    }
+    renamed(changeSources(changed), sym.name, d.name(), chosen.size(), changed.size());
+}
+
+void MainWindow::renamed(bool ok, const QString &from, const QString &to, int places, int files)
+{
+    statusBar()->showMessage(ok ? tr("%1 is now %2: %3 places in %4 files, not saved yet. Ctrl+Z undoes a file's.")
+                                      .arg(from, to)
+                                      .arg(places)
+                                      .arg(files)
+                                : tr("Some files could not be changed."),
+                             8000);
+}
+
+// C and Rust: the language server finds the places. clangd knows only the files it was
+// shown, so the app's other sources are shown to it first, and it gets time to read them.
+void MainWindow::renameNative(CodeEditor *ed)
+{
+    if (!lsp_ || !lsp_->isReady()) {
+        statusBar()->showMessage(lsp_ ? tr("Code help is still starting: try again in a moment.")
+                                      : tr("Renaming needs code help, which isn't running: see Help > Build Tools."),
+                                 8000);
+        return;
+    }
+    QTextCursor c = ed->textCursor();
+    c.movePosition(QTextCursor::StartOfWord);
+    c.movePosition(QTextCursor::EndOfWord, QTextCursor::KeepAnchor);
+    const QString word = c.selectedText();
+    if (!validLuaName(word) && !QRegularExpression("^[A-Za-z_][A-Za-z0-9_]*$").match(word).hasMatch()) {
+        statusBar()->showMessage(tr("Put the cursor on a name: a variable, a function or a field."), 8000);
+        return;
+    }
+    const int line = ed->textCursor().blockNumber() + 1, col = c.selectionStart() - c.block().position();
+    const QString path = ed->path();
+    QStringList shown; // only for this
+    if (project_.lang == Project::Lang::C) {
+        QDirIterator it(project_.path("src"), {"*.c", "*.h"}, QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            const QString f = QDir::cleanPath(it.next());
+            QFile file(f);
+            if (!lsp_->isOpen(f) && file.open(QIODevice::ReadOnly)) {
+                lspDiags_.remove(f);
+                lsp_->open(f, "c", QString::fromUtf8(file.readAll()));
+                shown << f;
+            }
+        }
+    }
+    for (int i = 0; i < tabs_->count(); i++) { // what is typed, now
+        if (auto *e = qobject_cast<CodeEditor *>(tabs_->widget(i)); e && lsp_->isOpen(e->path())) {
+            lsp_->change(e->path(), e->toPlainText());
+        }
+    }
+    renameAct_->setEnabled(false); // one at a time
+    statusBar()->showMessage(tr("Looking for %1...").arg(word));
+    QPointer<LspClient> server(lsp_);
+    auto over = [this, server, shown](const QString &why) {
+        renameAct_->setEnabled(true);
+        statusBar()->showMessage(why, 8000);
+        for (const QString &f : shown) {
+            if (server && !tabOf(f)) {
+                server->close(f);
+            }
+        }
+    };
+    QPointer<CodeEditor> pe(ed);
+    auto ask = [this, server, pe, path, line, col, word, over]() {
+        if (!server || !pe) {
+            over(QString());
+            return;
+        }
+        // where it is declared: the SDK's names aren't the app's to change
+        server->definition(path, line, col, [=, this](const QList<LspLocation> &where) {
+            const QString root = QFileInfo(project_.dir).canonicalFilePath() + "/";
+            if (!where.isEmpty() && !QFileInfo(where[0].path).canonicalFilePath().startsWith(root)) {
+                over(tr("%1 is declared in %2, which is not the app's.").arg(word, QFileInfo(where[0].path).fileName()));
+                return;
+            }
+            // asked first with a name nothing has, for the list of places
+            server->rename(path, line, col, word + "_0", [=, this](const QList<LspEdit> &first, const QString &no) {
+                const QString bad = first.isEmpty() ? (no.isEmpty() ? tr("%1 can't be renamed.").arg(word) : no)
+                                                    : foreignEdit(first);
+                if (!bad.isEmpty() || !server || !pe) {
+                    over(bad);
+                    return;
+                }
+                RenameDialog d(
+                    word, tr("Name"), placesOf(first), false,
+                    [](const QString &name, const QList<CodePlace> &) {
+                        static const QRegularExpression re("^[A-Za-z_][A-Za-z0-9_]*$");
+                        return re.match(name).hasMatch() ? QString()
+                                                         : tr("A name uses letters, digits and _, and doesn't start "
+                                                              "with a digit.");
+                    },
+                    this);
+                if (d.exec() != QDialog::Accepted || !server || !pe) {
+                    over(QString());
+                    return;
+                }
+                const QString name = d.name();
+                server->rename(path, line, col, name, [=, this](const QList<LspEdit> &edits, const QString &no) {
+                    const QString bad = edits.isEmpty() ? (no.isEmpty() ? tr("%1 can't be renamed.").arg(word) : no)
+                                                        : foreignEdit(edits);
+                    over(bad);
+                    if (!bad.isEmpty()) {
+                        return;
+                    }
+                    QMap<QString, QString> changed;
+                    for (const LspEdit &e : edits) {
+                        const QString rel = projectPath(e.path);
+                        if (!changed.contains(rel)) {
+                            changed[rel] = applyLspEdits(sourceText(rel), e.path, edits);
+                        }
+                    }
+                    renamed(changeSources(changed), word, name, edits.size(), changed.size());
+                });
+            });
+        });
+    };
+    if (shown.isEmpty()) {
+        ask();
+        return;
+    }
+    auto *wait = new QTimer(this); // until the server has read them (it says so with diagnostics)
+    wait->setInterval(100);
+    connect(wait, &QTimer::timeout, this, [this, wait, shown, ask, tries = 0]() mutable {
+        bool all = true;
+        for (const QString &f : shown) {
+            all = all && lspDiags_.contains(f);
+        }
+        if (all || ++tries > 100) {
+            wait->stop();
+            wait->deleteLater();
+            ask();
+        }
+    });
+    wait->start();
+}
+
+// A server's path (links resolved, perhaps) as the project's own, or empty if outside it.
+QString MainWindow::projectPath(const QString &path) const
+{
+    const QString rel =
+        QDir(QFileInfo(project_.dir).canonicalFilePath()).relativeFilePath(QFileInfo(path).canonicalFilePath());
+    return rel.startsWith("../") || QDir::isAbsolutePath(rel) ? QString() : rel;
+}
+
+QString MainWindow::sourceText(const QString &rel) const
+{
+    if (CodeEditor *ed = editorFor(rel)) {
+        return ed->toPlainText();
+    }
+    QFile f(project_.path(rel));
+    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).replace("\r\n", "\n") : QString();
+}
+
+// Why these edits can't be made: one is in a file that isn't the app's to change.
+QString MainWindow::foreignEdit(const QList<LspEdit> &edits) const
+{
+    for (const LspEdit &e : edits) {
+        const QString rel = projectPath(e.path), form = formOfCode(rel);
+        if (rel.isEmpty()) {
+            return tr("It is used in %1 too, which is not the app's.").arg(QFileInfo(e.path).fileName());
+        }
+        if (!form.isEmpty()) {
+            return tr("It comes from %1: change it in the form designer.").arg(form);
+        }
+    }
+    return QString();
+}
+
+QList<CodePlace> MainWindow::placesOf(const QList<LspEdit> &edits) const
+{
+    QList<CodePlace> out;
+    for (const LspEdit &e : edits) {
+        CodePlace p;
+        p.rel = projectPath(e.path);
+        p.line = e.line;
+        p.col = e.col;
+        p.length = e.endCol - e.col;
+        p.lineText = sourceText(p.rel).section('\n', e.line - 1, e.line - 1);
+        out << p;
+    }
+    std::sort(out.begin(), out.end(), [](const CodePlace &a, const CodePlace &b) {
+        return a.rel != b.rel ? a.rel < b.rel : a.line != b.line ? a.line < b.line : a.col < b.col;
+    });
+    return out;
 }
 
 bool MainWindow::checkSyntax()

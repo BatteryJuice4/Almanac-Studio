@@ -73,6 +73,8 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PDA_ROOT}/sdk/i
 add_library(studio_core STATIC
     src/project.cpp
     src/luacheck.cpp
+    src/luacode.cpp
+    src/codeformat.cpp
     src/simdevice.cpp
     src/pbmicon.cpp
     src/manifest.cpp
@@ -124,6 +126,7 @@ add_library(studio_ui STATIC
     src/mcpedit.cpp
     src/changereview.cpp
     src/screensdialog.cpp
+    src/renamedialog.cpp
 )
 target_link_libraries(studio_ui PUBLIC studio_core Qt6::Widgets)
 if(UNIX AND NOT APPLE)
@@ -142,7 +145,7 @@ target_include_directories(almanac-studio PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/ge
 enable_testing()
 find_package(Qt6 COMPONENTS Test)
 if(Qt6Test_FOUND)
-    foreach(t test_project test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode test_lsp test_apptests test_search test_buildtools test_window test_mcp test_screens)
+    foreach(t test_project test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode test_lsp test_apptests test_search test_buildtools test_window test_mcp test_screens test_luacode test_rename)
         add_executable(${t} tests/${t}.cpp)
         target_link_libraries(${t} PRIVATE studio_ui Qt6::Test)
         target_compile_definitions(${t} PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")

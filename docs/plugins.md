@@ -194,7 +194,7 @@ Planned so nothing has to change in the formats:
 Proposed order: smallest first, and before plugins, so the plugin API can offer them:
 1. **Every-screen check** (done 2026-12-11)**:** a form drawn on all three panels in mono and colour side by
    side, with overflowing or unanchored controls listed in Problems.
-2. **Format and rename:** Format Document (clang-format, rustfmt, a Lua formatter) and
+2. **Format and rename** (done 2026-12-11)**:** Format Document (clang-format, rustfmt, a Lua formatter) and
    rename a name everywhere, through the code-help servers where they can.
 3. **A Git panel:** changed files marked in the Files dock, change marks beside the code,
    commit, push, pull and history.

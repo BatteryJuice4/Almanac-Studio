@@ -188,6 +188,50 @@ class TestLsp : public QObject
         QVERIFY(wavy);
     }
 
+    // Rename, on a crate with no dependencies (much lighter than an app's).
+    void rustRename()
+    {
+        if (qEnvironmentVariable("STUDIO_TEST_RUST_ANALYZER") != "1" ||
+            findNativeTool("rust-analyzer").isEmpty()) {
+            QSKIP("set STUDIO_TEST_RUST_ANALYZER=1 to run it");
+        }
+        QTemporaryDir tmp;
+        QDir(tmp.path()).mkpath("src");
+        write(tmp.path() + "/Cargo.toml",
+              "[package]\nname = \"tiny\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
+        const QString lib = QDir::cleanPath(tmp.path() + "/src/lib.rs"),
+                      other = QDir::cleanPath(tmp.path() + "/src/score.rs");
+        const QString src = "mod score;\npub fn f(size: u32) -> score::Box { score::make(size) }\n";
+        const QString two = "pub struct Box { pub size: u32 }\n"
+                            "pub fn make(size: u32) -> Box { Box { size } }\n";
+        write(lib, src.toUtf8());
+        write(other, two.toUtf8());
+        LspClient lsp;
+        QVERIFY(lsp.start(findNativeTool("rust-analyzer"), {}, tmp.path(),
+                          QJsonObject{{"checkOnSave", false}, {"cachePriming", QJsonObject{{"enable", false}}}}));
+        lsp.open(lib, "rust", src);
+        QList<LspEdit> got;
+        QString why;
+        auto rename = [&](const QString &path, int line, int col, const QString &name) {
+            bool answered = false;
+            lsp.rename(path, line, col, name, [&](const QList<LspEdit> &e, const QString &error) {
+                got = e;
+                why = error;
+                answered = true;
+            });
+            return waitFor([&]() { return answered; }, 30000) && !got.isEmpty();
+        };
+        QVERIFY2(waitFor([&]() { return rename(lib, 2, src.section('\n', 1, 1).indexOf("make"), "build"); }, 90000),
+                 qPrintable(why));
+        QVERIFY(applyLspEdits(src, lib, got).contains("score::build(size)"));
+        QVERIFY(applyLspEdits(two, other, got).contains("pub fn build(size"));
+        // a field written short: "Box { size }" keeps its meaning
+        QVERIFY2(rename(other, 1, two.indexOf("size"), "width"), qPrintable(why));
+        QVERIFY2(applyLspEdits(two, other, got).contains("Box { width: size }"),
+                 qPrintable(applyLspEdits(two, other, got)));
+        lsp.stop();
+    }
+
     void rustAnalyzer()
     {
         if (qEnvironmentVariable("STUDIO_TEST_RUST_ANALYZER") != "1") {

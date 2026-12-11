@@ -72,6 +72,11 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   mono and in color, and draws it again as you change the form. It lists cut text,
   controls that don't follow a bigger screen and controls that would overlap there; an
   open form's are in Problems too.
+- **Format and Rename** (2026-12-11): Edit ▸ Format Document (Ctrl+Shift+I) lays a Lua, C
+  or Rust file out evenly, or each changed file as it is saved (Preferences). Edit ▸
+  Rename... (F2) gives a variable, function or field another name everywhere it is, after
+  showing the places. C needs clang-format and clangd, Rust rustfmt and rust-analyzer
+  (Help ▸ Build Tools); Lua needs nothing.
 - **AI programs** (2026-12-11, `docs/ai.md`): File ▸ Preferences ▸ AI ▸ **Let AI
   programs use Studio**. Any AI program that speaks MCP (the Model Context Protocol) can
   then use Studio's tools: read and search the open project, Problems, the SDK guide,
