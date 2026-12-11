@@ -1,8 +1,9 @@
 # AI help in Almanac Studio (plan)
 
-Status: **plan only, nothing built yet** (user, 2026-12-11). The user wants AIs such as
-Claude to help people make apps inside Studio. Built in, or as a plugin: this page
-proposes which part goes where.
+Status: **plan only, nothing built yet** (user, 2026-12-11). AIs help people make apps
+inside Studio. **Studio favours no AI** (user, 2026-12-11): no provider is built in, and
+every AI, Claude included, connects the same way, through MCP or a plugin. Studio must
+not be shaped around any one person's or company's tools.
 
 ## The idea in one paragraph
 
@@ -17,24 +18,32 @@ Studio's own panel or in a program the user already has.
 ### 1. Studio as a tool server (built in)
 
 Studio runs an **MCP server** (the Model Context Protocol, an open standard many AI
-programs use to reach tools). The AI program the user already has, such as Claude Code,
-Claude Desktop or another MCP client, connects to Studio and gets the tools below.
-- Built in, because it is the part every AI uses and it needs Studio's insides.
+programs use to reach tools). Whatever AI program the user already has, if it speaks
+MCP, connects to Studio and gets the tools below.
+- Built in, because it is the part every AI uses and it needs Studio's insides. MCP is
+  an open standard, not one company's, so this favours no AI.
 - **Off by default.** Turned on in Preferences ▸ AI. It listens only on this computer
   (stdio through a small `almanac-studio --mcp` bridge, or a local socket with a token),
   never on the network.
 - Studio shows which program is connected, and each change it makes in the Output.
 
-### 2. The AI panel (built in, the AI behind it chosen by the user)
+### 2. The AI panel (built in; every AI behind it is a plugin)
 
 An **AI** dock tab beside Output and Terminal: a chat about the open project, using the
 same tools. The user can ask "add a settings page with a slider for the volume", "why
 does this crash when I tap Save?", "write a test for the + button".
-- Built in for **Claude** through the Claude API, with the user's own sign-in or key.
-- **Other AIs through plugins:** a plugin's helper program can answer for another
-  provider or for a model running on the user's own computer (the plugin API's
-  `studio.ai_provider{...}`). So the panel isn't tied to one company, and nothing
-  else in Studio changes.
+- The panel itself is built in and **knows no AI**: it shows the conversation, runs the
+  tools, shows changes to accept and the cost a provider reports.
+- **Every AI is a provider plugin**, Claude the same as any other: a cloud service, or a
+  model running on the user's own computer. A provider plugin
+  (`studio.ai_provider{...}`, usually a helper program) turns the panel's messages and
+  tools into its service's requests and back. Studio's code has no provider's name in
+  it.
+- With no provider plugin installed, the panel says so and links to the guide page that
+  lists provider plugins, in no favoured order, and explains how to write one.
+- One neutral message format between the panel and providers (text, pictures, tool
+  calls and results, usage), documented in the plugin guide, so a provider plugin is
+  small.
 
 ## The tools
 
@@ -67,33 +76,33 @@ does this crash when I tap Save?", "write a test for the + button".
   `.gitignore`). Keys are kept in the system's password store, never in the project.
 - **Cost.** The panel shows what each conversation used, and a monthly limit can be set.
 
-## Claude in the panel (technical notes)
+## Provider plugins (technical notes)
 
-- Raw HTTPS to the Claude API from Qt (`QNetworkAccessManager`): there is no official
-  SDK for C++. Streaming replies, tool use with Studio's tools, adaptive thinking.
-- Model: **Claude Opus 5.5** (`claude-opus-5-5`) by default, chosen in Preferences ▸ AI.
-- Sign-in: the user's own Claude Console account (`ant auth login` once on this
-  computer, which Studio can read) or an API key pasted into Preferences. Studio never
-  ships a key of its own.
-- A system prompt from Studio with the device's rules (240 x 240 forms, mono first,
-  `pda.h` and the guide's conventions), cached between turns to keep it cheap.
+- The panel sends a provider: Studio's instructions (the device's rules: 240 x 240
+  forms, mono first, `pda.h` and the guide's conventions; the same text the tool server
+  offers as its `instructions`), the conversation, and the tool list. The provider
+  streams back text, tool calls and usage.
+- Keys and sign-in belong to the plugin, kept in the system's password store through the
+  plugin API. Studio never ships a key or an account with any service.
+- Choosing the model, and any service-specific settings, is the plugin's settings page.
+- Example provider plugins, kept outside Studio's own code and treated alike: one for a
+  cloud service and one for a model on the user's own computer, so both kinds are shown.
 
-## Phases
+## Phases (order agreed with the user 2026-12-11)
+
+The tool server first, then the five improvements in `docs/plugins.md`, then plugins,
+then the panel (it needs plugins for its providers).
 
 1. **The tool server:** the tools above (read-only first, then changes with Accept and
    Undo), Preferences ▸ AI, `almanac-studio --mcp`, and a guide page "Using an AI with
-   Almanac Studio" (how to connect Claude Code and others).
-2. **The AI panel with Claude:** chat, streaming, tool use, changes as comparisons, cost
-   shown, keys in the password store.
-3. **Other AIs as plugins:** `studio.ai_provider`, needs the plugin system's phase 2
-   (helpers); an example plugin for a model running locally.
-4. **Nice extras:** "Ask AI" on a Problems entry, on a failed test's picture, and on a
+   Almanac Studio" (how to connect an MCP program in general, with no program favoured).
+2. **The AI panel and provider plugins** (after the plugin system's phase 2, helpers):
+   the panel, `studio.ai_provider`, the neutral message format, changes as comparisons,
+   cost shown, keys in the password store, the two example providers.
+3. **Nice extras:** "Ask AI" on a Problems entry, on a failed test's picture, and on a
    form ("lay this out for the large panel").
 
-## Still to decide (user)
+## Still to decide
 
-- Order: before plugins, after them, or the tool server early (it is useful on its own
-  with Claude Code, which the user already uses).
-- Whether the panel's Claude support is built in (proposed) or also a plugin.
 - `docs/licensing.md` in the OS repo: the AI providers' terms for a commercial Studio,
   and what users' data is sent where.

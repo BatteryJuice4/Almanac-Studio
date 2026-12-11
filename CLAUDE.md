@@ -180,7 +180,9 @@ built later. Before plugins, in this order: every-screen check, format and renam
 panel, a memory and speed panel, a C and Rust debugger. Plugins are **folders**, never
 packed files (user, 2026-12-11): dragged into the plugins folder to install.
 AI help (user, 2026-12-11), plan in `docs/ai.md`: Studio as an MCP tool server (built
-in, off by default, local only), an AI panel with Claude built in, other AIs as plugins.
+in, off by default, local only), then the five improvements, plugins, and an AI panel.
+**Studio favours no AI** (user, 2026-12-11): no provider built in, never a provider's
+name in Studio's code; every AI, Claude included, is a provider plugin or an MCP client.
 
 ## Progress (Phase 14 in `os/CLAUDE.md`)
 
