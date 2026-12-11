@@ -55,7 +55,9 @@ class MainWindow : public QMainWindow
     // The Guide tab (the SDK guide), on a page or on a call's description.
     class GuideView *showGuide(const QString &page = QString());
     void helpOnCall();
-    void showPreferences(); // File > Preferences...: the theme
+    void showPreferences(); // File > Preferences...: the theme, what shows at start
+    // The start screen (closes the project, asking to save first).
+    void showManager();
     SimDevice *device() const
     {
         return device_;
@@ -77,6 +79,10 @@ class MainWindow : public QMainWindow
     void newProject();
     void chooseProject();
     void openExample();
+    void openExampleNamed(const QString &folder);
+    class ProjectManager *manager_;
+    bool managerShown_ = false;
+    class QToolBar *mainBar_;
     bool saveAll();
     bool checkSyntax(); // false (and the first error shown) if a .lua file fails
     void stopDevice();

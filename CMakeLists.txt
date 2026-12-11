@@ -86,6 +86,7 @@ add_library(studio_ui STATIC
     src/publishdialog.cpp
     src/theme.cpp
     src/projectsettings.cpp
+    src/projectmanager.cpp
 )
 target_link_libraries(studio_ui PUBLIC studio_core Qt6::Widgets)
 target_compile_options(studio_ui PRIVATE -Wall -Wextra -Wno-missing-field-initializers)

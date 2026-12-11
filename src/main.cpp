@@ -25,7 +25,7 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     QApplication::setOrganizationName("Almanac");
     QApplication::setApplicationName("Almanac Studio");
-    QApplication::setApplicationVersion("0.6");
+    QApplication::setApplicationVersion("0.7");
 
     QCommandLineParser cli;
     cli.setApplicationDescription("The app-making tool for the Almanac handheld.");
@@ -68,10 +68,14 @@ int main(int argc, char **argv)
     }
     w.show();
     QString project = cli.positionalArguments().value(0);
-    if (project.isEmpty() && !cli.isSet(shotOpt)) {
+    if (project.isEmpty() && !cli.isSet(shotOpt) && QSettings().value("ui/openLast", false).toBool()) {
         project = QSettings().value("lastProject").toString();
     }
-    if (!project.isEmpty() && w.openProject(project)) {
+    bool opened = !project.isEmpty() && w.openProject(project);
+    if (!opened) {
+        w.showManager();
+    }
+    if (opened) {
         if (cli.isSet(openOpt)) {
             w.openFile(cli.value(openOpt));
         }

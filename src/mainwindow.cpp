@@ -66,6 +66,7 @@
 #include "langfiles.h"
 #include "theme.h"
 #include "projectsettings.h"
+#include "projectmanager.h"
 
 namespace
 {
@@ -340,6 +341,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     auto *gpl = new QVBoxLayout(guidePage_);
     gpl->setContentsMargins(0, 0, 0, 0);
     center_->addWidget(guidePage_);
+    manager_ = new ProjectManager;
+    center_->addWidget(manager_);
+    connect(manager_, &ProjectManager::openProject, this, [this](const QString &d) { openProject(d); });
+    connect(manager_, &ProjectManager::newProject, this, &MainWindow::newProject);
+    connect(manager_, &ProjectManager::browse, this, &MainWindow::chooseProject);
+    connect(manager_, &ProjectManager::openExample, this, &MainWindow::openExampleNamed);
     setCentralWidget(center_);
 
     // The docks: moved, tabbed together, floated or closed by the user; each workspace
@@ -499,6 +506,9 @@ void MainWindow::buildMenus()
     file->addAction(tr("&New Project..."), QKeySequence::New, this, &MainWindow::newProject);
     file->addAction(tr("&Open Project..."), QKeySequence::Open, this, &MainWindow::chooseProject);
     file->addAction(tr("Open &Example..."), this, &MainWindow::openExample);
+    file->addAction(tr("Project &Manager"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Q), this,
+                    &MainWindow::showManager)
+        ->setToolTip(tr("Close this project and go back to the list of projects"));
     file->addSeparator();
     file->addAction(tr("&Save All"), QKeySequence::Save, this, [this]() { saveAll(); });
     file->addSeparator();
@@ -747,7 +757,7 @@ void MainWindow::buildMenus()
         applyDefaultLayout(ws_);
     });
 
-    auto *tb = addToolBar(tr("Main"));
+    auto *tb = mainBar_ = addToolBar(tr("Main"));
     tb->setObjectName("main");
     tb->setMovable(false);
     tb->setFloatable(false);
@@ -790,6 +800,10 @@ void MainWindow::showPreferences()
     connect(theme, &QComboBox::currentIndexChanged, &d,
             [theme]() { Theme::apply(Theme::Kind(theme->currentData().toInt())); });
     form->addRow(tr("&Theme:"), theme);
+    auto *openLast = new QCheckBox(tr("Open the last project instead of the Project Manager"), &d);
+    openLast->setChecked(QSettings().value("ui/openLast", false).toBool());
+    connect(openLast, &QCheckBox::toggled, &d, [](bool on) { QSettings().setValue("ui/openLast", on); });
+    form->addRow(tr("At start:"), openLast);
     auto *lay = new QVBoxLayout(&d);
     lay->addLayout(form);
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Close, &d);
@@ -1121,6 +1135,9 @@ void MainWindow::applyDefaultLayout(Workspace w)
 
 void MainWindow::setWorkspace(Workspace w)
 {
+    if (managerShown_) { // the Project Manager first: a project opens into the workspaces
+        return;
+    }
     if (wsSet_ && w == ws_) {
         showWorkspaceFiles();
         return;
@@ -1284,7 +1301,15 @@ void MainWindow::openExample()
     QString pick =
         QInputDialog::getItem(this, tr("Open Example"),
                               tr("A copy goes into your projects folder:"), names, 0, false, &ok);
-    if (!ok || !confirmUnsaved()) {
+    if (ok) {
+        openExampleNamed(pick);
+    }
+}
+
+// A copy of an SDK example in the projects folder (made once), opened.
+void MainWindow::openExampleNamed(const QString &pick)
+{
+    if (!confirmUnsaved()) {
         return;
     }
     QString target = projectsFolder() + "/" + pick;
@@ -1331,6 +1356,13 @@ bool MainWindow::openProject(const QString &dir)
     console_->clear();
     console_->setAppId(p.id);
     console_->setProjectDir(p.dir);
+    if (managerShown_) { // back from the Project Manager: the docks as they were
+        managerShown_ = false;
+        mainBar_->show();
+        wsSet_ = false;
+    }
+    setWorkspace(Script);
+    ProjectManager::addRecent(p.dir);
     openFile(p.mainFile());
     runIssues_.clear();
     packageIssues_.clear();
@@ -2268,6 +2300,47 @@ bool MainWindow::confirmUnsaved()
     return b == QMessageBox::Discard || saveAll();
 }
 
+void MainWindow::showManager()
+{
+    if (managerShown_) {
+        return;
+    }
+    if (project_.isOpen()) {
+        if (!confirmUnsaved()) {
+            return;
+        }
+        stopDevice();
+        endPreview();
+        build_->cancel();
+        afterBuild_ = AfterBuild::Nothing;
+        while (tabs_->count()) {
+            QWidget *w = tabs_->widget(0);
+            tabs_->removeTab(0);
+            delete w;
+        }
+        if (guide_) {
+            delete guide_;
+        }
+        project_ = Project();
+        console_->clear();
+        files_->setRootPath(QString());
+        tree_->setRootIndex(QModelIndex());
+        refreshProblems();
+    }
+    if (wsSet_) {
+        states_[workspaceName(ws_)] = saveState(kLayoutVersion);
+    }
+    managerShown_ = true;
+    for (QDockWidget *d : docks_) {
+        d->hide();
+    }
+    mainBar_->hide();
+    manager_->refresh();
+    center_->setCurrentWidget(manager_);
+    updateTitle();
+    statusBar()->showMessage(tr("Choose a project, or make a new one."));
+}
+
 void MainWindow::updateTitle()
 {
     setWindowTitle(project_.isOpen() ? tr("%1 — Almanac Studio").arg(project_.name)
@@ -2281,7 +2354,9 @@ void MainWindow::closeEvent(QCloseEvent *e)
         return;
     }
     device_->stop();
-    states_[workspaceName(ws_)] = saveState(kLayoutVersion);
+    if (!managerShown_) {
+        states_[workspaceName(ws_)] = saveState(kLayoutVersion);
+    }
     for (auto it = states_.begin(); it != states_.end(); ++it) {
         QSettings().setValue("layout/" + it.key(), it.value());
     }

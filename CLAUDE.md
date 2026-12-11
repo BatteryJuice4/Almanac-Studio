@@ -74,7 +74,7 @@ tests/      test_project (template, ids, install, syntax, error locations),
 os/         the Almanac OS repo (submodule, pinned)
 ```
 
-## UI redesign, Godot-like (user, 2026-12-11) — in progress
+## UI redesign, Godot-like (user, 2026-12-11) — done
 
 User's choices (2026-12-11):
 - **Workspaces:** a switcher at the top (Design, Script, Device, Guide) changes the big
@@ -141,6 +141,16 @@ Done so far:
   (polled), `*` on the tab, Save / Save All / Revert. Project ▸ Project Settings, App
   Details and App Icon, icon.pbm in Files and manifest.json in Problems open it on their
   section; `--show icon|details` screenshots the page. Test `test_settings`.
+- Step 7 (2026-12-11): the Project Manager (`src/projectmanager.*`), a page of `center_`
+  shown at start (unless Preferences' `ui/openLast`) and by File ▸ Project Manager
+  (`showManager()`: closes the project, hides the docks and the top bar; opening a
+  project brings back the Script workspace's layout). Your Projects (`recentProjects`,
+  30 at most, times in `recentTimes/<hex path>`; missing ones dimmed; Edit, Show in
+  Folder, Remove from List) and Examples (Copy and Edit); tiles show the app's icon or
+  first letter. `test_settings::recentProjects` (QSettings in test mode).
+
+**All seven steps are done (2026-12-11).** Ideas not yet asked for: a command palette,
+editor tabs per workspace that remember their order, a form-preview zoom.
 
 ## Progress (Phase 14 in `os/CLAUDE.md`)
 

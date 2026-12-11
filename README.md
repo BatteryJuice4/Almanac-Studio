@@ -6,8 +6,26 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
 
 ![Studio running an app with an error marked](docs/studio.png)
 
-## What it does (version 0.6)
+## What it does (version 0.7)
 
+- **The window** is laid out like Godot's editor (2026-12-11): a dark theme (Light or the
+  system's in File ▸ Preferences), and four **workspaces** switched at the top or with
+  Ctrl+1-4: **Design** (forms), **Script** (code and Project Settings), **Device** (the
+  simulated device large) and **Guide**. Run, Stop and the debugger's buttons are at the
+  top right. Around the middle are **docks**: Files, Scene, Controls, Inspector, Output,
+  Problems, Debugger and Device. Each can be moved, tabbed with another, floated or
+  closed (View menu). Each workspace remembers its own arrangement; View ▸ Reset Layout
+  puts it back.
+- **Project Manager** at start (File ▸ Project Manager, Ctrl+Shift+Q): your recent
+  projects with their icons, the SDK's examples (Copy and Edit), New Project and Open
+  Folder. Preferences can open the last project instead.
+- **Files** dock: icons by kind, and a right-click menu for New File, New Folder and New
+  Form, Rename (F2), Delete (Del, to the trash), Copy Path and Show in Folder.
+- **Problems** dock: shortly after you type, it lists Lua syntax errors (in the editors'
+  text, saved or not), the package check, the open forms' problems and the last run's and
+  build's errors. Click one to go to it.
+- **Project Settings** (Project menu): the app's details (manifest.json), its icon and
+  its string files on one page, saved with Save or Save All.
 - **Projects** are app packages: a folder named `<id>.pda` (`main.lua`,
   `manifest.json`, `icon.pbm`, more `.lua` modules). File ▸ New Project makes one from a
   template; File ▸ Open Example copies one of the SDK's examples into your projects
@@ -72,9 +90,9 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   (Project ▸ Form as Text shows the Lua).
 
   ![The form designer](docs/designer.png)
-- **Project menu:** *App Details* edits `manifest.json` (name, version, author, API,
+- **Project menu:** *App Details* (a section of Project Settings) edits `manifest.json` (name, version, author, API,
   categories, screen, network, languages and the app's name in each) and warns about anything the device would cut off or refuse;
-  *App Icon* draws `icon.pbm` (1-bit, up to 32 × 32: pencil, fill, move, invert, undo,
+  *App Icon* (another section) draws `icon.pbm` (1-bit, up to 32 × 32: pencil, fill, move, invert, undo,
   previews as the launcher shows it; opening `icon.pbm` in the file list does the same);
   *Check Package* lists problems against the device's package rules (Run checks too, and
   stops on errors; a manifest's `"settings"` page, revision 19, is read by the device's
