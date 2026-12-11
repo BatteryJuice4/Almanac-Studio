@@ -36,7 +36,8 @@ const QByteArray kMemberToml = "[package]\n"
 void rustApp(const QString &dir, const QByteArray &name, const QByteArray &about)
 {
     write(dir + "/Cargo.toml", kMemberToml);
-    write(dir + "/manifest.json", "{\"name\": \"" + name + "\", \"version\": \"1.0\", \"native\": \"app.bin\"}");
+    write(dir + "/manifest.json",
+          "{\"name\": \"" + name + "\", \"version\": \"1.0\", \"native\": \"app.bin\"}");
     write(dir + "/src/lib.rs", "//! " + name + ": " + about + "\n//! More words.\n#![no_std]\n");
 }
 } // namespace
@@ -51,10 +52,12 @@ class TestExamples : public QObject
     {
         QStandardPaths::setTestModeEnabled(true);
         QSettings().clear();
-        write(sdk_.path() + "/Cargo.toml", "[workspace]\nmembers = []\n\n[workspace.package]\n"
-                                           "version = \"0.1.0\"\nedition = \"2021\"\nlicense = \"MIT\"\n");
+        write(sdk_.path() + "/Cargo.toml",
+              "[workspace]\nmembers = []\n\n[workspace.package]\n"
+              "version = \"0.1.0\"\nedition = \"2021\"\nlicense = \"MIT\"\n");
         write(sdk_.path() + "/pda/Cargo.toml", "[package]\nname = \"pda\"\n");
-        rustApp(sdk_.path() + "/tests/birds.pda", "Birds", "a test app for two sides (pda.h revision 27). Not this.");
+        rustApp(sdk_.path() + "/tests/birds.pda", "Birds",
+                "a test app for two sides (pda.h revision 27). Not this.");
         rustApp(sdk_.path() + "/examples/hedge.pda", "Hedge", "an original maze game, in Rust");
         qputenv("ALMANAC_RUST_SDK", sdk_.path().toUtf8());
     }
@@ -66,20 +69,26 @@ class TestExamples : public QObject
 
     void describes()
     {
-        QCOMPARE(describeSource("-- Tiles: slide the numbered tiles into order, 1 at the top left and the gap at the\n"
+        QCOMPARE(describeSource("-- Tiles: slide the numbered tiles into order, 1 at the top left "
+                                "and the gap at the\n"
                                 "-- bottom right. Tap a tile.\nlocal app = {}\n"),
-                 QString("Slide the numbered tiles into order, 1 at the top left and the gap at the bottom right."));
-        QCOMPARE(describeSource("/* Tally in C: the tutorial's app (sdk/examples/tally.pda) as a native app. It\n"
-                                " * draws.\n */\n#include <pda.h>\n"),
-                 QString("The tutorial's app (sdk/examples/tally.pda) as a native app."));
-        QCOMPARE(describeSource("//! Birds: a test app for revision 27 (two sides).\n//!\n//! Later.\n"),
-                 QString("A test app for revision 27 (two sides)."));
+                 QString("Slide the numbered tiles into order, 1 at the top left and the gap at "
+                         "the bottom right."));
+        QCOMPARE(
+            describeSource(
+                "/* Tally in C: the tutorial's app (sdk/examples/tally.pda) as a native app. It\n"
+                " * draws.\n */\n#include <pda.h>\n"),
+            QString("The tutorial's app (sdk/examples/tally.pda) as a native app."));
+        QCOMPARE(
+            describeSource("//! Birds: a test app for revision 27 (two sides).\n//!\n//! Later.\n"),
+            QString("A test app for revision 27 (two sides)."));
         QCOMPARE(describeSource("local x = 1\n"), QString());
     }
 
     void standaloneToml()
     {
-        QString t = standaloneCargoToml(QString::fromUtf8(kMemberToml), sdk_.path() + "/tests/birds.pda", sdk_.path());
+        QString t = standaloneCargoToml(QString::fromUtf8(kMemberToml),
+                                        sdk_.path() + "/tests/birds.pda", sdk_.path());
         QVERIFY(t.contains("version = \"0.1.0\"\n"));
         QVERIFY(t.contains("edition = \"2021\"\n"));
         QVERIFY(t.contains("license = \"MIT\"\n"));
@@ -162,7 +171,8 @@ class TestExamples : public QObject
         QCOMPARE(list->count(), every + 3); // three headings
         m.setLanguage(int(Project::Lang::Rust));
         QCOMPARE(list->count(), 2); // no headings when one language is shown
-        QCOMPARE(list->currentItem()->data(Qt::UserRole).toString(), QDir::cleanPath(sdk_.path() + "/tests/birds.pda")); // by name
+        QCOMPARE(list->currentItem()->data(Qt::UserRole).toString(),
+                 QDir::cleanPath(sdk_.path() + "/tests/birds.pda")); // by name
         QCOMPARE(QSettings().value("manager/lang").toInt(), int(Project::Lang::Rust));
         m.setLanguage(int(Project::Lang::Lua));
         QVERIFY(selectable() >= 5 && selectable() < every);
@@ -187,6 +197,62 @@ class TestExamples : public QObject
         }
         QVERIFY(told);
         qputenv("ALMANAC_RUST_SDK", sdk_.path().toUtf8());
+        QSettings().clear();
+    }
+
+    // Pictures of an example from the tests that run it.
+    void previews()
+    {
+        const QString os = QStringLiteral(ALMANAC_OS_DIR);
+        Example e;
+        QVERIFY(exampleAt(os + "/sdk/examples/tally.pda", &e));
+        QStringList p = examplePictures(e, false);
+        QVERIFY(p.size() >= 3);
+        QCOMPARE(p[0], os + "/sdk/examples/tests/ref/tally_start.png"); // the SDK's own test first
+        QVERIFY(p.contains(os + "/tests/ui/ref/tally_laps_mono.png"));
+        QVERIFY(examplePictures(e, true).contains(os + "/tests/ui/ref/tally_laps_color.png"));
+        QCOMPARE(examplePictures(e, false, 2).size(), 2);
+        QVERIFY(exampleAt(os + "/sdk/examples/tally-c.pda", &e)); // C: tests/ui/tallyc.txt
+        p = examplePictures(e, false);
+        QVERIFY(!p.isEmpty());
+        QCOMPARE(p[0], os + "/tests/ui/ref/tally_start_mono.png");
+
+        // Rust: the SDK's tests/<name>.txt with its own pictures; else the Lua twin's
+        write(sdk_.path() + "/tests/hedge.txt",
+              "copydir @PKG@ /sd/PDA/apps/hedge.pda\nwait 100\ncheck hedge_x\n"
+              "app hedge   # starts\ncheck hedge_a\ncheck hedge_gone\n"
+              "key home\ncheck hedge_b\n");
+        QImage img(4, 4, QImage::Format_RGB32);
+        img.fill(Qt::white);
+        QDir().mkpath(sdk_.path() + "/tests/ref");
+        for (const char *n : {"hedge_x", "hedge_a", "hedge_b"}) {
+            QVERIFY(img.save(sdk_.path() + "/tests/ref/" + n + ".png"));
+        }
+        QVERIFY(exampleAt(sdk_.path() + "/examples/hedge.pda", &e));
+        QCOMPARE(examplePictures(e, false), QStringList{sdk_.path() + "/tests/ref/hedge_a.png"});
+        QVERIFY(exampleAt(sdk_.path() + "/tests/birds.pda", &e));
+        p = examplePictures(e, false);
+        QVERIFY(!p.isEmpty());
+        QCOMPARE(p[0], os + "/tests/ui/ref/birds_list_mono.png");
+
+        // shown beside the list
+        ProjectManager m;
+        m.showExamples(true);
+        m.setLanguage(int(Project::Lang::Lua));
+        auto *list = m.findChild<QListWidget *>();
+        for (int i = 0; i < list->count(); i++) {
+            if (list->item(i)->data(Qt::UserRole).toString().endsWith("/tally.pda")) {
+                list->setCurrentRow(i);
+            }
+        }
+        bool shown = false;
+        for (QLabel *l : m.findChildren<QLabel *>()) {
+            shown = shown ||
+                    l->text() ==
+                        QString("1 of %1").arg(
+                            examplePictures(Example{os + "/sdk/examples/tally.pda"}, false).size());
+        }
+        QVERIFY(shown);
         QSettings().clear();
     }
 };

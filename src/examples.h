@@ -11,10 +11,10 @@
 #include "project.h"
 
 struct Example {
-    QString dir;     // the example's own folder
-    QString name;    // its manifest's "name"
-    QString about;   // the first sentence of its main source's opening comment
-    QString copyId;  // the id its copy gets ("birds-rs" when a Lua example is "birds")
+    QString dir;    // the example's own folder
+    QString name;   // its manifest's "name"
+    QString about;  // the first sentence of its main source's opening comment
+    QString copyId; // the id its copy gets ("birds-rs" when a Lua example is "birds")
     Project::Lang lang = Project::Lang::Lua;
 };
 
@@ -32,5 +32,14 @@ QString describeSource(const QString &text);
 // SDK's [workspace.package] values, dependencies' relative paths become absolute (from
 // srcDir), and an empty [workspace] is added.
 QString standaloneCargoToml(const QString &text, const QString &srcDir, const QString &sdkDir);
+// Pictures of the example, from the screenshot tests that run it: the OS's tests/ui
+// scripts and the SDK's examples/tests for Lua and C, the Rust SDK's tests/<name>.txt
+// for Rust (else its Lua twin's). The `check` pictures taken while the app is open, in
+// order (at most `max`), mono or colour ($THEME); empty if no test runs it.
+QStringList examplePictures(const Example &e, bool color, int max = 12);
+// One script's: the checks after `app <id>` (until another app or Home), where <id> is
+// the app a `copydir` whose source ends with `source` installed (any copydir if empty).
+QStringList scriptPictures(const QString &script, const QString &source, const QStringList &refDirs,
+                           bool color);
 // The example's copy in parent (made the first time), as *target.
 bool copyExample(const Example &e, const QString &parent, QString *target, QString *error);

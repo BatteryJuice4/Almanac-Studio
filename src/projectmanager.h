@@ -8,6 +8,8 @@
 #include <QStringList>
 #include <QWidget>
 
+#include <QHash>
+
 #include "examples.h"
 
 class QButtonGroup;
@@ -26,7 +28,7 @@ class ProjectManager : public QWidget
     static QStringList recent();
     static void addRecent(const QString &dir);
     static void removeRecent(const QString &dir);
-    void refresh(); // reads the list and the projects again
+    void refresh();             // reads the list and the projects again
     void showExamples(bool on); // the Examples tab, or Your Projects
     // The language filter: -1 all, else a Project::Lang (saved as "manager/lang").
     void setLanguage(int lang);
@@ -41,6 +43,8 @@ class ProjectManager : public QWidget
   private:
     void fill();
     void updateButtons();
+    void updatePreview(); // the chosen example's pictures
+    void showPicture(int i);
     QString chosen() const;
 
     QTabBar *tabs_;
@@ -51,4 +55,12 @@ class ProjectManager : public QWidget
     QListWidget *list_;
     QPushButton *open_, *remove_, *show_;
     QLabel *empty_;
+    static constexpr int kPreviewW = 260, kPreviewH = 400;
+    QWidget *preview_;
+    QLabel *picture_, *pictureInfo_;
+    class QToolButton *prev_, *next_;
+    class QCheckBox *previewColor_;
+    QStringList pics_;
+    int pic_ = 0;
+    QHash<QString, QStringList> picCache_; // example folder + colour -> pictures
 };

@@ -53,7 +53,8 @@ QString rustSdkDir()
         if (!tool.isEmpty()) {
             QProcess p;
             p.start(tool, {"sdk"});
-            if (p.waitForFinished(5000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0) {
+            if (p.waitForFinished(5000) && p.exitStatus() == QProcess::NormalExit &&
+                p.exitCode() == 0) {
                 QString d = QString::fromLocal8Bit(p.readAllStandardOutput()).trimmed();
                 if (QFileInfo::exists(d + "/pda/Cargo.toml")) {
                     dir = QDir::cleanPath(d);
@@ -133,7 +134,8 @@ bool exampleAt(const QString &dir, Example *out)
     e.copyId = p.id;
     // A Rust example of the same name as a Lua or C one ("birds") gets its own copy.
     if (p.lang == Project::Lang::Rust && QFileInfo::exists(osExamples() + "/" + p.id + ".pda") &&
-        !QFileInfo(dir).canonicalFilePath().startsWith(QFileInfo(osExamples()).canonicalFilePath() + "/")) {
+        !QFileInfo(dir).canonicalFilePath().startsWith(QFileInfo(osExamples()).canonicalFilePath() +
+                                                       "/")) {
         e.copyId = p.id + "-rs";
     }
     *out = e;
@@ -208,7 +210,8 @@ QString standaloneCargoToml(const QString &text, const QString &srcDir, const QS
             if (p.hasMatch() && QDir::isRelativePath(p.captured(1))) {
                 QString abs = QDir::cleanPath(QDir(srcDir).absoluteFilePath(p.captured(1)));
                 QString fixed = line;
-                fixed.replace(p.capturedStart(1), p.capturedLength(1), QDir::fromNativeSeparators(abs));
+                fixed.replace(p.capturedStart(1), p.capturedLength(1),
+                              QDir::fromNativeSeparators(abs));
                 out << fixed;
                 continue;
             }
@@ -250,4 +253,97 @@ bool copyExample(const Example &e, const QString &parent, QString *target, QStri
         }
     }
     return true;
+}
+
+// ---- Previews ---------------------------------------------------------------------------
+
+QStringList scriptPictures(const QString &script, const QString &source, const QStringList &refDirs,
+                           bool color)
+{
+    QFile f(script);
+    if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        return {};
+    }
+    const QString theme = color ? QStringLiteral("color") : QStringLiteral("mono");
+    QString id; // the app the script installed from `source`
+    bool open = false;
+    QStringList out;
+    while (!f.atEnd()) {
+        QString line = QString::fromUtf8(f.readLine());
+        int hash = line.indexOf(QRegularExpression("(^|\\s)#"));
+        if (hash >= 0) {
+            line.truncate(hash);
+        }
+        const QStringList w = line.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
+        if (w.isEmpty()) {
+            continue;
+        }
+        if (w[0] == "copydir" && w.size() == 3 && id.isEmpty() &&
+            (source.isEmpty() || w[1].endsWith(source))) {
+            QString dst = QFileInfo(w[2]).fileName();
+            if (dst.endsWith(".pda")) {
+                id = dst.chopped(4);
+            }
+        } else if (w[0] == "app" && w.size() == 2) {
+            open = !id.isEmpty() && w[1] == id;
+        } else if (w[0] == "key" && w.size() >= 2 && w[1] == "home") {
+            open = false;
+        } else if (w[0] == "check" && w.size() == 2 && open) {
+            QString name = QString(w[1]).replace("$THEME", theme);
+            for (const QString &d : refDirs) {
+                QString png = d + "/" + name + ".png";
+                if (QFileInfo::exists(png)) {
+                    if (!out.contains(png)) {
+                        out << png;
+                    }
+                    break;
+                }
+            }
+        }
+    }
+    return out;
+}
+
+QStringList examplePictures(const Example &e, bool color, int max)
+{
+    const QString os = QStringLiteral(ALMANAC_OS_DIR);
+    const QString folder = QFileInfo(e.dir).fileName(); // birds.pda
+    const QString base = folder.chopped(4);
+    QStringList out;
+    auto add = [&out](const QStringList &more) {
+        for (const QString &p : more) {
+            if (!out.contains(p)) {
+                out << p;
+            }
+        }
+    };
+    auto fromFolder = [&](const QString &dir, const QString &source, const QStringList &refs) {
+        // the script named like the example first, then the rest by name
+        QStringList scripts;
+        for (const QFileInfo &fi : QDir(dir).entryInfoList({"*.txt"}, QDir::Files, QDir::Name)) {
+            if (fi.completeBaseName() == base) {
+                scripts.prepend(fi.absoluteFilePath());
+            } else {
+                scripts << fi.absoluteFilePath();
+            }
+        }
+        for (const QString &sc : scripts) {
+            add(scriptPictures(sc, source, refs, color));
+        }
+    };
+    if (e.lang == Project::Lang::Rust) {
+        QString sdk = rustSdkDir();
+        if (!sdk.isEmpty()) {
+            add(scriptPictures(sdk + "/tests/" + base + ".txt", "@PKG@",
+                               {sdk + "/tests/ref", os + "/tests/ui/ref"}, color));
+        }
+    }
+    if (out.isEmpty()) { // Lua and C, and a Rust example's Lua twin
+        fromFolder(os + "/sdk/examples/tests", "../" + folder, {os + "/sdk/examples/tests/ref"});
+        fromFolder(os + "/tests/ui", "sdk/examples/" + folder, {os + "/tests/ui/ref"});
+    }
+    while (out.size() > max) {
+        out.removeLast();
+    }
+    return out;
 }

@@ -19,7 +19,11 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
 - **Project Manager** at start (File ▸ Project Manager, Ctrl+Shift+Q): your recent
   projects with their icons, the examples (Copy and Edit), New Project and Open
   Folder, filtered by language (All, Lua, C, Rust; remembered) and by a search that also
-  reads each example's description. Preferences can open the last project instead.
+  reads each example's description. The chosen example's pictures show beside the list
+  (arrows go through them, mono or Color). They are the pictures the SDK's screenshot
+  tests check while that app is open: the OS's `tests/ui` and `sdk/examples/tests`, and
+  the Rust SDK's `tests/` (a Rust example with no test shows its Lua twin's).
+  Preferences can open the last project instead.
 - **Files** dock: icons by kind, and a right-click menu for New File, New Folder and New
   Form, Rename (F2), Delete (Del, to the trash), Copy Path and Show in Folder.
 - **Problems** dock: shortly after you type, it lists Lua syntax errors (in the editors'

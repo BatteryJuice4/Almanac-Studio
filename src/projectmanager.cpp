@@ -3,6 +3,7 @@
 
 #include <QDateTime>
 #include <QButtonGroup>
+#include <QCheckBox>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDirIterator>
@@ -59,7 +60,9 @@ QIcon tile(const QString &dir, const QString &name)
 
 QString langName(Project::Lang l)
 {
-    return l == Project::Lang::C ? QObject::tr("C") : l == Project::Lang::Rust ? QObject::tr("Rust") : QObject::tr("Lua");
+    return l == Project::Lang::C      ? QObject::tr("C")
+           : l == Project::Lang::Rust ? QObject::tr("Rust")
+                                      : QObject::tr("Lua");
 }
 } // namespace
 
@@ -78,7 +81,8 @@ void ProjectManager::addRecent(const QString &dir)
         r.removeLast();
     }
     QSettings().setValue("recentProjects", r);
-    QSettings().setValue("recentTimes/" + QString::fromLatin1(d.toUtf8().toHex()), QDateTime::currentDateTime());
+    QSettings().setValue("recentTimes/" + QString::fromLatin1(d.toUtf8().toHex()),
+                         QDateTime::currentDateTime());
 }
 
 void ProjectManager::removeRecent(const QString &dir)
@@ -90,8 +94,9 @@ void ProjectManager::removeRecent(const QString &dir)
 
 ProjectManager::ProjectManager(QWidget *parent) : QWidget(parent)
 {
-    auto *title = new QLabel(QString("<span style='font-size:x-large'><b>%1</b></span>&nbsp;&nbsp;%2")
-                                 .arg(tr("Almanac Studio"), tr("Make apps for the Almanac handheld")));
+    auto *title =
+        new QLabel(QString("<span style='font-size:x-large'><b>%1</b></span>&nbsp;&nbsp;%2")
+                       .arg(tr("Almanac Studio"), tr("Make apps for the Almanac handheld")));
     tabs_ = new QTabBar;
     tabs_->addTab(tr("Your Projects"));
     tabs_->addTab(tr("Examples"));
@@ -169,7 +174,8 @@ ProjectManager::ProjectManager(QWidget *parent) : QWidget(parent)
         }
     });
     // the tab last shown (Examples while there are no projects yet)
-    tabs_->setCurrentIndex(QSettings().value("manager/tab", recent().isEmpty() ? 1 : 0).toInt() == 1 ? 1 : 0);
+    tabs_->setCurrentIndex(
+        QSettings().value("manager/tab", recent().isEmpty() ? 1 : 0).toInt() == 1 ? 1 : 0);
     connect(tabs_, &QTabBar::currentChanged, this, [this](int i) {
         QSettings().setValue("manager/tab", i);
         find_->clear();
@@ -201,8 +207,48 @@ ProjectManager::ProjectManager(QWidget *parent) : QWidget(parent)
     left->addLayout(top);
     left->addWidget(list_, 1);
     left->addWidget(empty_, 1);
+    // an example's pictures, from the tests that run it (examplePictures)
+    preview_ = new QWidget;
+    preview_->setFixedWidth(kPreviewW + 8);
+    picture_ = new QLabel;
+    picture_->setAlignment(Qt::AlignCenter);
+    picture_->setFixedSize(kPreviewW, kPreviewH);
+    picture_->setForegroundRole(QPalette::PlaceholderText);
+    picture_->setWordWrap(true);
+    prev_ = new QToolButton;
+    prev_->setArrowType(Qt::LeftArrow);
+    prev_->setAutoRaise(true);
+    prev_->setToolTip(tr("The picture before"));
+    next_ = new QToolButton;
+    next_->setArrowType(Qt::RightArrow);
+    next_->setAutoRaise(true);
+    next_->setToolTip(tr("The next picture"));
+    pictureInfo_ = new QLabel;
+    pictureInfo_->setAlignment(Qt::AlignCenter);
+    previewColor_ = new QCheckBox(tr("Color"));
+    previewColor_->setChecked(QSettings().value("manager/previewColor", false).toBool());
+    previewColor_->setToolTip(
+        tr("The pictures in colour (the device's screen is black and white)"));
+    auto *picRow = new QHBoxLayout;
+    picRow->addWidget(prev_);
+    picRow->addWidget(pictureInfo_, 1);
+    picRow->addWidget(next_);
+    auto *pv = new QVBoxLayout(preview_);
+    pv->setContentsMargins(4, 0, 4, 0);
+    pv->addWidget(picture_);
+    pv->addLayout(picRow);
+    pv->addWidget(previewColor_, 0, Qt::AlignHCenter);
+    pv->addStretch(1);
+    connect(prev_, &QToolButton::clicked, this, [this]() { showPicture(pic_ - 1); });
+    connect(next_, &QToolButton::clicked, this, [this]() { showPicture(pic_ + 1); });
+    connect(previewColor_, &QCheckBox::toggled, this, [this](bool on) {
+        QSettings().setValue("manager/previewColor", on);
+        updatePreview();
+    });
+
     auto *body = new QHBoxLayout;
     body->addLayout(left, 1);
+    body->addWidget(preview_);
     body->addLayout(side);
     auto *main = new QVBoxLayout(this);
     main->setContentsMargins(24, 18, 24, 18);
@@ -216,6 +262,7 @@ ProjectManager::ProjectManager(QWidget *parent) : QWidget(parent)
 void ProjectManager::refresh()
 {
     examplesRead_ = false;
+    picCache_.clear();
     fill();
 }
 
@@ -282,17 +329,20 @@ void ProjectManager::fill()
                     group << &e;
                 }
             }
-            if (lang < 0 && (!group.isEmpty() || (l == Project::Lang::Rust && !haveRust && needle.isEmpty()))) {
+            if (lang < 0 &&
+                (!group.isEmpty() || (l == Project::Lang::Rust && !haveRust && needle.isEmpty()))) {
                 header(l == Project::Lang::Rust && !haveRust
                            ? tr("Rust: install the Almanac Rust SDK to see its examples")
                            : tr("%1 (%2)").arg(langName(l)).arg(group.size()));
             }
             for (const Example *e : group) {
                 QString second = e->about.isEmpty() ? QFileInfo(e->dir).fileName() : e->about;
-                auto *it = new QListWidgetItem(tile(e->dir, e->name), e->name + "\n" + second, list_);
+                auto *it =
+                    new QListWidgetItem(tile(e->dir, e->name), e->name + "\n" + second, list_);
                 it->setData(Qt::UserRole, e->dir);
                 it->setToolTip(QString("<b>%1</b> (%2)<br>%3<br><i>%4</i>")
-                                   .arg(e->name.toHtmlEscaped(), langName(e->lang), e->about.toHtmlEscaped(),
+                                   .arg(e->name.toHtmlEscaped(), langName(e->lang),
+                                        e->about.toHtmlEscaped(),
                                         QDir::toNativeSeparators(e->dir).toHtmlEscaped()));
                 it->setSizeHint(QSize(0, 58));
                 ++shown;
@@ -311,10 +361,15 @@ void ProjectManager::fill()
             if (!ok) {
                 second = tr("Missing: %1").arg(d);
             } else {
-                QDateTime when = QSettings().value("recentTimes/" + QString::fromLatin1(d.toUtf8().toHex())).toDateTime();
-                second = when.isValid() ? tr("%1 · %2 · opened %3").arg(langName(p.lang), QDir::toNativeSeparators(d),
-                                                                        QLocale().toString(when, QLocale::ShortFormat))
-                                        : tr("%1 · %2").arg(langName(p.lang), QDir::toNativeSeparators(d));
+                QDateTime when =
+                    QSettings()
+                        .value("recentTimes/" + QString::fromLatin1(d.toUtf8().toHex()))
+                        .toDateTime();
+                second = when.isValid()
+                             ? tr("%1 · %2 · opened %3")
+                                   .arg(langName(p.lang), QDir::toNativeSeparators(d),
+                                        QLocale().toString(when, QLocale::ShortFormat))
+                             : tr("%1 · %2").arg(langName(p.lang), QDir::toNativeSeparators(d));
             }
             if (!matches(name, d, QString())) {
                 continue;
@@ -335,8 +390,9 @@ void ProjectManager::fill()
     if (!needle.isEmpty()) {
         empty_->setText(tr("Nothing matches \"%1\".").arg(needle));
     } else if (examples && lang == int(Project::Lang::Rust) && rustSdkDir().isEmpty()) {
-        empty_->setText(tr("Rust examples come with the Almanac Rust SDK.\n\nInstall Rust (rustup.rs), then run "
-                           "\"cargo install --path cargo-pda\" in the SDK's folder, and open Studio again."));
+        empty_->setText(tr(
+            "Rust examples come with the Almanac Rust SDK.\n\nInstall Rust (rustup.rs), then run "
+            "\"cargo install --path cargo-pda\" in the SDK's folder, and open Studio again."));
     } else if (examples) {
         empty_->setText(tr("No %1examples found.").arg(langWord));
     } else if (lang >= 0) {
@@ -363,4 +419,48 @@ void ProjectManager::updateButtons()
     open_->setEnabled(any);
     remove_->setEnabled(any);
     show_->setEnabled(any);
+    updatePreview();
+}
+
+void ProjectManager::updatePreview()
+{
+    const bool examples = tabs_->currentIndex() == 1;
+    preview_->setVisible(examples && !list_->isHidden());
+    pics_.clear();
+    QString dir = examples ? chosen() : QString();
+    if (!dir.isEmpty()) {
+        QString key = dir + (previewColor_->isChecked() ? "|c" : "|m");
+        if (!picCache_.contains(key)) {
+            Example e;
+            picCache_[key] =
+                exampleAt(dir, &e) ? examplePictures(e, previewColor_->isChecked()) : QStringList();
+        }
+        pics_ = picCache_[key];
+    }
+    showPicture(0);
+}
+
+void ProjectManager::showPicture(int i)
+{
+    if (pics_.isEmpty()) {
+        pic_ = 0;
+        picture_->setPixmap(QPixmap());
+        picture_->setText(chosen().isEmpty() ? QString() : tr("No pictures of this example yet."));
+        pictureInfo_->clear();
+        prev_->setEnabled(false);
+        next_->setEnabled(false);
+        return;
+    }
+    pic_ = qBound(0, i, int(pics_.size()) - 1);
+    QImage img(pics_[pic_]);
+    if (img.width() > kPreviewW || img.height() > kPreviewH) {
+        img = img.scaled(kPreviewW, kPreviewH, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    } else if (img.width() * 3 / 2 <= kPreviewW && img.height() * 3 / 2 <= kPreviewH) {
+        img = img.scaled(img.size() * 3 / 2, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    }
+    picture_->setPixmap(QPixmap::fromImage(img));
+    picture_->setToolTip(QFileInfo(pics_[pic_]).completeBaseName());
+    pictureInfo_->setText(tr("%1 of %2").arg(pic_ + 1).arg(pics_.size()));
+    prev_->setEnabled(pic_ > 0);
+    next_->setEnabled(pic_ + 1 < pics_.size());
 }
