@@ -25,7 +25,8 @@ static QString tokenKey(const QString &store)
 }
 
 PublishDialog::PublishDialog(const Project &p, const QString &version, QWidget *parent)
-    : QDialog(parent), notesPath_(storeNotesPath(p)), client_(new StoreClient(this))
+    : QDialog(parent), notesPath_(storeNotesPath(p)), changesPath_(storeChangesPath(p, version)),
+      client_(new StoreClient(this))
 {
     setWindowTitle(tr("Publish to Store"));
     auto *lay = new QVBoxLayout(this);
@@ -76,7 +77,21 @@ PublishDialog::PublishDialog(const Project &p, const QString &version, QWidget *
     if (f.open(QIODevice::ReadOnly)) {
         notes_->setPlainText(QString::fromUtf8(f.readAll()));
     }
-    lay->addWidget(notes_, 1);
+    lay->addWidget(notes_, 2);
+
+    auto *cl = new QLabel(tr("&What's new in %1 (kept in %2; Markdown, up to 2,000 bytes; may "
+                             "be empty). The Store shows it with the update.")
+                              .arg(version.toHtmlEscaped(), QFileInfo(changesPath_).fileName()),
+                          this);
+    cl->setWordWrap(true);
+    lay->addWidget(cl);
+    changes_ = new QPlainTextEdit(this);
+    cl->setBuddy(changes_);
+    QFile cf(changesPath_);
+    if (cf.open(QIODevice::ReadOnly)) {
+        changes_->setPlainText(QString::fromUtf8(cf.readAll()));
+    }
+    lay->addWidget(changes_, 1);
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
     buttons->addButton(tr("&Publish"), QDialogButtonBox::AcceptRole);
@@ -93,7 +108,7 @@ PublishDialog::PublishDialog(const Project &p, const QString &version, QWidget *
                                  : error.toHtmlEscaped());
             });
     tokenChanged();
-    resize(560, 520);
+    resize(560, 640);
 }
 
 void PublishDialog::tokenChanged()
@@ -118,6 +133,25 @@ QString PublishDialog::token() const
 QString PublishDialog::notes() const
 {
     return notes_->toPlainText();
+}
+
+QString PublishDialog::changes() const
+{
+    return changes_->toPlainText();
+}
+
+// Writes a text file beside the project, unless it would be a new empty one.
+static bool saveText(const QString &path, const QString &text, QString *error)
+{
+    if (text.trimmed().isEmpty() && !QFile::exists(path)) {
+        return true;
+    }
+    QSaveFile f(path);
+    if (!f.open(QIODevice::WriteOnly) || f.write(text.toUtf8()) < 0 || !f.commit()) {
+        *error = QObject::tr("Could not save %1.").arg(path);
+        return false;
+    }
+    return true;
 }
 
 void PublishDialog::check()
@@ -145,17 +179,7 @@ bool PublishDialog::saveChoices(QString *error)
     } else {
         s.remove(tokenKey(st));
     }
-    QString text = notes();
-    QFile old(notesPath_);
-    if (text.trimmed().isEmpty() && !old.exists()) {
-        return true;
-    }
-    QSaveFile f(notesPath_);
-    if (!f.open(QIODevice::WriteOnly) || f.write(text.toUtf8()) < 0 || !f.commit()) {
-        *error = tr("Could not save %1.").arg(notesPath_);
-        return false;
-    }
-    return true;
+    return saveText(notesPath_, notes(), error) && saveText(changesPath_, changes(), error);
 }
 
 void PublishDialog::accept()

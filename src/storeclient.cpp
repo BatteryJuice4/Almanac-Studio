@@ -36,6 +36,11 @@ QString storeNotesPath(const Project &p)
     return QFileInfo(p.dir).absolutePath() + "/" + p.id + ".md";
 }
 
+QString storeChangesPath(const Project &p, const QString &version)
+{
+    return QFileInfo(p.dir).absolutePath() + "/" + p.id + "." + version + ".changes.md";
+}
+
 StoreClient::StoreClient(QObject *parent) : QObject(parent), nam_(new QNetworkAccessManager(this))
 {
 }
@@ -94,7 +99,7 @@ void StoreClient::whoami(const QString &store, const QString &token)
 }
 
 void StoreClient::publish(const QString &store, const QString &token, const QString &file,
-                          const QString &id, const QString &notes)
+                          const QString &id, const QString &notes, const QString &changes)
 {
     auto *file_ = new QFile(file);
     if (!file_->open(QIODevice::ReadOnly)) {
@@ -114,6 +119,9 @@ void StoreClient::publish(const QString &store, const QString &token, const QStr
     text("id", id);
     if (!notes.trimmed().isEmpty()) {
         text("notes", notes);
+    }
+    if (!changes.trimmed().isEmpty()) {
+        text("changes", changes.trimmed());
     }
     QHttpPart pkg;
     pkg.setHeader(QNetworkRequest::ContentTypeHeader, "application/octet-stream");

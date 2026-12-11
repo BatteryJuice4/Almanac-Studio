@@ -21,6 +21,9 @@ QString normalize(const QString &typed);
 // reads them (the first paragraph is the summary, the rest the description). Kept out of
 // the package folder, so they are not packed into the app.
 QString storeNotesPath(const Project &p);
+// What's new in a version: "<id>.<version>.changes.md" beside the project's folder (also
+// what almanac-store build reads for that version).
+QString storeChangesPath(const Project &p, const QString &version);
 
 class StoreClient : public QObject
 {
@@ -30,9 +33,10 @@ class StoreClient : public QObject
 
     // Who a token publishes as: whoamiDone.
     void whoami(const QString &store, const QString &token);
-    // Uploads a package file: published. `notes` empty keeps the last version's.
+    // Uploads a package file: published. `notes` empty keeps the last version's;
+    // `changes` is what's new in this version (may be empty).
     void publish(const QString &store, const QString &token, const QString &file,
-                 const QString &id, const QString &notes);
+                 const QString &id, const QString &notes, const QString &changes = {});
     bool busy() const
     {
         return busy_;

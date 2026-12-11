@@ -104,7 +104,7 @@ class MainWindow : public QMainWindow
     enum class AfterBuild { Nothing, Run, Install, Pack, Publish } afterBuild_ = AfterBuild::Nothing;
     QString buildCard_;           // the card for AfterBuild::Install, the file for Pack/Publish
     class StoreClient *store_;
-    QString publishStore_, publishToken_, publishNotes_;
+    QString publishStore_, publishToken_, publishNotes_, publishChanges_;
     QScopedPointer<class QTemporaryDir> publishDir_; // the package file being published
     QString buildError_;          // the last compiler error line (rustc puts the place after it)
     bool buildShown_ = false;     // the build's first error is already in an editor

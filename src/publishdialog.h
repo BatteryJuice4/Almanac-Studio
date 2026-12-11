@@ -1,5 +1,6 @@
 // publishdialog.h — Project > Publish to Store...: the store's address, an API token, and
-// the notes the store shows (<id>.md beside the project, storeclient.h).
+// the notes the store shows (<id>.md beside the project, storeclient.h) and what's new in
+// this version (<id>.<version>.changes.md beside it).
 #pragma once
 
 #include <QDialog>
@@ -22,6 +23,7 @@ class PublishDialog : public QDialog
     QString store() const; // normalized, ends in '/'
     QString token() const;
     QString notes() const;
+    QString changes() const;
     // Saves the notes file and remembers the address (and the token if asked).
     bool saveChoices(QString *error);
     void accept() override;
@@ -30,12 +32,12 @@ class PublishDialog : public QDialog
     void check();
     void tokenChanged();
 
-    QString notesPath_;
+    QString notesPath_, changesPath_;
     QComboBox *store_;
     QLineEdit *token_;
     QCheckBox *remember_;
     QLabel *who_;
     QPushButton *checkBtn_;
-    QPlainTextEdit *notes_;
+    QPlainTextEdit *notes_, *changes_;
     StoreClient *client_;
 };

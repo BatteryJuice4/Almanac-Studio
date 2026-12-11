@@ -98,7 +98,9 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   website (Your account ▸ Make a token; Studio remembers it only if asked, in its
   settings), and the notes the store shows, kept in `<id>.md` **beside** the project
   folder (not packed into the app): the first paragraph is the summary, the rest the
-  description in Markdown. Check asks the store who the token publishes as. Publish runs
+  description in Markdown; and **What's new** in this version, kept in
+  `<id>.<version>.changes.md` beside it too (the store shows it with the update; the same
+  file `almanac-store build` reads). Check asks the store who the token publishes as. Publish runs
   Check Package, makes the package file (building native apps for the device first) and
   uploads it; the store's answer, or its reason for refusing, goes to the console.
 - **Device ▸ Speed** runs the app as slowly as a real device (`os/docs/speed.md`): Like

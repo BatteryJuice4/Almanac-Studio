@@ -72,6 +72,7 @@ class TestPublish : public QObject
         p.dir = "/x/projects/tally.pda";
         p.id = "tally";
         QCOMPARE(storeNotesPath(p), QString("/x/projects/tally.md"));
+        QCOMPARE(storeChangesPath(p, "1.2"), QString("/x/projects/tally.1.2.changes.md"));
     }
 
     void whoami()
@@ -108,7 +109,7 @@ class TestPublish : public QObject
         out.close();
         StoreClient c;
         QSignalSpy spy(&c, &StoreClient::published);
-        c.publish(f.url(), "alm_abc", file, "tally", "Counts things.\n\nMore.");
+        c.publish(f.url(), "alm_abc", file, "tally", "Counts things.\n\nMore.", "  Faster.\n");
         QVERIFY(c.busy());
         QVERIFY(spy.wait(5000));
         QVERIFY(!c.busy());
@@ -120,6 +121,7 @@ class TestPublish : public QObject
         QVERIFY(r.contains("multipart/form-data; boundary="));
         QVERIFY(r.contains("name=\"id\"\r\n\r\ntally\r\n"));
         QVERIFY(r.contains("name=\"notes\"\r\n\r\nCounts things.\n\nMore.\r\n"));
+        QVERIFY(r.contains("name=\"changes\"\r\n\r\nFaster.\r\n"));
         QVERIFY(r.contains("name=\"package\"; filename=\"tally.1.2.pda\""));
         QVERIFY(r.contains("PK\x05\x06 package bytes"));
         // the store refuses it: its reason is passed on; no notes: none are sent
@@ -130,6 +132,7 @@ class TestPublish : public QObject
         QCOMPARE(spy[1][0].toBool(), false);
         QVERIFY(spy[1][3].toString().contains("not newer"));
         QVERIFY(!f.lastRequest.contains("name=\"notes\""));
+        QVERIFY(!f.lastRequest.contains("name=\"changes\""));
         // nobody there
         f.server.close();
         c.publish(f.url(), "alm_abc", file, "tally", "");

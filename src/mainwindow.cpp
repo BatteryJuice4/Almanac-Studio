@@ -1244,6 +1244,7 @@ void MainWindow::publishToStore()
     publishStore_ = d.store();
     publishToken_ = d.token();
     publishNotes_ = d.notes();
+    publishChanges_ = d.changes();
     publishDir_.reset(new QTemporaryDir);
     QString out = publishDir_->path() + "/" + file;
     if (project_.isNative()) {
@@ -1265,7 +1266,7 @@ void MainWindow::uploadPackage(const QString &file)
     }
     console_->addNote(tr("Publishing %1 to %2...").arg(QFileInfo(file).fileName(), publishStore_));
     statusBar()->showMessage(tr("Publishing..."));
-    store_->publish(publishStore_, publishToken_, file, project_.id, publishNotes_);
+    store_->publish(publishStore_, publishToken_, file, project_.id, publishNotes_, publishChanges_);
 }
 
 void MainWindow::installAt(const QString &root)
