@@ -92,7 +92,15 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
 - **Project ▸ Make Package File...** writes the app as one `.pda` file
   (`<id>.<version>.pda`: the files the device needs, zipped; native apps are built for
   the device first; `os/docs/store.md`). Copied into a card's `PDA/apps/` it installs
-  itself; it is also what the app store will take.
+  itself; it is also what the app store takes.
+- **Project ▸ Publish to Store...** publishes the app to an Almanac app store (the
+  server in `../Almanac-Store`): the store's address, an API token made on the store's
+  website (Your account ▸ Make a token; Studio remembers it only if asked, in its
+  settings), and the notes the store shows, kept in `<id>.md` **beside** the project
+  folder (not packed into the app): the first paragraph is the summary, the rest the
+  description in Markdown. Check asks the store who the token publishes as. Publish runs
+  Check Package, makes the package file (building native apps for the device first) and
+  uploads it; the store's answer, or its reason for refusing, goes to the console.
 - **Device ▸ Speed** runs the app as slowly as a real device (`os/docs/speed.md`): Like
   Almanac Rev 1, Rev 0 or the Pico Plus 2 W test board, or Other Device Profile... (a
   profile file for a later device); As Fast as This Computer turns it off. The choice is

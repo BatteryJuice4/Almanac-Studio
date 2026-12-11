@@ -27,7 +27,7 @@ include(${PDA_ROOT}/firmware/shared.cmake)
 include(${PDA_ROOT}/sim/simlib.cmake)
 
 # Qt is LGPLv3: link it dynamically (the default for distro and official Qt builds).
-find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets Network)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(PNG REQUIRED IMPORTED_TARGET libpng)
 find_package(Threads REQUIRED)
@@ -64,10 +64,11 @@ add_library(studio_core STATIC
     src/guide.cpp
     src/nativebuild.cpp
     src/pdafile.cpp
+    src/storeclient.cpp
 )
 target_include_directories(studio_core PUBLIC src)
 target_compile_definitions(studio_core PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")
-target_link_libraries(studio_core PUBLIC almanac_device Qt6::Core Qt6::Gui)
+target_link_libraries(studio_core PUBLIC almanac_device Qt6::Core Qt6::Gui Qt6::Network)
 target_compile_options(studio_core PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
 
 # ---- The windows (a library, so the tests can drive them) --------------------------------
@@ -82,6 +83,7 @@ add_library(studio_ui STATIC
     src/manifestdialog.cpp
     src/formdesigner.cpp
     src/guideview.cpp
+    src/publishdialog.cpp
 )
 target_link_libraries(studio_ui PUBLIC studio_core Qt6::Widgets)
 target_compile_options(studio_ui PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
@@ -97,7 +99,7 @@ target_include_directories(almanac-studio PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/ge
 enable_testing()
 find_package(Qt6 COMPONENTS Test)
 if(Qt6Test_FOUND)
-    foreach(t test_project test_package test_form test_designer test_device test_guide test_native)
+    foreach(t test_project test_package test_form test_designer test_device test_guide test_native test_publish)
         add_executable(${t} tests/${t}.cpp)
         target_link_libraries(${t} PRIVATE studio_ui Qt6::Test)
         target_compile_definitions(${t} PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")

@@ -2,6 +2,9 @@
 // its console.
 #pragma once
 
+#include <QScopedPointer>
+#include <QTemporaryDir>
+
 #include <QMainWindow>
 #include <QMap>
 #include <QPointer>
@@ -90,14 +93,19 @@ class MainWindow : public QMainWindow
     bool startOnDevice();                // install the project and start it
     void installAt(const QString &root); // the card, after a device build for native apps
     void makePackageFile();              // Project > Make Package File...
-    void packTo(const QString &file);    // after a device build for native apps
+    bool packTo(const QString &file, bool quiet = false); // after a device build for native apps
+    void publishToStore();               // Project > Publish to Store...
+    void uploadPackage(const QString &file); // after a device build for native apps
     void onBuildLine(int level, const QString &text);
     void onBuildDone(bool ok);
 
     Project project_;
     class NativeBuild *build_;
-    enum class AfterBuild { Nothing, Run, Install, Pack } afterBuild_ = AfterBuild::Nothing;
-    QString buildCard_;           // the card for AfterBuild::Install, the file for Pack
+    enum class AfterBuild { Nothing, Run, Install, Pack, Publish } afterBuild_ = AfterBuild::Nothing;
+    QString buildCard_;           // the card for AfterBuild::Install, the file for Pack/Publish
+    class StoreClient *store_;
+    QString publishStore_, publishToken_, publishNotes_;
+    QScopedPointer<class QTemporaryDir> publishDir_; // the package file being published
     QString buildError_;          // the last compiler error line (rustc puts the place after it)
     bool buildShown_ = false;     // the build's first error is already in an editor
     bool checkForDevice_ = false; // checkPackageNow: the device's files (app.bin)

@@ -49,6 +49,8 @@
 #include "guideview.h"
 #include "iconeditor.h"
 #include "manifestdialog.h"
+#include "publishdialog.h"
+#include "storeclient.h"
 #include "packagecheck.h"
 #include "luacheck.h"
 #include "manifest.h"
@@ -272,6 +274,27 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     setCentralWidget(split);
 
     build_ = new NativeBuild(this);
+    store_ = new StoreClient(this);
+    connect(store_, &StoreClient::published, this,
+            [this](bool ok, const QString &version, const QString &page, const QString &error) {
+                publishDir_.reset();
+                if (!ok) {
+                    console_->addLine(3, "store", tr("Not published: %1").arg(error));
+                    statusBar()->showMessage(tr("Not published: see the console."));
+                    QMessageBox::warning(this, tr("Publish to Store"), tr("Not published: %1").arg(error));
+                    return;
+                }
+                console_->addNote(tr("Published %1 %2: %3").arg(project_.name, version, page));
+                statusBar()->showMessage(tr("Published."), 6000);
+                QMessageBox box(QMessageBox::Information, tr("Publish to Store"),
+                                tr("%1 %2 is in the store:<br><a href=\"%3\">%3</a>")
+                                    .arg(project_.name.toHtmlEscaped(), version.toHtmlEscaped(),
+                                         page.toHtmlEscaped()),
+                                QMessageBox::Ok, this);
+                box.setTextFormat(Qt::RichText);
+                box.setTextInteractionFlags(Qt::TextBrowserInteraction);
+                box.exec();
+            });
     connect(build_, &NativeBuild::line, this, &MainWindow::onBuildLine);
     connect(build_, &NativeBuild::finished, this, &MainWindow::onBuildDone);
     connect(device_, &SimDevice::logLine, this, &MainWindow::onLog);
@@ -357,6 +380,7 @@ void MainWindow::buildMenus()
     });
     proj->addAction(tr("Install to &Card..."), this, &MainWindow::installToCard);
     proj->addAction(tr("Make Package &File..."), this, &MainWindow::makePackageFile);
+    proj->addAction(tr("&Publish to Store..."), this, &MainWindow::publishToStore);
 
     QMenu *runMenu = menuBar()->addMenu(tr("&Run"));
     runAct_ = runMenu->addAction(tr("Run"), QKeySequence(Qt::Key_F5), this, [this]() { run(); });
@@ -980,6 +1004,8 @@ void MainWindow::onBuildDone(bool ok)
         installAt(buildCard_);
     } else if (next == AfterBuild::Pack) {
         packTo(buildCard_);
+    } else if (next == AfterBuild::Publish) {
+        uploadPackage(buildCard_);
     } else {
         statusBar()->showMessage(tr("Built."), 4000);
     }
@@ -1176,22 +1202,70 @@ void MainWindow::makePackageFile()
     packTo(file);
 }
 
-void MainWindow::packTo(const QString &file)
+bool MainWindow::packTo(const QString &file, bool quiet)
 {
     checkForDevice_ = true;
     bool clean = checkPackageNow(true);
     checkForDevice_ = false;
     if (!clean) {
-        return;
+        return false;
     }
     QString err;
     if (!project_.writePackageFile(file, &err)) {
         QMessageBox::warning(this, tr("Make Package File"), err);
+        return false;
+    }
+    if (!quiet) {
+        console_->addNote(tr("Wrote %1 (%2 KB). Copy it to a card's PDA/apps/ folder, or publish it.")
+                              .arg(file)
+                              .arg((QFileInfo(file).size() + 1023) / 1024));
+    }
+    return true;
+}
+
+void MainWindow::publishToStore()
+{
+    if (project_.dir.isEmpty()) {
+        statusBar()->showMessage(tr("Open or make a project first."), 4000);
         return;
     }
-    console_->addNote(tr("Wrote %1 (%2 KB). Copy it to a card's PDA/apps/ folder, or publish it.")
-                          .arg(file)
-                          .arg((QFileInfo(file).size() + 1023) / 1024));
+    if (store_->busy()) {
+        statusBar()->showMessage(tr("Still publishing the last one."), 4000);
+        return;
+    }
+    saveAll();
+    QString file = project_.packageFileName();
+    QString version = file.mid(project_.id.size() + 1);
+    version.chop(4);
+    PublishDialog d(project_, version, this);
+    if (d.exec() != QDialog::Accepted) {
+        return;
+    }
+    publishStore_ = d.store();
+    publishToken_ = d.token();
+    publishNotes_ = d.notes();
+    publishDir_.reset(new QTemporaryDir);
+    QString out = publishDir_->path() + "/" + file;
+    if (project_.isNative()) {
+        buildCard_ = out;
+        afterBuild_ = AfterBuild::Publish;
+        if (!build_->start(project_, true)) {
+            afterBuild_ = AfterBuild::Nothing;
+            QMessageBox::warning(this, tr("Publish to Store"), NativeBuild::missingTool(project_, true));
+        }
+        return;
+    }
+    uploadPackage(out);
+}
+
+void MainWindow::uploadPackage(const QString &file)
+{
+    if (!packTo(file, true)) {
+        return;
+    }
+    console_->addNote(tr("Publishing %1 to %2...").arg(QFileInfo(file).fileName(), publishStore_));
+    statusBar()->showMessage(tr("Publishing..."));
+    store_->publish(publishStore_, publishToken_, file, project_.id, publishNotes_);
 }
 
 void MainWindow::installAt(const QString &root)
