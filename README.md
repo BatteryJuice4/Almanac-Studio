@@ -67,6 +67,16 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   wavy lines in the editor and entries in Problems. clangd reads the build's
   `build/sim/compile_commands.json` (Studio's builds write it); before the first build it
   uses the SDK's headers. rust-analyzer's `cargo check` runs when a file is saved.
+- **Finding** (2026-12-11): **Find** (Ctrl+F) and **Replace** (Ctrl+H) in the open file,
+  on a bar under the editor. Every match is highlighted, F3 / Shift+F3 go to the next and
+  the one before, and the bar counts them ("2 of 7"). Switches: match case, whole words,
+  regular expression (`\1` in a replacement is the first group). Replace All is one Undo
+  step. **Find in Files** (Ctrl+Shift+F) is the Search tab: every match in the project's
+  text files, grouped by file (open files as they are in the editor, saved or not, and no
+  `build/` or `target/`). Click one to go to it; Replace All works in every file found.
+  **Go to Line** (Ctrl+G). The **command palette** (Ctrl+Shift+P) runs any menu command
+  when you type part of its name. **Go to File** (Ctrl+P) opens a project file the same
+  way, and `:` and a number in it go to that line.
 - **Tests** (2026-12-11): the Tests tab records a test while you use the app. **Record**
   asks for a name, then starts the app on a fresh device. What you do is written down as
   the SDK's test script (`tap`, `stroke`, `down`/`up` for a hold, `key`, a `wait` for a

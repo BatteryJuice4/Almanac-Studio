@@ -275,6 +275,12 @@ void CodeEditor::markError(int line, const QString &message)
     }
 }
 
+void CodeEditor::setSearchHighlight(const QRegularExpression &re)
+{
+    search_ = re;
+    updateSelections();
+}
+
 void CodeEditor::updateSelections()
 {
     QList<QTextEdit::ExtraSelection> sel;
@@ -305,6 +311,24 @@ void CodeEditor::updateSelections()
         w.format.setUnderlineStyle(QTextCharFormat::WaveUnderline);
         w.format.setUnderlineColor(d.severity == 1 ? Theme::errorColor() : Theme::warningColor());
         sel.append(w);
+    }
+    if (search_.isValid() && !search_.pattern().isEmpty()) {
+        QColor hc = Theme::accent();
+        hc.setAlpha(Theme::isDark() ? 90 : 70);
+        const QString text = toPlainText();
+        auto it = search_.globalMatch(text);
+        for (int n = 0; it.hasNext() && n < 3000; n++) {
+            auto m = it.next();
+            if (m.capturedLength() == 0) {
+                continue;
+            }
+            QTextEdit::ExtraSelection f;
+            f.format.setBackground(hc);
+            f.cursor = QTextCursor(document());
+            f.cursor.setPosition(int(m.capturedStart()));
+            f.cursor.setPosition(int(m.capturedEnd()), QTextCursor::KeepAnchor);
+            sel.append(f);
+        }
     }
     if (errorLine_ > 0) {
         QTextEdit::ExtraSelection err;

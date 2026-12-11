@@ -7,6 +7,7 @@
 #include "lsp.h"
 
 #include <QPlainTextEdit>
+#include <QRegularExpression>
 
 class QCompleter;
 
@@ -56,6 +57,8 @@ class CodeEditor : public QPlainTextEdit
     }
     // The server's errors and warnings: wavy lines, their text as a tooltip.
     void setDiagnostics(const QList<LspDiagnostic> &list);
+    // The find bar's matches, drawn behind the text (an empty pattern clears them).
+    void setSearchHighlight(const QRegularExpression &re);
     QList<LspDiagnostic> diagnostics() const
     {
         return diags_;
@@ -87,6 +90,7 @@ class CodeEditor : public QPlainTextEdit
     QTextCursor rangeCursor(int line, int col, int endLine, int endCol) const;
     CodeHelp help_;
     QList<LspDiagnostic> diags_;
+    QRegularExpression search_;
     class QStandardItemModel *items_ = nullptr; // the server's completions
 
     QString path_;

@@ -27,6 +27,7 @@
 #include "apptests.h"
 #include "codeeditor.h"
 #include "guideview.h"
+#include "findwidgets.h"
 #include "formdesigner.h"
 #include "mainwindow.h"
 #include "simdevice.h"
@@ -95,6 +96,10 @@ int main(int argc, char **argv)
     QCommandLineOption selectOpt("select", "Choose this control in the form --open opened.", "name");
     QCommandLineOption handlerOpt("handler", "Go to the handler of this control of the form --open opened.",
                                   "name");
+    QCommandLineOption findOpt("find", "Find this in the open file and in the project's files.", "text");
+    QCommandLineOption paletteOpt("palette", "Open the command palette with this typed (\">\" for commands).",
+                                  "text");
+    cli.addOptions({findOpt, paletteOpt});
     cli.addOptions(
         {selectOpt, handlerOpt, runOpt, panelOpt, openOpt, shotOpt, waitOpt, tapOpt, showOpt, breakOpt, guideOpt, themeOpt, wsOpt, raiseOpt, exampleOpt});
     cli.process(app);
@@ -138,6 +143,13 @@ int main(int argc, char **argv)
                     w.goToHandler(d, i);
                 }
             }
+        }
+        if (cli.isSet(findOpt)) {
+            w.findText(cli.value(findOpt));
+        }
+        if (cli.isSet(paletteOpt)) {
+            QString typed = cli.value(paletteOpt);
+            QTimer::singleShot(300, &w, [&w, typed]() { w.openPalette(typed); });
         }
         if (cli.isSet(guideOpt)) {
             QString g = cli.value(guideOpt);
@@ -193,6 +205,11 @@ int main(int argc, char **argv)
         }
         QTimer::singleShot(wait, &w, [&w, out]() {
             w.grab().save(out);
+            // popups are windows of their own: the palette goes beside (OUT-palette.png)
+            if (auto *pal = w.findChild<CommandPalette *>(); pal && pal->isVisible()) {
+                QString o = out;
+                pal->grab().save(o.insert(o.lastIndexOf('.'), "-palette"));
+            }
             w.device()->stop();
             // (no "save changes?": a screenshot run leaves files as they are)
             std::fflush(nullptr);

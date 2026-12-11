@@ -24,6 +24,9 @@
 #include <QDockWidget>
 #include <QStackedWidget>
 #include <QToolButton>
+#include <QRegularExpression>
+#include <QTextBlock>
+#include <QPointer>
 #include <QWidgetAction>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -69,6 +72,7 @@
 #include "ptyshell.h"
 #include "terminalview.h"
 #include "testspanel.h"
+#include "findwidgets.h"
 #include "simlib.h"
 #include "simview.h"
 #include "langfiles.h"
@@ -335,7 +339,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     // The middle: the open files (Design and Script), a note when there are none, the
     // device (Device workspace) and the guide.
     center_ = new QStackedWidget;
-    center_->addWidget(tabs_);
+    // the editors, with the find bar under them (findwidgets.h)
+    editorPage_ = new QWidget;
+    auto *epl = new QVBoxLayout(editorPage_);
+    epl->setContentsMargins(0, 0, 0, 0);
+    epl->setSpacing(0);
+    findBar_ = new FindBar(editorPage_);
+    epl->addWidget(tabs_, 1);
+    epl->addWidget(findBar_);
+    center_->addWidget(editorPage_);
     empty_ = new QLabel;
     empty_->setAlignment(Qt::AlignCenter);
     empty_->setWordWrap(true);
@@ -403,6 +415,44 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(problems_, &QTreeWidget::itemClicked, problems_, &QTreeWidget::itemActivated);
     dock("problems", tr("Problems"), problems_);
     makeTerminals();
+    search_ = new SearchPanel(this);
+    dock("search", tr("Search"), search_);
+    search_->setOpenText([this](const QString &rel) {
+        if (CodeEditor *ed = editorFor(rel)) {
+            return ed->toPlainText();
+        }
+        return QString();
+    });
+    search_->setWriter([this](const QString &rel, const QString &text) {
+        if (CodeEditor *ed = editorFor(rel)) { // one step for its Undo; saved with the rest
+            QTextCursor c(ed->document());
+            c.beginEditBlock();
+            c.select(QTextCursor::Document);
+            c.insertText(text);
+            c.endEditBlock();
+            return true;
+        }
+        QFile f(project_.path(rel));
+        return f.open(QIODevice::WriteOnly | QIODevice::Truncate) && f.write(text.toUtf8()) >= 0;
+    });
+    connect(search_, &SearchPanel::openHit, this, [this](const QString &rel, int line, int col, int length) {
+        if (CodeEditor *ed = openFile(rel, true)) {
+            QTextBlock b = ed->document()->findBlockByNumber(line - 1);
+            QTextCursor c(ed->document());
+            c.setPosition(b.position() + col);
+            c.setPosition(b.position() + col + length, QTextCursor::KeepAnchor);
+            ed->setTextCursor(c);
+            ed->centerCursor();
+            ed->setFocus();
+        }
+    });
+    palette_ = new CommandPalette(this);
+    palette_->setGoToLine([this](int line) {
+        if (auto *ed = qobject_cast<CodeEditor *>(tabs_->currentWidget())) {
+            ed->goToLine(line);
+            ed->setFocus();
+        }
+    });
     tests_ = new TestsPanel(device_, this);
     dock("tests", tr("Tests"), tests_);
     connect(docks_["tests"], &QDockWidget::visibilityChanged, tests_, [this](bool on) {
@@ -499,6 +549,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(previewTimer_, &QTimer::timeout, this,
             [this]() { previewForm(qobject_cast<FormDesigner *>(tabs_->currentWidget())); });
     connect(tabs_, &QTabWidget::currentChanged, this, [this]() {
+        findBar_->setEditor(qobject_cast<CodeEditor *>(tabs_->currentWidget()));
+        if (!qobject_cast<CodeEditor *>(tabs_->currentWidget())) {
+            findBar_->hide();
+        }
         auto *d = qobject_cast<FormDesigner *>(tabs_->currentWidget());
         if (d) {
             formStacks_["controls"]->setCurrentWidget(d->paletteWidget());
@@ -555,6 +609,57 @@ void MainWindow::buildMenus()
     file->addAction(tr("&Preferences..."), QKeySequence::Preferences, this, &MainWindow::showPreferences);
     file->addSeparator();
     file->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);
+
+    QAction *goFile = new QAction(tr("&Go to File..."), this);
+    goFile->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_P));
+    goFile->setToolTip(tr("Open a project file by typing part of its name"));
+    connect(goFile, &QAction::triggered, this, [this]() { showPalette(QString()); });
+    file->insertAction(file->actions().value(4), goFile);
+
+    // Edit: finding (findwidgets.h); the editors' own Undo, Cut... are in their menus
+    QMenu *edit = menuBar()->addMenu(tr("&Edit"));
+    auto editor = [this]() { return qobject_cast<CodeEditor *>(tabs_->currentWidget()); };
+    edit->addAction(tr("&Find..."), QKeySequence(Qt::CTRL | Qt::Key_F), this, [this, editor]() {
+        if (editor()) {
+            findBar_->setEditor(editor());
+            findBar_->open(false);
+        }
+    });
+    edit->addAction(tr("Find &Next"), QKeySequence(Qt::Key_F3), this, [this, editor]() {
+        if (editor()) {
+            findBar_->setEditor(editor());
+            if (findBar_->query()->text().isEmpty()) {
+                findBar_->open(false);
+            } else {
+                findBar_->show();
+                findBar_->find(false);
+            }
+        }
+    });
+    edit->addAction(tr("Find &Previous"), QKeySequence(Qt::SHIFT | Qt::Key_F3), this, [this, editor]() {
+        if (editor() && !findBar_->query()->text().isEmpty()) {
+            findBar_->setEditor(editor());
+            findBar_->show();
+            findBar_->find(true);
+        }
+    });
+    edit->addAction(tr("&Replace..."), QKeySequence(Qt::CTRL | Qt::Key_H), this, [this, editor]() {
+        if (editor()) {
+            findBar_->setEditor(editor());
+            findBar_->open(true);
+        }
+    });
+    edit->addAction(tr("&Go to Line..."), QKeySequence(Qt::CTRL | Qt::Key_G), this, [this, editor]() {
+        if (editor()) {
+            showPalette(":");
+        }
+    });
+    edit->addSeparator();
+    edit->addAction(tr("Find in F&iles..."), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F), this, [this, editor]() {
+        showDock("search");
+        QString sel = editor() ? editor()->textCursor().selectedText() : QString();
+        search_->focusQuery(sel.contains(QChar::ParagraphSeparator) ? QString() : sel);
+    });
 
     QMenu *proj = menuBar()->addMenu(tr("&Project"));
     proj->addAction(tr("New &Form..."), this, &MainWindow::newForm);
@@ -809,7 +914,11 @@ void MainWindow::buildMenus()
         wsActs_ << a;
     }
     view->addSeparator();
-    for (const char *k : {"files", "scene", "controls", "inspector", "output", "problems", "tests", "terminal",
+    view->addAction(tr("&Command Palette..."), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_P), this,
+                    [this]() { showPalette(">"); })
+        ->setToolTip(tr("Run any command by typing part of its name"));
+    view->addSeparator();
+    for (const char *k : {"files", "scene", "controls", "inspector", "output", "problems", "search", "tests", "terminal",
                           "deviceshell", "debugger", "device"}) {
         view->addAction(docks_[k]->toggleViewAction());
     }
@@ -1310,7 +1419,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
         put("files", Qt::LeftDockWidgetArea);
         put("device", Qt::RightDockWidgetArea);
         put("output", Qt::BottomDockWidgetArea);
-        for (const char *k : {"problems", "tests", "terminal", "deviceshell", "debugger"}) {
+        for (const char *k : {"problems", "search", "tests", "terminal", "deviceshell", "debugger"}) {
             put(k, Qt::BottomDockWidgetArea);
             tabifyDockWidget(docks_["output"], docks_[k]);
         }
@@ -1334,6 +1443,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
             tabifyDockWidget(docks_["output"], docks_[k]);
         }
         hide("tests");
+        hide("search");
         docks_["output"]->raise();
         hide("deviceshell");
         hide("debugger");
@@ -1348,7 +1458,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
         }
         put("files", Qt::LeftDockWidgetArea);
         put("output", Qt::RightDockWidgetArea);
-        for (const char *k : {"problems", "tests", "deviceshell", "terminal", "debugger"}) {
+        for (const char *k : {"problems", "search", "tests", "deviceshell", "terminal", "debugger"}) {
             put(k, Qt::RightDockWidgetArea);
             tabifyDockWidget(docks_["output"], docks_[k]);
         }
@@ -1363,6 +1473,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
         hide("files");
         hide("problems");
         hide("tests");
+        hide("search");
         hide("output");
         hide("terminal");
         hide("deviceshell");
@@ -1434,7 +1545,7 @@ void MainWindow::showWorkspaceFiles()
     }
     if (want) {
         tabs_->setCurrentWidget(want);
-        center_->setCurrentWidget(tabs_);
+        center_->setCurrentWidget(editorPage_);
         return;
     }
     empty_->setText(!project_.isOpen()
@@ -1590,6 +1701,7 @@ bool MainWindow::openProject(const QString &dir)
     }
     project_ = p;
     tests_->setProject(p);
+    search_->setRoot(p.dir);
     recordName_.clear();
     startCodeHelp();
     breaks_.clear();
@@ -2122,6 +2234,73 @@ bool MainWindow::run()
     stopDevice();
     endPreview();
     return startOnDevice();
+}
+
+void MainWindow::findText(const QString &text)
+{
+    if (auto *ed = qobject_cast<CodeEditor *>(tabs_->currentWidget())) {
+        findBar_->setEditor(ed);
+        findBar_->open(false);
+        findBar_->query()->setText(text);
+    }
+    showDock("search");
+    search_->focusQuery(text);
+}
+
+CodeEditor *MainWindow::editorFor(const QString &rel) const
+{
+    if (!project_.isOpen()) {
+        return nullptr;
+    }
+    QString path = QDir::cleanPath(project_.path(rel));
+    for (int i = 0; i < tabs_->count(); i++) {
+        auto *ed = qobject_cast<CodeEditor *>(tabs_->widget(i));
+        if (ed && ed->path() == path) {
+            return ed;
+        }
+    }
+    return nullptr;
+}
+
+// Every menu command ("Run ▸ Run Tests"), and the project's files.
+void MainWindow::showPalette(const QString &start)
+{
+    QList<CommandPalette::Entry> entries;
+    std::function<void(QMenu *, const QString &)> walk = [&](QMenu *m, const QString &path) {
+        for (QAction *a : m->actions()) {
+            if (a->isSeparator() || !a->isVisible()) {
+                continue;
+            }
+            QString text = a->text();
+            text.remove(QRegularExpression("&(?!&)"));
+            QString here = path.isEmpty() ? text : path + QString::fromUtf8(" \u25b8 ") + text;
+            if (a->menu()) {
+                walk(a->menu(), here);
+            } else if (a->isEnabled() && !text.isEmpty()) {
+                QPointer<QAction> act(a);
+                entries << CommandPalette::Entry{here, a->shortcut().toString(QKeySequence::NativeText),
+                                                 [act]() {
+                                                     if (act) {
+                                                         act->trigger();
+                                                     }
+                                                 },
+                                                 true};
+            }
+        }
+    };
+    for (QAction *top : menuBar()->actions()) {
+        if (top->menu() && top->isVisible()) {
+            QString t = top->text();
+            walk(top->menu(), t.remove(QRegularExpression("&(?!&)")));
+        }
+    }
+    if (project_.isOpen()) {
+        for (const QString &rel : searchableFiles(project_.dir)) {
+            entries << CommandPalette::Entry{rel, QString(), [this, rel]() { openFile(rel); }, false};
+        }
+    }
+    palette_->setEntries(entries);
+    palette_->popup(start);
 }
 
 void MainWindow::showDock(const char *name)
@@ -2864,6 +3043,7 @@ void MainWindow::showManager()
         }
         project_ = Project();
         tests_->setProject(project_);
+        search_->setRoot(QString());
         console_->clear();
         files_->setRootPath(QString());
         tree_->setRootIndex(QModelIndex());

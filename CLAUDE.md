@@ -166,7 +166,7 @@ when first shown; `test_terminal`) — done; (2) — done, see Progress — form
 `src/forms/<name>.c/.h`, Rust `src/forms/<name>.rs`, with a generated dispatcher calling
 handlers the user writes (double-click a control: go to / add its handler; the
 Inspector's Events); old Lua-only forms still open; (3) — done, see Progress — code help over LSP (clangd,
-rust-analyzer); (4) — done, see Progress — test recorder and Tests panel; (5) — done, see Progress — example previews; (6) Find in
+rust-analyzer); (4) — done, see Progress — test recorder and Tests panel; (5) — done, see Progress — example previews; (6) — done, see Progress — Find in
 Files and a command palette; (7) build-tools page; (8) Copy Again, form zoom, Device
 screenshot. Ideas not yet asked for: a command palette,
 editor tabs per workspace that remember their order, a form-preview zoom.
@@ -178,6 +178,14 @@ editor tabs per workspace that remember their order, a form-preview zoom.
       highlighting and API completion, Run / Restart / Stop on the embedded device,
       syntax check before running, console with clickable errors, simulator commands,
       panel and color choice, erase the device.
+- [x] Finding (user, 2026-12-11): `search.{h,cpp}` (patterns, matches with line/column,
+      `searchableFiles`, `replaceAll` with `\N` groups, `fuzzyScore`), `findwidgets.{h,cpp}`
+      (`FindBar` under the editor tabs in `editorPage_`, with highlights from
+      `CodeEditor::setSearchHighlight`; `SearchPanel`, the "search" dock, which reads open
+      files through `editorFor` and writes them in one undo step; `CommandPalette`, filled
+      from the menu bar's actions and the project's files by `showPalette`). There is a new
+      Edit menu, and `kLayoutVersion` is 6. Screenshot options `--find TEXT` and
+      `--palette TEXT` (a visible palette is saved as OUT-palette.png). `test_search`.
 - [x] Example previews (user, 2026-12-11): `examplePictures` / `scriptPictures` in
       `examples.cpp` read the screenshot scripts that install an example (a `copydir`
       whose source ends with `sdk/examples/<x>.pda`, `../<x>.pda` or `@PKG@`), and collect

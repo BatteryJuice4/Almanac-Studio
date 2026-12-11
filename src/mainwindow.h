@@ -34,6 +34,13 @@ class MainWindow : public QMainWindow
 {
     Q_OBJECT
   public:
+    // Finding, for the command line's screenshots: the find bar on the open file and Find in
+    // Files, with `text`; the command palette with `typed`.
+    void findText(const QString &text);
+    void openPalette(const QString &typed)
+    {
+        showPalette(typed);
+    }
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
 
@@ -137,6 +144,13 @@ class MainWindow : public QMainWindow
     class TestsPanel *tests_ = nullptr;
     void runTests(const QStringList &names, bool updateRefs);
     void showDock(const char *name);
+    // Finding (findwidgets.h): the editor's find bar, Find in Files, the command palette.
+    class QWidget *editorPage_ = nullptr; // the editor tabs and the find bar
+    class FindBar *findBar_ = nullptr;
+    class SearchPanel *search_ = nullptr;
+    class CommandPalette *palette_ = nullptr;
+    CodeEditor *editorFor(const QString &rel) const; // its open editor, or nullptr
+    void showPalette(const QString &start);
     QString recordName_; // the test to record once the app starts
     QStringList testsToRun_;
     bool testsUpdate_ = false;
@@ -152,7 +166,7 @@ class MainWindow : public QMainWindow
     void applyDefaultLayout(Workspace w);
     static QString workspaceName(Workspace w);
     static bool inWorkspace(QWidget *tab, Workspace w);
-    static constexpr int kLayoutVersion = 5;
+    static constexpr int kLayoutVersion = 6;
     Workspace ws_ = Script;
     bool wsSet_ = false;
     QMap<QString, QByteArray> states_; // workspace -> its docks (saveState)
