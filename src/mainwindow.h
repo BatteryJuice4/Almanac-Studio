@@ -237,6 +237,7 @@ class MainWindow : public QMainWindow
     void onResumed();
     void showFrame(int index);
     void updateDebugActions();
+    void useDeviceFor(const Project &p); // inside Studio, or on its own for C and Rust
     bool startOnDevice();                // install the project and start it
     void installAt(const QString &root); // the card, after a device build for native apps
     void makePackageFile();              // Project > Make Package File...
@@ -268,6 +269,7 @@ class MainWindow : public QMainWindow
     QLabel *state_;
     QLabel *speedLabel_ = nullptr;
     class PerfPanel *perf_ = nullptr;
+    bool gdbNoted_ = false;
     QAction *runAct_, *stopAct_;
     QTimer *previewTimer_;
     bool previewing_ = false, previewAny_ = false;

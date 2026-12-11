@@ -2,6 +2,9 @@
 // frames and log lines come out as signals, input goes in from the GUI thread.
 //
 // One device per process (the OS has global state): make one SimDevice.
+//
+// C and Rust apps run in a process of their own instead (setNativeApp, devicehost.cpp),
+// under gdb when there is one: they can be debugged, and a crash is only theirs.
 #pragma once
 
 #include <QImage>
@@ -9,26 +12,14 @@
 #include <QMutex>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QVector>
 
 #include <atomic>
+#include <memory>
 #include <thread>
 
-// Where an app stopped in the debugger: the call stack, each frame with its variables.
-struct DebugVar {
-    QString name, value;
-    bool upvalue = false;
-};
-struct DebugFrame {
-    QString function, file; // file: "<id>/main.lua"
-    int line = 0;
-    QVector<DebugVar> vars;
-};
-struct DebugStop {
-    QString reason; // "breakpoint", "step", "pause"
-    QVector<DebugFrame> frames;
-};
-Q_DECLARE_METATYPE(DebugStop)
+#include "debugstop.h"
 
 // What a stretch of the device's work costs there (simlib_work_t).
 struct DeviceMemory {
@@ -64,6 +55,14 @@ class SimDevice : public QObject
     // Starts the device on `app` (a built-in app's name or an installed package's id).
     // Stops a running one first. panel: "ls044" (default), "jdi027", "ls032".
     void start(const QString &app, const QString &panel = QString(), bool color = false);
+    // The next start() is for a C or Rust app with its project in `dir` (empty: not, the
+    // device runs inside Studio).
+    void setNativeApp(const QString &dir = QString(), const QString &id = QString(), bool rust = false);
+    bool isSeparate() const // running in a process of its own
+    {
+        return bool(away_);
+    }
+    bool canDebugNative() const; // there is a gdb
     // Stops it (the app's stop() runs) and waits; may take up to the Lua watchdog's
     // 5 seconds if an app is stuck in a loop.
     void stop();
@@ -117,12 +116,20 @@ class SimDevice : public QObject
     void paused(const DebugStop &stop); // the app stopped in the debugger
     void resumed();
     void worked(const DeviceWork &work); // after each stretch of work
+    void crashed(const QString &why); // a C or Rust app took its device down
     void shellOutput(const QByteArray &bytes);
     // Input that reached the running device (the test recorder listens).
     void penSent(int what, int x, int y); // Pen
     void keySent(int simlibKey, bool down);
 
   private:
+    struct Away; // the device in its own process
+    void startAway();
+    void stopAway();
+    void readAway();
+    void awayEnded(const QString &crash);
+    void tell(const QByteArray &message);
+    void takeFrame(const uint32_t *rgb, int w, int h);
     static void onFrame(void *ctx, const uint32_t *rgb, int w, int h);
     static void onLog(void *ctx, int level, const char *tag, const char *msg);
     static void onPaused(void *ctx, const struct simlib_stop *stop);
@@ -139,4 +146,9 @@ class SimDevice : public QObject
     QImage frame_;
     QByteArray dataUtf8_, appUtf8_, panelUtf8_, speedUtf8_;
     QString speed_;
+    bool color_ = false;
+    QString nativeDir_, nativeId_;
+    bool rust_ = false;
+    QStringList breaks_; // "<id>/<file>:<line>", for the next native run
+    std::unique_ptr<Away> away_;
 };

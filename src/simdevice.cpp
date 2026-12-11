@@ -1,12 +1,236 @@
 // simdevice.cpp — the embedded simulator (sim/simlib.h in the OS repo).
 #include "simdevice.h"
 
+#include <QCoreApplication>
 #include <QDir>
+#include <QElapsedTimer>
+#include <QLocalServer>
+#include <QLocalSocket>
 #include <QMetaObject>
+#include <QProcess>
+#include <QRandomGenerator>
 
 #include <cstring>
 
+#include "devicelink.h"
+#include "gdbsession.h"
 #include "simlib.h"
+
+// ---- The device in its own process (devicehost.cpp) -----------------------------------------
+
+struct SimDevice::Away {
+    QLocalServer server;
+    QLocalSocket *sock = nullptr;
+    std::unique_ptr<GdbSession> gdb; // it runs the device, or
+    std::unique_ptr<QProcess> proc;  // it runs alone
+    DeviceLink::Reader in;
+    QString speed;
+    QByteArray early; // for it, from before it was there
+    bool done = false; // it said it had stopped, or is gone
+};
+
+void SimDevice::setNativeApp(const QString &dir, const QString &id, bool rust)
+{
+    nativeDir_ = dir;
+    nativeId_ = id;
+    rust_ = rust;
+}
+
+bool SimDevice::canDebugNative() const
+{
+    return !GdbSession::program().isEmpty();
+}
+
+void SimDevice::startAway()
+{
+    away_ = std::make_unique<Away>();
+    Away *a = away_.get();
+    running_ = true;
+    ++runs_;
+    emit runningChanged(true);
+    a->server.setSocketOptions(QLocalServer::UserAccessOption);
+    const QString name = QString("almanac-device-%1-%2")
+                             .arg(QCoreApplication::applicationPid())
+                             .arg(QRandomGenerator::system()->generate64(), 16, 16, QChar('0'));
+    if (!a->server.listen(name)) {
+        awayEnded(tr("it can't be started (%1)").arg(a->server.errorString()));
+        return;
+    }
+    connect(&a->server, &QLocalServer::newConnection, this, [this, a]() {
+        a->sock = a->server.nextPendingConnection();
+        a->server.close(); // only the one
+        connect(a->sock, &QLocalSocket::readyRead, this, &SimDevice::readAway);
+        tell(DeviceLink::pack(DeviceLink::Start, dataUtf8_, appUtf8_, panelUtf8_, color_, speed_.toUtf8(),
+                              !speed_.isEmpty()));
+        tell(a->early);
+        a->early.clear();
+    });
+#ifdef Q_OS_WIN
+    const QString program = QCoreApplication::applicationDirPath() + "/almanac-device.exe";
+#else
+    const QString program = QCoreApplication::applicationDirPath() + "/almanac-device";
+#endif
+    const QStringList args{a->server.fullServerName()};
+    if (canDebugNative()) {
+        a->gdb = std::make_unique<GdbSession>();
+        for (const QString &b : std::as_const(breaks_)) {
+            const qsizetype colon = b.lastIndexOf(':');
+            if (b.startsWith(nativeId_ + '/')) {
+                a->gdb->setBreakpoint(b.mid(nativeId_.size() + 1, colon - nativeId_.size() - 1),
+                                      b.mid(colon + 1).toInt(), true);
+            }
+        }
+        connect(a->gdb.get(), &GdbSession::paused, this, [this](const DebugStop &stop) {
+            paused_ = true;
+            emit paused(stop);
+        });
+        // (queued: awayEnded() deletes the session)
+        connect(a->gdb.get(), &GdbSession::ended, this, &SimDevice::awayEnded, Qt::QueuedConnection);
+        connect(a->gdb.get(), &GdbSession::failed, this, &SimDevice::awayEnded, Qt::QueuedConnection);
+        a->gdb->start(program, args, nativeDir_, nativeId_, rust_);
+        return;
+    }
+    a->proc = std::make_unique<QProcess>();
+    a->proc->setProcessChannelMode(QProcess::ForwardedChannels);
+    connect(
+        a->proc.get(), &QProcess::finished, this,
+        [this](int, QProcess::ExitStatus st) {
+            awayEnded(st == QProcess::CrashExit ? tr("it crashed (install gdb to see where)") : QString());
+        },
+        Qt::QueuedConnection);
+    connect(
+        a->proc.get(), &QProcess::errorOccurred, this,
+        [this, a](QProcess::ProcessError e) {
+            if (e == QProcess::FailedToStart) {
+                awayEnded(tr("%1 can't start").arg("almanac-device"));
+            }
+        },
+        Qt::QueuedConnection);
+    a->proc->start(program, args);
+}
+
+void SimDevice::tell(const QByteArray &message)
+{
+    if (!away_) {
+        return;
+    }
+    if (away_->sock) {
+        away_->sock->write(message);
+    } else {
+        away_->early += message;
+    }
+}
+
+void SimDevice::readAway()
+{
+    if (!away_ || !away_->sock) {
+        return;
+    }
+    away_->in.add(away_->sock->readAll());
+    QByteArray m;
+    bool drew = false;
+    while (away_ && away_->in.next(&m)) {
+        QDataStream s(m);
+        s.setVersion(DeviceLink::kVersion);
+        quint8 type = 0;
+        s >> type;
+        switch (type) {
+        case DeviceLink::Frame: {
+            qint32 w = 0, h = 0;
+            QByteArray px;
+            s >> w >> h >> px;
+            if (w > 0 && h > 0 && px.size() == qsizetype(w) * h * 4) {
+                takeFrame(reinterpret_cast<const uint32_t *>(px.constData()), w, h);
+                drew = true;
+            }
+            break;
+        }
+        case DeviceLink::Log: {
+            qint32 level = 0;
+            QByteArray tag, text;
+            s >> level >> tag >> text;
+            emit logLine(level, QString::fromUtf8(tag), QString::fromUtf8(text));
+            break;
+        }
+        case DeviceLink::ShellOut: {
+            QByteArray b;
+            s >> b;
+            emit shellOutput(b);
+            break;
+        }
+        case DeviceLink::Work: {
+            DeviceWork d;
+            QByteArray app, speed;
+            qint32 why = 0, draws = 0;
+            s >> app >> why >> d.cpuMs >> d.lcdMs >> d.storageMs >> draws >> d.lua.used >> d.lua.peak >> d.lua.size >>
+                d.heap.used >> d.heap.peak >> d.heap.size >> speed;
+            d.run = runs_;
+            d.app = QString::fromUtf8(app);
+            d.why = DeviceWork::Why(why);
+            d.draws = draws;
+            away_->speed = QString::fromUtf8(speed);
+            emit worked(d);
+            break;
+        }
+        case DeviceLink::Ended:
+            away_->done = true;
+            break;
+        default:
+            break;
+        }
+    }
+    if (drew) {
+        emit frameReady();
+    }
+}
+
+// The process is gone (why, if it crashed), and with it the run.
+void SimDevice::awayEnded(const QString &crash)
+{
+    if (!away_) {
+        return;
+    }
+    readAway(); // what it said last
+    const std::unique_ptr<Away> old = std::move(away_);
+    if (old->sock) {
+        old->sock->disconnect(this);
+    }
+    running_ = false;
+    if (paused_.exchange(false)) {
+        emit resumed();
+    }
+    if (!crash.isEmpty()) {
+        emit crashed(crash);
+    }
+    emit runningChanged(false);
+}
+
+void SimDevice::stopAway()
+{
+    Away *a = away_.get();
+    if (a->gdb) {
+        a->gdb->disconnect(this); // the rest is seen to here
+        a->gdb->quitApp();
+    }
+    if (a->proc) {
+        a->proc->disconnect(this);
+    }
+    tell(DeviceLink::pack(DeviceLink::Quit));
+    QProcess *p = a->gdb ? a->gdb->process() : a->proc.get();
+    QElapsedTimer t;
+    t.start();
+    // its stop() runs; one stuck in a loop has three seconds
+    while (a->sock && !a->done && p->state() != QProcess::NotRunning && t.elapsed() < 3000) {
+        a->sock->waitForReadyRead(20);
+        p->waitForReadyRead(5);
+    }
+    p->waitForFinished(a->done ? 1500 : 50);
+    if (p->state() != QProcess::NotRunning) {
+        p->kill();
+        p->waitForFinished(2000);
+    }
+    awayEnded(QString());
+}
 
 SimDevice::SimDevice(const QString &dataDir, QObject *parent) : QObject(parent), dataDir_(dataDir)
 {
@@ -30,6 +254,11 @@ void SimDevice::start(const QString &app, const QString &panel, bool color)
     opt.panel = panelUtf8_.constData();
     opt.color = color;
     speedUtf8_ = speed_.toUtf8();
+    color_ = color;
+    if (!nativeDir_.isEmpty()) {
+        startAway();
+        return;
+    }
     opt.device = speed_.isEmpty() ? nullptr : speedUtf8_.constData();
     opt.device_speed = !speed_.isEmpty();
     running_ = true;
@@ -59,11 +288,17 @@ bool SimDevice::setSpeed(const QString &device)
         return false;
     }
     speed_ = device;
+    if (away_) {
+        tell(DeviceLink::pack(DeviceLink::Command, device.isEmpty() ? QByteArray("speed full") : "speed device " + d));
+    }
     return true;
 }
 
 QString SimDevice::speedText() const
 {
+    if (away_ && !away_->speed.isEmpty()) {
+        return away_->speed;
+    }
     char t[200];
     simlib_speed_text(t, sizeof(t));
     return QString::fromUtf8(t);
@@ -71,6 +306,10 @@ QString SimDevice::speedText() const
 
 void SimDevice::stop()
 {
+    if (away_) {
+        stopAway();
+        return;
+    }
     if (thread_.joinable()) {
         simlib_quit(); // also lets a paused app go on
         thread_.join();
@@ -84,17 +323,35 @@ void SimDevice::stop()
 void SimDevice::setBreakpoint(const QString &file, int line, bool on)
 {
     simlib_break(file.toUtf8().constData(), line, on);
+    const QString key = file + ':' + QString::number(line);
+    breaks_.removeAll(key);
+    if (on) {
+        breaks_ << key;
+    }
+    if (away_ && away_->gdb && file.startsWith(nativeId_ + '/')) {
+        away_->gdb->setBreakpoint(file.mid(nativeId_.size() + 1), line, on);
+    }
 }
 
 void SimDevice::clearBreakpoints()
 {
     simlib_break_clear();
+    breaks_.clear();
+    if (away_ && away_->gdb) {
+        away_->gdb->clearBreakpoints();
+    }
 }
 
 void SimDevice::debug(int what)
 {
     if (what != SIMLIB_DEBUG_PAUSE && paused_.exchange(false)) {
         emit resumed();
+    }
+    if (away_) {
+        if (away_->gdb) {
+            away_->gdb->debug(what);
+        }
+        return;
     }
     simlib_debug((simlib_debug_t)what);
 }
@@ -150,6 +407,11 @@ bool SimDevice::erase()
 void SimDevice::pen(Pen what, int x, int y)
 {
     if (running_) {
+        if (away_) {
+            tell(DeviceLink::pack(DeviceLink::Pen, qint32(what), qint32(x), qint32(y)));
+            emit penSent(int(what), x, y);
+            return;
+        }
         simlib_pen(what == PenDown   ? SIMLIB_PEN_DOWN
                    : what == PenMove ? SIMLIB_PEN_MOVE
                                      : SIMLIB_PEN_UP,
@@ -161,7 +423,11 @@ void SimDevice::pen(Pen what, int x, int y)
 void SimDevice::key(int simlibKey, bool down)
 {
     if (running_) {
-        simlib_key((simlib_key_t)simlibKey, down);
+        if (away_) {
+            tell(DeviceLink::pack(DeviceLink::Key, qint32(simlibKey), down));
+        } else {
+            simlib_key((simlib_key_t)simlibKey, down);
+        }
         emit keySent(simlibKey, down);
     }
 }
@@ -169,14 +435,22 @@ void SimDevice::key(int simlibKey, bool down)
 void SimDevice::command(const QString &line)
 {
     if (running_) {
-        simlib_command(line.toUtf8().constData());
+        if (away_) {
+            tell(DeviceLink::pack(DeviceLink::Command, line.toUtf8()));
+        } else {
+            simlib_command(line.toUtf8().constData());
+        }
     }
 }
 
 void SimDevice::setColor(bool color)
 {
     if (running_) {
-        simlib_set_color(color);
+        if (away_) {
+            tell(DeviceLink::pack(DeviceLink::Color, color));
+        } else {
+            simlib_set_color(color);
+        }
     }
 }
 
@@ -186,18 +460,21 @@ QImage SimDevice::frame() const
     return frame_;
 }
 
+void SimDevice::takeFrame(const uint32_t *rgb, int w, int h)
+{
+    QMutexLocker lock(&mutex_);
+    if (frame_.width() != w || frame_.height() != h) {
+        frame_ = QImage(w, h, QImage::Format_RGB32);
+    }
+    for (int y = 0; y < h; y++) {
+        memcpy(frame_.scanLine(y), rgb + (size_t)y * w, (size_t)w * 4);
+    }
+}
+
 void SimDevice::onFrame(void *ctx, const uint32_t *rgb, int w, int h)
 {
     auto *self = static_cast<SimDevice *>(ctx);
-    {
-        QMutexLocker lock(&self->mutex_);
-        if (self->frame_.width() != w || self->frame_.height() != h) {
-            self->frame_ = QImage(w, h, QImage::Format_RGB32);
-        }
-        for (int y = 0; y < h; y++) {
-            memcpy(self->frame_.scanLine(y), rgb + (size_t)y * w, (size_t)w * 4);
-        }
-    }
+    self->takeFrame(rgb, w, h);
     if (!self->framePending_.exchange(true)) {
         QMetaObject::invokeMethod(
             self,
@@ -215,7 +492,11 @@ void SimDevice::shell(const QByteArray &bytes, int cols)
         // simlib takes text: a NUL (Ctrl+@) would end it early, so it is left out
         QByteArray b = bytes;
         b.replace('\0', QByteArray());
-        simlib_shell(b.isEmpty() ? nullptr : b.constData(), cols);
+        if (away_) {
+            tell(DeviceLink::pack(DeviceLink::Shell, b, qint32(cols)));
+        } else {
+            simlib_shell(b.isEmpty() ? nullptr : b.constData(), cols);
+        }
     }
 }
 

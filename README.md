@@ -51,8 +51,8 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   there). **Install to Card** builds `app.bin` for the device and copies only what the
   device needs (no sources or build folders). Needs CMake for C (and the Arm GNU
   toolchain for the device), and for Rust rustup with the `thumbv8m.main-none-eabihf`
-  target and `cargo-pda` (`cargo install --path cargo-pda` in the Rust SDK). The Lua
-  debugger and completion are for Lua apps.
+  target and `cargo-pda` (`cargo install --path cargo-pda` in the Rust SDK). They
+  run in a process of their own, so a crash doesn't take Studio along.
 
   ![A Rust app running](docs/rust.png)
 - **Editor** with Lua, C and Rust highlighting, line numbers, and completion of the device API
@@ -136,7 +136,7 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
 - **The device**: the mouse is the stylus; with the device focused, arrows, `H` (Home),
   `Tab` (Menu), `C`, `F`, `P` and `1`-`4` are its buttons. Choose the screen (the
   device's 4.4" mono, a 2.7" color panel, a larger 3.2" one) and black-and-white or color.
-- **Debugger**: click in a Lua file's line numbers (or F9) to set a breakpoint. When the
+- **Debugger** (Lua; C and Rust with `gdb`, on Linux, since 2026-12-11): click in a code file's line numbers (or F9) to set a breakpoint. When the
   app reaches it, the device stops; the editor shows the line, and the Debugger tab shows
   the calls that led there and each one's variables (locals, then the enclosing
   functions' in grey). **F8** continues, **F10** steps over, **F11** steps in,

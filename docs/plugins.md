@@ -200,5 +200,5 @@ Proposed order: smallest first, and before plugins, so the plugin API can offer 
    commit, push, pull and history.
 4. **Memory and speed panel** (done 2026-12-11)**:** a live graph of the app heap and Lua memory, and how long
    each screen takes at the device's speed (needs a few `simlib` calls in the OS).
-5. **Debugging C and Rust apps:** gdb or lldb on the simulator's build of the app
+5. **Debugging C and Rust apps** (done 2026-12-11, with gdb, on Linux)**:** gdb or lldb on the simulator's build of the app
    (`app.so`), with Studio's breakpoints, stepping, call stack and variables.

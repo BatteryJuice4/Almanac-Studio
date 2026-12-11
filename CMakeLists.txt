@@ -77,6 +77,7 @@ add_library(studio_core STATIC
     src/codeformat.cpp
     src/gitrepo.cpp
     src/simdevice.cpp
+    src/gdbsession.cpp
     src/pbmicon.cpp
     src/manifest.cpp
     src/packagecheck.cpp
@@ -145,11 +146,21 @@ target_link_libraries(almanac-studio PRIVATE studio_ui)
 target_compile_options(almanac-studio PRIVATE -Wall -Wextra)
 target_include_directories(almanac-studio PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/gen)
 
+# The simulated device on its own, for C and Rust apps (src/devicelink.h). Without debug
+# symbols: gdb starts faster, and steps over the system's code instead of into it.
+add_executable(almanac-device src/devicehost.cpp)
+target_link_libraries(almanac-device PRIVATE almanac_device Qt6::Core Qt6::Network)
+target_compile_options(almanac-device PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
+if(NOT MSVC AND NOT APPLE)
+    target_link_options(almanac-device PRIVATE -s)
+endif()
+add_dependencies(almanac-studio almanac-device)
+
 # ---- Tests -------------------------------------------------------------------------------
 enable_testing()
 find_package(Qt6 COMPONENTS Test)
 if(Qt6Test_FOUND)
-    foreach(t test_project test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode test_lsp test_apptests test_search test_buildtools test_window test_mcp test_screens test_luacode test_rename test_git test_perf)
+    foreach(t test_project test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode test_lsp test_apptests test_search test_buildtools test_window test_mcp test_screens test_luacode test_rename test_git test_perf test_gdb)
         add_executable(${t} tests/${t}.cpp)
         target_link_libraries(${t} PRIVATE studio_ui Qt6::Test)
         target_compile_definitions(${t} PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")
@@ -162,4 +173,7 @@ if(Qt6Test_FOUND)
     add_dependencies(test_mcp almanac-studio)
     target_compile_definitions(test_screens PRIVATE STUDIO_BIN="$<TARGET_FILE:almanac-studio>")
     add_dependencies(test_screens almanac-studio)
+    foreach(t test_native test_perf test_gdb test_window)
+        add_dependencies(${t} almanac-device) # it runs the C and Rust apps
+    endforeach()
 endif()

@@ -216,8 +216,18 @@ tab done 2026-12-11:** `perfpanel.{h,cpp}` on `SimDevice::worked` (simlib's
 memory after it). Only the project's app from its last Run counts (not form previews).
 Native apps show the app heap, Lua apps the Lua arena (and the heap once used). The OS's
 Lua line hook is now on only while the debugger needs it: it made every Lua app up to 40
-times slower on PCs with a slow clock. `tests/test_perf.cpp`. Next: debugging C and Rust
-apps.
+times slower on PCs with a slow clock. `tests/test_perf.cpp`. **Debugging C and Rust
+apps done 2026-12-11** (gdb, Linux): native apps run in a process of their own,
+`almanac-device` (`devicehost.cpp`: simlib on its main thread, a local socket to Studio,
+`devicelink.h`), because gdb can't stop the process it belongs to; a crash or an endless
+loop is no longer Studio's. `SimDevice::setNativeApp` chooses it, the rest of Studio sees
+no difference. `gdbsession.{h,cpp}` speaks gdb's MI: only the project's files count as the
+app's, stepping goes back out of libraries by itself, Pause while the app waits puts a
+temporary breakpoint on each of its functions, and Rust's own printers show strings and
+lists. gdb never gets the network (debuginfod off) or the user's .gdbinit. Without gdb the
+app runs the same way and a crash is only reported. `tests/test_gdb.cpp`
+(`STUDIO_TEST_RUST_GDB=` a built Rust project for its Rust part). macOS and Windows: no
+debugger for native apps yet (lldb would be the macOS way). Next: plugins.
 
 Plan in `docs/plugins.md`. Plugins in sandboxed Lua plus helper programs (JSON over
 stdin/stdout, with permission); first kinds: commands and panels, linters, templates and

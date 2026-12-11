@@ -207,6 +207,17 @@ bool saveTab(QWidget *w, QString *err)
 }
 } // namespace
 
+// Files the debuggers can stop in.
+static bool canBreakIn(const QString &path)
+{
+    for (const char *e : {".lua", ".c", ".h", ".cpp", ".cc", ".hpp", ".rs"}) {
+        if (path.endsWith(QLatin1String(e))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 {
     QString data = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
@@ -313,7 +324,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     vars_->setHeaderLabels({tr("Variable"), tr("Value")});
     vars_->setRootIsDecorated(false);
     vars_->setColumnWidth(0, 140);
-    vars_->setToolTip(tr("Local variables, then (grey) the enclosing functions' variables."));
+    vars_->setToolTip(tr("Local variables, then (grey) the enclosing functions' or the file's variables."));
     auto *dbg = new QSplitter;
     dbg->addWidget(stack_);
     dbg->addWidget(vars_);
@@ -571,6 +582,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(device_, &SimDevice::logLine, this, &MainWindow::onLog);
     connect(device_, &SimDevice::paused, this, &MainWindow::onPaused);
     connect(device_, &SimDevice::resumed, this, &MainWindow::onResumed);
+    connect(device_, &SimDevice::crashed, this, [this](const QString &why) {
+        const QString text = tr("The app stopped the device: %1.").arg(why);
+        console_->addLine(3, "device", text);
+        statusBar()->showMessage(text);
+    });
     connect(device_, &SimDevice::runningChanged, this, [this](bool on) {
         if (!on) {
             onResumed();
@@ -1610,6 +1626,7 @@ void MainWindow::makeTerminals()
     dl->addWidget(devTerm_, 1);
     connect(startDev, &QPushButton::clicked, this, [this]() {
         if (!device_->isRunning()) {
+            useDeviceFor(project_);
             device_->start("launcher", panel_->currentData().toString(), color_->isChecked());
         }
     });
@@ -2107,7 +2124,7 @@ CodeEditor *MainWindow::openFile(const QString &rel, bool asText)
     connect(ed, &QPlainTextEdit::textChanged, problemsTimer_, qOverload<>(&QTimer::start));
     addDocTab(ed, rel);
     attachCodeHelp(ed);
-    if (rel.endsWith(".lua")) {
+    if (canBreakIn(rel)) {
         ed->setBreakpoints(breaks_.value(rel));
         if (path == execPath_ && !frames_.isEmpty()) {
             ed->markExecution(frames_.value(qMax(0, stack_->currentRow())).line);
@@ -2456,6 +2473,7 @@ void MainWindow::previewForm(FormDesigner *d)
         // The package list is read when the device starts: start it on the preview.
         previewing_ = true;
         previewAny_ = any;
+        device_->setNativeApp();
         device_->start(kPreviewId, panel_->currentData().toString(), color_->isChecked());
     }
 }
@@ -3107,6 +3125,11 @@ bool MainWindow::startOnDevice()
     console_->addNote(
         tr("Running %1 on the %2 panel...").arg(project_.name, panel_->currentText()));
     sendBreakpoints();
+    useDeviceFor(project_);
+    if (project_.isNative() && !device_->canDebugNative() && !breaks_.isEmpty() && !gdbNoted_) {
+        gdbNoted_ = true;
+        console_->addNote(tr("Breakpoints in C and Rust apps need gdb: see Help > Build Tools."));
+    }
     device_->start(project_.id, panel_->currentData().toString(), color_->isChecked());
     perf_->begin(project_);
     view_->setFocus();
@@ -3503,7 +3526,7 @@ QMap<QString, QList<int>> MainWindow::collectBreakpoints()
 {
     for (int i = 0; i < tabs_->count(); i++) {
         if (auto *ed = qobject_cast<CodeEditor *>(tabs_->widget(i))) {
-            if (ed->path().endsWith(".lua")) {
+            if (canBreakIn(ed->path())) {
                 breaks_[QDir(project_.dir).relativeFilePath(ed->path())] = ed->breakpoints();
             }
         }
@@ -3613,13 +3636,22 @@ void MainWindow::onPaused(const DebugStop &stop)
         const DebugFrame &f = frames_[0];
         QString why = stop.reason == "breakpoint" ? tr("at a breakpoint")
                       : stop.reason == "pause"    ? tr("paused")
+                      : stop.reason == "crash"    ? tr("by a crash (%1)").arg(stop.detail)
                                                   : tr("after a step");
         statusBar()->showMessage(
-            tr("Stopped %1: %2, line %3. F8 continues, F10 steps over, F11 steps in.")
+            (stop.reason == "crash" ? tr("Stopped %1: %2, line %3. F8 ends it.")
+                                    : tr("Stopped %1: %2, line %3. F8 continues, F10 steps over, F11 steps in."))
                 .arg(why, f.file.section('/', 1))
                 .arg(f.line));
     }
-    state_->setText(tr("Stopped in the debugger"));
+    if (stop.reason == "crash") {
+        console_->addLine(3, "device",
+                          frames_.isEmpty() ? tr("The app crashed: %1.").arg(stop.detail)
+                                            : tr("The app crashed: %1, in %2 at %3:%4.")
+                                                  .arg(stop.detail, frames_[0].function, frames_[0].file.section('/', 1))
+                                                  .arg(frames_[0].line));
+    }
+    state_->setText(stop.reason == "crash" ? tr("The app crashed") : tr("Stopped in the debugger"));
     view_->update();
     updateDebugActions();
     raise();
@@ -3673,9 +3705,18 @@ void MainWindow::showFrame(int index)
     }
 }
 
+void MainWindow::useDeviceFor(const Project &p)
+{
+    if (p.isNative()) {
+        device_->setNativeApp(p.dir, p.id, p.lang == Project::Lang::Rust);
+    } else {
+        device_->setNativeApp();
+    }
+}
+
 void MainWindow::updateDebugActions()
 {
-    bool running = device_->isRunning() && !previewing_ && !project_.isNative();
+    bool running = device_->isRunning() && !previewing_ && (!device_->isSeparate() || device_->canDebugNative());
     bool paused = running && device_->isPaused();
     for (QAction *a : debugActs_) {
         a->setEnabled(paused);
