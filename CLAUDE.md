@@ -171,6 +171,17 @@ Files and a command palette; (7) — done, see Progress — build-tools page; (8
 screenshot. All 8 done. An idea not yet asked for: editor tabs per workspace that
 remember their order.
 
+## Next: round 3 and plugins (user, 2026-12-11) — planned
+
+Plan in `docs/plugins.md`. Plugins in sandboxed Lua plus helper programs (JSON over
+stdin/stdout, with permission); first kinds: commands and panels, linters, templates and
+form controls, build and run hooks; shared through the Almanac Store; selling planned,
+built later. Before plugins, in this order: every-screen check, format and rename, a Git
+panel, a memory and speed panel, a C and Rust debugger. Plugins are **folders**, never
+packed files (user, 2026-12-11): dragged into the plugins folder to install.
+AI help (user, 2026-12-11), plan in `docs/ai.md`: Studio as an MCP tool server (built
+in, off by default, local only), an AI panel with Claude built in, other AIs as plugins.
+
 ## Progress (Phase 14 in `os/CLAUDE.md`)
 
 - [x] The simulator as a library (in the OS repo, 2026-11-26: `sim/simlib.h`).
