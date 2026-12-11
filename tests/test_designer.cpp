@@ -1,9 +1,11 @@
 // test_designer.cpp — the form designer driven with the mouse and keys: place, move,
-// size, nudge, tabs, undo, rename, save; the saved file reads back the same.
+// size, nudge, tabs, undo, rename, save; the saved file reads back the same. Docked (as
+// Studio's window shows it): the palette and fields leave it, the Scene tree follows.
 #include <QApplication>
 #include <QFile>
 #include <QWheelEvent>
 #include <QListWidget>
+#include <QTreeWidget>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -357,6 +359,62 @@ class TestDesigner : public QObject
         QVERIFY(!d.canMoveInTabOrder(1)); // labels take no focus
         d.setShowTabOrder(true);
         QVERIFY(d.showTabOrder());
+    }
+
+    void docked()
+    {
+        QTemporaryDir tmp;
+        QString path = tmp.path() + "/main.lua";
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(Form().toLua("main"));
+        f.close();
+        SimDevice dev(tmp.path() + "/device");
+        auto *d = new FormDesigner(path, &dev);
+        QString err;
+        QVERIFY2(d->load(&err), qPrintable(err));
+        d->setDocked(true);
+        QVERIFY(!d->isAncestorOf(d->paletteWidget()));
+        QVERIFY(!d->isAncestorOf(d->inspectorWidget()));
+        QWidget host; // stands in for the window's docks
+        d->paletteWidget()->setParent(&host);
+        d->inspectorWidget()->setParent(&host);
+        d->sceneWidget()->setParent(&host);
+        d->resize(800, 600);
+        d->show();
+        QVERIFY(QTest::qWaitForWindowExposed(d));
+        FormCanvas *c = d->canvas();
+
+        // the palette still places controls
+        auto *pal = d->paletteWidget()->findChild<QListWidget *>();
+        auto place = [&](const QString &kind, QPoint app) {
+            for (int i = 0; i < pal->count(); i++) {
+                if (pal->item(i)->data(Qt::UserRole).toString() == kind) {
+                    pal->setCurrentRow(i);
+                    emit pal->itemClicked(pal->item(i));
+                }
+            }
+            QTest::mouseClick(c, Qt::LeftButton, {}, at(c, d, app));
+        };
+        place("button", {20, 40});
+        place("checkbox", {20, 100});
+        QCOMPARE(d->form().controls.size(), 2);
+
+        // the Scene tree lists them; choosing one there selects it on the canvas
+        auto *tree = d->sceneWidget()->findChild<QTreeWidget *>();
+        QTest::qWait(10);
+        QTreeWidgetItem *root = tree->topLevelItem(0);
+        QCOMPARE(root->childCount(), 2);
+        QCOMPARE(d->selected(), 1);
+        QVERIFY(root->child(1)->isSelected());
+        tree->setCurrentItem(root->child(0));
+        QCOMPARE(d->selected(), 0);
+        QTest::qWait(10);
+        QVERIFY(tree->topLevelItem(0)->child(0)->isSelected());
+        // and deleting the designer deletes its docked panels
+        QPointer<QWidget> palW = d->paletteWidget(), scene = d->sceneWidget();
+        delete d;
+        QVERIFY(!palW && !scene);
     }
 
     void imageEditor()

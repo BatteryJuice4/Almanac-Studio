@@ -115,6 +115,13 @@ Done so far:
   Layout); the top bar has the workspaces centred and Run/Stop/debugging on the right;
   `--workspace NAME`. Qt 6's quit() closes the window, so a screenshot run saves its
   layout: use a fresh `XDG_CONFIG_HOME` for each screenshot.
+- Step 3 (2026-12-11): `FormDesigner::setDocked(true)` (the window always docks;
+  undocked stays for the tests): its palette (with a Find field), fields panel
+  (Inspector) and a new Scene tree (`fillScene()`: controls under their pane, tab row's
+  "Tab N" or split's side; dimmed when not shown; selection both ways) go in the docks
+  `controls`, `scene`, `inspector` through `formStacks_`; the designer deletes them. The
+  Design layout: Scene + Controls tabbed over Files on the left, Inspector right, Output
+  below. `kLayoutVersion` 2. Test `test_designer::docked`.
 
 ## Progress (Phase 14 in `os/CLAUDE.md`)
 

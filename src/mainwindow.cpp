@@ -168,6 +168,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         }
         tabs_->removeTab(i);
         delete w;
+        if (!lastTab_.value(Design)) {
+            for (QStackedWidget *st : formStacks_) {
+                st->setCurrentIndex(0);
+            }
+        }
         showWorkspaceFiles();
     });
 
@@ -296,6 +301,17 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     dock("output", tr("Output"), consoleBox);
     dock("debugger", tr("Debugger"), dbg);
     dock("device", tr("Device"), deviceBox);
+    // The form designer's panels: the current form's, or a note.
+    for (auto k : {std::pair{"controls", tr("Controls")}, std::pair{"scene", tr("Scene")},
+                   std::pair{"inspector", tr("Inspector")}}) {
+        auto *st = new QStackedWidget;
+        auto *note = new QLabel(tr("No form is open."));
+        note->setAlignment(Qt::AlignCenter);
+        note->setForegroundRole(QPalette::PlaceholderText);
+        st->addWidget(note);
+        formStacks_[k.first] = st;
+        dock(k.first, k.second, st);
+    }
 
     build_ = new NativeBuild(this);
     store_ = new StoreClient(this);
@@ -344,6 +360,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             [this]() { previewForm(qobject_cast<FormDesigner *>(tabs_->currentWidget())); });
     connect(tabs_, &QTabWidget::currentChanged, this, [this]() {
         auto *d = qobject_cast<FormDesigner *>(tabs_->currentWidget());
+        if (d) {
+            formStacks_["controls"]->setCurrentWidget(d->paletteWidget());
+            formStacks_["scene"]->setCurrentWidget(d->sceneWidget());
+            formStacks_["inspector"]->setCurrentWidget(d->inspectorWidget());
+        } else if (!lastTab_.value(Design)) {
+            for (QStackedWidget *st : formStacks_) {
+                st->setCurrentIndex(0);
+            }
+        }
         if (d && !d->canvas()->isLive() && (previewing_ || !device_->isRunning())) {
             previewForm(d);
         }
@@ -578,7 +603,8 @@ void MainWindow::buildMenus()
         }
         const QPair<const char *, Theme::Icon> dockIcons[] = {
             {"files", Theme::Folder}, {"output", Theme::Output}, {"debugger", Theme::Debugger},
-            {"device", Theme::Device}};
+            {"device", Theme::Device}, {"scene", Theme::Scene}, {"controls", Theme::Add},
+            {"inspector", Theme::Inspector}};
         for (auto di : dockIcons) {
             docks_[di.first]->toggleViewAction()->setIcon(Theme::icon(di.second));
         }
@@ -615,7 +641,7 @@ void MainWindow::buildMenus()
         wsActs_ << a;
     }
     view->addSeparator();
-    for (const char *k : {"files", "output", "debugger", "device"}) {
+    for (const char *k : {"files", "scene", "controls", "inspector", "output", "debugger", "device"}) {
         view->addAction(docks_[k]->toggleViewAction());
     }
     view->addSeparator();
@@ -711,6 +737,9 @@ void MainWindow::applyDefaultLayout(Workspace w)
     };
     switch (w) {
     case Script:
+        for (const char *k : {"controls", "scene", "inspector"}) {
+            hide(k);
+        }
         put("files", Qt::LeftDockWidgetArea);
         put("device", Qt::RightDockWidgetArea);
         put("output", Qt::BottomDockWidgetArea);
@@ -721,15 +750,26 @@ void MainWindow::applyDefaultLayout(Workspace w)
         resizeDocks({docks_["output"]}, {190}, Qt::Vertical);
         break;
     case Design:
-        // the canvas is the device's screen: no Device dock
+        // the canvas is the device's screen: no Device dock. Godot's arrangement: Scene
+        // and Files on the left, the Inspector on the right; the palette with the Scene.
+        put("scene", Qt::LeftDockWidgetArea);
+        put("controls", Qt::LeftDockWidgetArea);
         put("files", Qt::LeftDockWidgetArea);
+        splitDockWidget(docks_["scene"], docks_["files"], Qt::Vertical);
+        tabifyDockWidget(docks_["scene"], docks_["controls"]);
+        docks_["scene"]->raise();
+        put("inspector", Qt::RightDockWidgetArea);
         put("output", Qt::BottomDockWidgetArea);
         hide("debugger");
         hide("device");
-        resizeDocks({docks_["files"]}, {190}, Qt::Horizontal);
-        resizeDocks({docks_["output"]}, {150}, Qt::Vertical);
+        resizeDocks({docks_["scene"], docks_["inspector"]}, {210, 300}, Qt::Horizontal);
+        resizeDocks({docks_["scene"], docks_["files"]}, {420, 200}, Qt::Vertical);
+        resizeDocks({docks_["output"]}, {130}, Qt::Vertical);
         break;
     case Device:
+        for (const char *k : {"controls", "scene", "inspector"}) {
+            hide(k);
+        }
         put("files", Qt::LeftDockWidgetArea);
         put("output", Qt::RightDockWidgetArea);
         put("debugger", Qt::RightDockWidgetArea);
@@ -739,6 +779,9 @@ void MainWindow::applyDefaultLayout(Workspace w)
         resizeDocks({docks_["files"], docks_["output"]}, {190, 420}, Qt::Horizontal);
         break;
     case Guide:
+        for (const char *k : {"controls", "scene", "inspector"}) {
+            hide(k);
+        }
         hide("files");
         hide("output");
         hide("debugger");
@@ -1045,6 +1088,11 @@ FormDesigner *MainWindow::openForm(const QString &rel)
         openFile(rel, true);
         return nullptr;
     }
+    // its palette, Scene tree and fields go in the window's docks
+    d->setDocked(true);
+    formStacks_["controls"]->addWidget(d->paletteWidget());
+    formStacks_["scene"]->addWidget(d->sceneWidget());
+    formStacks_["inspector"]->addWidget(d->inspectorWidget());
     QString label = tr("%1 (form)").arg(rel);
     connect(d, &FormDesigner::modificationChanged, this, [this, d, label](bool m) {
         int at = tabs_->indexOf(d);

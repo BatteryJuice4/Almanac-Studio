@@ -25,6 +25,7 @@
 #include <QSpinBox>
 #include <QSplitter>
 #include <QTimer>
+#include <QTreeWidget>
 #include <QVBoxLayout>
 
 #include "iconeditor.h"
@@ -482,12 +483,77 @@ FormDesigner::FormDesigner(const QString &path, SimDevice *device, QWidget *pare
         canvas_->setFocus();
         canvas_->update();
     });
-    auto *left = new QWidget;
+    QWidget *left = new QWidget;
+    left_ = left;
     auto *ll = new QVBoxLayout(left);
     ll->setContentsMargins(0, 0, 0, 0);
-    ll->addWidget(new QLabel(tr("Controls")));
+    auto *title = new QLabel(tr("Controls"));
+    title->setObjectName("paletteTitle");
+    ll->addWidget(title);
+    auto *find = new QLineEdit;
+    find->setPlaceholderText(tr("Find a control"));
+    find->setClearButtonEnabled(true);
+    connect(find, &QLineEdit::textChanged, this, [this](const QString &t) {
+        for (int i = 0; i < palette_->count(); i++) {
+            QListWidgetItem *it = palette_->item(i);
+            it->setHidden(!t.isEmpty() && !it->text().contains(t, Qt::CaseInsensitive) &&
+                          !it->data(Qt::UserRole).toString().contains(t, Qt::CaseInsensitive));
+        }
+    });
+    ll->addWidget(find);
     ll->addWidget(palette_, 1);
     left->setMaximumWidth(150);
+
+    // The Scene tree: the form's controls, inside their panes, tab rows and sides.
+    sceneBox_ = new QWidget;
+    auto *sl = new QVBoxLayout(sceneBox_);
+    sl->setContentsMargins(0, 0, 0, 0);
+    scene_ = new QTreeWidget;
+    scene_->setHeaderHidden(true);
+    scene_->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    scene_->setToolTip(tr("The form's controls. Click to select; Ctrl+click for several."));
+    sl->addWidget(scene_);
+    connect(scene_, &QTreeWidget::itemSelectionChanged, this, [this]() {
+        if (filling_) {
+            return;
+        }
+        filling_ = true; // the tree is redrawn after, not while its own signal runs
+        QList<int> picked;
+        for (QTreeWidgetItem *it : scene_->selectedItems()) {
+            bool ok = false;
+            int i = it->data(0, Qt::UserRole).toInt(&ok);
+            if (ok && i >= 0) {
+                picked << i;
+            }
+        }
+        QTreeWidgetItem *cur = scene_->currentItem();
+        int main = cur ? cur->data(0, Qt::UserRole).toInt() : -1;
+        if (picked.isEmpty()) {
+            select(-1);
+            filling_ = false;
+            return;
+        }
+        if (!picked.contains(main)) {
+            main = picked.last();
+        }
+        select(main);
+        for (int i : picked) {
+            if (i != main) {
+                toggleSelect(i);
+            }
+        }
+        if (multi_.size() > 1) { // the main one last, as on the canvas
+            multi_.removeAll(main);
+            multi_ << main;
+            sel_ = main;
+            buildProps();
+        }
+        canvas_->update();
+        filling_ = false;
+        QTimer::singleShot(0, this, &FormDesigner::fillScene);
+    });
+    connect(this, &FormDesigner::formChanged, this, &FormDesigner::fillScene);
+    connect(this, &FormDesigner::selectionChanged, this, &FormDesigner::fillScene);
 
     canvas_ = new FormCanvas(this, device);
 
@@ -503,7 +569,8 @@ FormDesigner::FormDesigner(const QString &path, SimDevice *device, QWidget *pare
     hint_ = new QLabel;
     hint_->setWordWrap(true);
     hint_->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    auto *right = new QWidget;
+    QWidget *right = new QWidget;
+    right_ = right;
     auto *rl = new QVBoxLayout(right);
     rl->setContentsMargins(0, 0, 0, 0);
     rl->addWidget(scroll, 1);
@@ -511,7 +578,7 @@ FormDesigner::FormDesigner(const QString &path, SimDevice *device, QWidget *pare
     rl->addWidget(hint_);
     right->setMinimumWidth(260);
 
-    auto *split = new QSplitter;
+    auto *split = split_ = new QSplitter;
     split->addWidget(left);
     split->addWidget(canvas_);
     split->addWidget(right);
@@ -530,6 +597,120 @@ FormDesigner::FormDesigner(const QString &path, SimDevice *device, QWidget *pare
     sc(QKeySequence::Redo, [this]() { redo(); });
     sc(QKeySequence(Qt::CTRL | Qt::Key_D), [this]() { duplicateSelected(); });
     sc(QKeySequence::SelectAll, [this]() { selectAll(); });
+    fillScene();
+}
+
+FormDesigner::~FormDesigner()
+{
+    // docked: the window's docks hold them, but they are ours
+    if (docked_) {
+        delete left_;
+        delete right_;
+        delete sceneBox_;
+    }
+}
+
+void FormDesigner::setDocked(bool docked)
+{
+    if (docked == docked_) {
+        return;
+    }
+    docked_ = docked;
+    if (docked) {
+        left_->setParent(nullptr);
+        right_->setParent(nullptr);
+        left_->setMaximumWidth(QWIDGETSIZE_MAX);
+        right_->setMinimumWidth(0);
+        left_->findChild<QLabel *>("paletteTitle")->hide();
+    } else {
+        split_->insertWidget(0, left_);
+        split_->addWidget(right_);
+        left_->setMaximumWidth(150);
+        right_->setMinimumWidth(260);
+        left_->findChild<QLabel *>("paletteTitle")->show();
+    }
+}
+
+void FormDesigner::fillScene()
+{
+    if (filling_ || !scene_) {
+        return;
+    }
+    filling_ = true;
+    scene_->clear();
+    auto *root = new QTreeWidgetItem(scene_, {tr("Form %1").arg(formName())});
+    root->setData(0, Qt::UserRole, -1);
+    root->setIcon(0, Theme::icon(Theme::FileForm));
+    QMap<QString, QTreeWidgetItem *> byName;  // a control's row, for its children
+    QMap<QString, QTreeWidgetItem *> groups; // "tabs:N" or "split:side" rows
+    const QVector<FormControl> &cs = form_.controls;
+    QString kindLabel;
+    // parents first: a pane, tab row or split before what sits in it
+    QList<int> order;
+    for (int pass = 0; pass < 2; pass++) {
+        for (int i = 0; i < cs.size(); i++) {
+            bool container = cs[i].kind == "pane" || cs[i].kind == "tabs" || cs[i].kind == "split";
+            if ((pass == 0) == container) {
+                order << i;
+            }
+        }
+    }
+    auto labelOf = [](const QString &kind) {
+        for (const KindDef &k : formKinds()) {
+            if (k.kind == kind) {
+                return k.label;
+            }
+        }
+        return kind;
+    };
+    QMap<int, QTreeWidgetItem *> items;
+    for (int i : order) {
+        const FormControl &c = cs[i];
+        QTreeWidgetItem *parent = root;
+        auto group = [&](const QString &key, const QString &owner, const QString &label) {
+            if (!groups.contains(key) && byName.contains(owner)) {
+                auto *g = new QTreeWidgetItem(byName[owner], {label});
+                g->setData(0, Qt::UserRole, -1);
+                g->setForeground(0, palette().placeholderText());
+                groups[key] = g;
+            }
+            return groups.value(key, nullptr);
+        };
+        if (!c.pane.isEmpty() && byName.contains(c.pane)) {
+            parent = byName[c.pane];
+        } else if (!c.tabs.isEmpty()) {
+            if (auto *g = group("tabs:" + c.tabs + ":" + QString::number(c.tab), c.tabs, tr("Tab %1").arg(c.tab))) {
+                parent = g;
+            }
+        } else if (!c.split.isEmpty()) {
+            if (auto *g = group("split:" + c.split + ":" + QString::number(c.side), c.split,
+                                c.side == 1 ? tr("List side") : tr("Details side"))) {
+                parent = g;
+            }
+        }
+        QString text = c.name.isEmpty() ? labelOf(c.kind) : QString("%1  ·  %2").arg(c.name, labelOf(c.kind));
+        auto *it = new QTreeWidgetItem(parent, {text});
+        it->setData(0, Qt::UserRole, i);
+        it->setToolTip(0, tr("pda.%1").arg(c.kind));
+        if (!isShown(c)) {
+            it->setForeground(0, palette().placeholderText());
+        }
+        if (!c.name.isEmpty()) {
+            byName[c.name] = it;
+        }
+        items[i] = it;
+    }
+    scene_->expandAll();
+    for (int i : multi_) {
+        if (items.contains(i)) {
+            items[i]->setSelected(true);
+        }
+    }
+    if (items.contains(sel_)) {
+        scene_->setCurrentItem(items[sel_], 0, QItemSelectionModel::NoUpdate);
+        scene_->scrollToItem(items[sel_]);
+    }
+    filling_ = false;
 }
 
 QString FormDesigner::formName() const
@@ -1163,6 +1344,7 @@ void FormDesigner::buildAlignPanel(QFormLayout *form)
 
 void FormDesigner::buildProps()
 {
+    emit selectionChanged();
     delete props_->layout();
     qDeleteAll(props_->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly));
     gx_ = gy_ = gw_ = gh_ = nullptr;

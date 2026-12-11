@@ -14,6 +14,8 @@ class QFormLayout;
 class QLabel;
 class QListWidget;
 class QSpinBox;
+class QTreeWidget;
+class QSplitter;
 class SimDevice;
 class FormDesigner;
 
@@ -61,6 +63,25 @@ class FormDesigner : public QWidget
     Q_OBJECT
   public:
     FormDesigner(const QString &path, SimDevice *device, QWidget *parent = nullptr);
+    ~FormDesigner() override;
+
+    // Docked (Studio's window, 2026-12-11): the palette, the fields (Inspector) and the
+    // Scene tree leave this widget for the window's docks, which show the current
+    // designer's; the designer still owns them (deleted with it). Undocked (the default,
+    // and the tests), the palette and fields sit beside the canvas.
+    void setDocked(bool docked);
+    QWidget *paletteWidget() const
+    {
+        return left_;
+    }
+    QWidget *inspectorWidget() const
+    {
+        return right_;
+    }
+    QWidget *sceneWidget() const
+    {
+        return sceneBox_;
+    }
 
     QString path() const
     {
@@ -151,6 +172,7 @@ class FormDesigner : public QWidget
 
   signals:
     void modificationChanged(bool modified);
+    void selectionChanged();
     void formChanged(); // for the preview
 
   private:
@@ -160,6 +182,7 @@ class FormDesigner : public QWidget
     void refreshGeometry(); // updates x/y/w/h fields after a drag
     void setModified(bool m);
     void updateProblems();
+    void fillScene(); // the Scene tree, from the form and the selection
 
     QString path_;
     SimDevice *device_;
@@ -176,6 +199,10 @@ class FormDesigner : public QWidget
     QMap<QString, int> scroll_; // each pane's scroll in the designer
 
     QListWidget *palette_;
+    QPointer<QWidget> left_, right_, sceneBox_;
+    QTreeWidget *scene_;
+    QSplitter *split_;
+    bool docked_ = false, filling_ = false;
     FormCanvas *canvas_;
     QWidget *props_;
     QFormLayout *propsLayout_ = nullptr;

@@ -96,13 +96,14 @@ class MainWindow : public QMainWindow
     void applyDefaultLayout(Workspace w);
     static QString workspaceName(Workspace w);
     static bool inWorkspace(QWidget *tab, Workspace w);
-    static constexpr int kLayoutVersion = 1;
+    static constexpr int kLayoutVersion = 2;
     Workspace ws_ = Script;
     bool wsSet_ = false;
     QMap<QString, QByteArray> states_; // workspace -> its docks (saveState)
     QByteArray defaultState_;
     QMap<int, QPointer<QWidget>> lastTab_;
     QMap<QString, class QDockWidget *> docks_;
+    QMap<QString, class QStackedWidget *> formStacks_; // controls, scene, inspector
     QList<QAction *> wsActs_;
     class QStackedWidget *center_;
     class QLabel *empty_;
