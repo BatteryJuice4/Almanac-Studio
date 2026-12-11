@@ -73,6 +73,7 @@
 #include "terminalview.h"
 #include "testspanel.h"
 #include "findwidgets.h"
+#include "buildtoolsdialog.h"
 #include "simlib.h"
 #include "simview.h"
 #include "langfiles.h"
@@ -852,6 +853,8 @@ void MainWindow::buildMenus()
     help->addAction(tr("Guide (Making Apps for Almanac)"), QKeySequence(Qt::CTRL | Qt::Key_F1),
                     this, [this]() { showGuide(); });
     help->addAction(tr("Lua API Reference"), this, [this]() { showGuide("reference.md"); });
+    help->addAction(tr("&Build Tools..."), this, [this]() { showBuildTools(); })
+        ->setToolTip(tr("The tools C and Rust apps need: found, or how to install them"));
     help->addAction(tr("Help on This Call"), QKeySequence::HelpContents, this,
                     &MainWindow::helpOnCall)
         ->setToolTip(
@@ -2234,6 +2237,17 @@ bool MainWindow::run()
     stopDevice();
     endPreview();
     return startOnDevice();
+}
+
+void MainWindow::showBuildTools(bool modal)
+{
+    auto *d = new BuildToolsDialog(this);
+    d->setAttribute(Qt::WA_DeleteOnClose);
+    if (modal) {
+        d->exec();
+    } else {
+        d->show();
+    }
 }
 
 void MainWindow::findText(const QString &text)

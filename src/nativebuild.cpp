@@ -104,7 +104,7 @@ bool NativeBuild::start(const Project &p, bool forDevice)
     }
     QString missing = missingTool(p, forDevice);
     if (!missing.isEmpty()) {
-        emit line(3, missing);
+        emit line(3, missing + " " + tr("Help > Build Tools shows what is missing and how to install it."));
         return false;
     }
     delete proc_;

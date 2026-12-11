@@ -37,6 +37,7 @@ class MainWindow : public QMainWindow
     // Finding, for the command line's screenshots: the find bar on the open file and Find in
     // Files, with `text`; the command palette with `typed`.
     void findText(const QString &text);
+    void showBuildTools(bool modal = true); // Help > Build Tools (buildtoolsdialog.h)
     void openPalette(const QString &typed)
     {
         showPalette(typed);

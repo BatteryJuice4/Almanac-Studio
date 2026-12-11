@@ -167,7 +167,7 @@ when first shown; `test_terminal`) — done; (2) — done, see Progress — form
 handlers the user writes (double-click a control: go to / add its handler; the
 Inspector's Events); old Lua-only forms still open; (3) — done, see Progress — code help over LSP (clangd,
 rust-analyzer); (4) — done, see Progress — test recorder and Tests panel; (5) — done, see Progress — example previews; (6) — done, see Progress — Find in
-Files and a command palette; (7) build-tools page; (8) Copy Again, form zoom, Device
+Files and a command palette; (7) — done, see Progress — build-tools page; (8) Copy Again, form zoom, Device
 screenshot. Ideas not yet asked for: a command palette,
 editor tabs per workspace that remember their order, a form-preview zoom.
 
@@ -178,6 +178,12 @@ editor tabs per workspace that remember their order, a form-preview zoom.
       highlighting and API completion, Run / Restart / Stop on the embedded device,
       syntax check before running, console with clickable errors, simulator commands,
       panel and color choice, erase the device.
+- [x] Build Tools page (user, 2026-12-11): `buildtools.{h,cpp}` (`buildTools(system)`
+      lists the tools with install commands per system from `buildToolsSystem()`
+      (os-release's ID/ID_LIKE); `readToolOutput`; `BuildToolsCheck` runs them all at
+      once through `nativeBuildEnv()`), `buildtoolsdialog.{h,cpp}` (Help ▸ Build Tools...;
+      `--show buildtools` saves OUT-buildtools.png). The device target is cargo-pda's
+      `thumbv8m.main-none-eabihf`: keep it in step. `test_buildtools`.
 - [x] Finding (user, 2026-12-11): `search.{h,cpp}` (patterns, matches with line/column,
       `searchableFiles`, `replaceAll` with `\N` groups, `fuzzyScore`), `findwidgets.{h,cpp}`
       (`FindBar` under the editor tabs in `editorPage_`, with highlights from

@@ -27,6 +27,7 @@
 #include "apptests.h"
 #include "codeeditor.h"
 #include "guideview.h"
+#include "buildtoolsdialog.h"
 #include "findwidgets.h"
 #include "formdesigner.h"
 #include "mainwindow.h"
@@ -91,7 +92,7 @@ int main(int argc, char **argv)
     QCommandLineOption wsOpt("workspace", "Show a workspace: design, script, device or guide.", "name");
     QCommandLineOption themeOpt("theme", "Use this theme for this run: dark, light or system.", "name");
     QCommandLineOption exampleOpt("example", "Open an example's copy (its folder, or tally.pda).", "folder");
-    QCommandLineOption showOpt("show", "Show Project Settings (icon, details) for the screenshot.",
+    QCommandLineOption showOpt("show", "Show Project Settings (icon, details) or Build Tools (buildtools) for the screenshot.",
                                "dialog");
     QCommandLineOption selectOpt("select", "Choose this control in the form --open opened.", "name");
     QCommandLineOption handlerOpt("handler", "Go to the handler of this control of the form --open opened.",
@@ -196,7 +197,9 @@ int main(int argc, char **argv)
         if (!show.isEmpty()) {
             // Project Settings on its Icon or App section
             QTimer::singleShot(wait / 2, &w, [&w, show]() {
-                if (show == "icon") {
+                if (show == "buildtools") {
+                    w.showBuildTools(false);
+                } else if (show == "icon") {
                     w.editIcon();
                 } else {
                     w.editDetails();
@@ -209,6 +212,10 @@ int main(int argc, char **argv)
             if (auto *pal = w.findChild<CommandPalette *>(); pal && pal->isVisible()) {
                 QString o = out;
                 pal->grab().save(o.insert(o.lastIndexOf('.'), "-palette"));
+            }
+            if (auto *bt = w.findChild<BuildToolsDialog *>(); bt && bt->isVisible()) {
+                QString o = out;
+                bt->grab().save(o.insert(o.lastIndexOf('.'), "-buildtools"));
             }
             w.device()->stop();
             // (no "save changes?": a screenshot run leaves files as they are)
