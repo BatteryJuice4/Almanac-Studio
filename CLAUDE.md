@@ -178,8 +178,17 @@ protocol, no window), `mcplink.{h,cpp}` (a per-user `QLocalServer` with a token 
 settings folder, and the `--mcp` bridge that answers by itself while Studio is away and
 replays `initialize` when it comes), `mcptools.{h,cpp}` (`StudioTools`, a friend of
 `MainWindow`: project, Problems, guide and device tools), Preferences ▸ AI, the status
-bar's "AI:" label; `tests/test_mcp.cpp`. Next: changing files with Accept/Undo, forms
-and tests tools, the guide page.
+bar's "AI:" label; `tests/test_mcp.cpp`. **Part 2 done 2026-12-11**, so the
+tool server is complete: `mcpedit.cpp` (the rest of `StudioTools`: `edit_file`,
+`write_file`, `changes`, `form_controls/read/edit`, `tests`, `run_tests`),
+`changereview.{h,cpp}` (the AI Changes page), `textdiff.{h,cpp}`. Every change is a file's
+whole new text going through `propose()` → `decide()` → `putText()`, which refuses if the
+file changed meanwhile and is one Undo step where the file is open; the user's unsaved
+text stays unsaved. A tool call waiting for the user answers "still waits" after 45 s and
+`changes` waits on. Refused: outside the project, hidden files, `build/`, `target/`, code
+generated from forms, replacing a test's pictures. Asking is off per project in
+`ai/changeWithoutAsking` (settings). `os/sdk/docs/src/ai.md` is the guide page. Next: the
+every-screen check.
 
 Plan in `docs/plugins.md`. Plugins in sandboxed Lua plus helper programs (JSON over
 stdin/stdout, with permission); first kinds: commands and panels, linters, templates and

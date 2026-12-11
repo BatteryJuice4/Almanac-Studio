@@ -1,6 +1,7 @@
 # AI help in Almanac Studio (plan)
 
-Status: **plan only, nothing built yet** (user, 2026-12-11). AIs help people make apps
+Status: **phase 1, the tool server, done 2026-12-11**; the AI panel waits for plugins.
+Plan agreed with the user 2026-12-11. AIs help people make apps
 inside Studio. **Studio favours no AI** (user, 2026-12-11): no provider is built in, and
 every AI, Claude included, connects the same way, through MCP or a plugin. Studio must
 not be shaped around any one person's or company's tools.
@@ -93,7 +94,8 @@ does this crash when I tap Save?", "write a test for the + button".
 The tool server first, then the five improvements in `docs/plugins.md`, then plugins,
 then the panel (it needs plugins for its providers).
 
-1. **The tool server:** the tools above (read-only first, then changes with Accept and
+1. **The tool server** (done 2026-12-11; `record_test`, `.aiignore` and the tools that
+   leave Studio were left out for now): the tools above (read-only first, then changes with Accept and
    Undo), Preferences ▸ AI, `almanac-studio --mcp`, and a guide page "Using an AI with
    Almanac Studio" (how to connect an MCP program in general, with no program favoured).
 2. **The AI panel and provider plugins** (after the plugin system's phase 2, helpers):

@@ -91,6 +91,7 @@ add_library(studio_core STATIC
     src/buildtools.cpp
     src/mcpserver.cpp
     src/mcplink.cpp
+    src/textdiff.cpp
 )
 target_include_directories(studio_core PUBLIC src PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/gen)
 target_compile_definitions(studio_core PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")
@@ -119,6 +120,8 @@ add_library(studio_ui STATIC
     src/findwidgets.cpp
     src/buildtoolsdialog.cpp
     src/mcptools.cpp
+    src/mcpedit.cpp
+    src/changereview.cpp
 )
 target_link_libraries(studio_ui PUBLIC studio_core Qt6::Widgets)
 if(UNIX AND NOT APPLE)

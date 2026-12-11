@@ -5,17 +5,26 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLineEdit>
 #include <QProcess>
+#include <QPushButton>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTabWidget>
 #include <QTimer>
 
+#include "apptests.h"
+#include "changereview.h"
+#include "codeeditor.h"
+#include "form.h"
+#include "formdesigner.h"
 #include "mainwindow.h"
 #include "mcplink.h"
 #include "mcpserver.h"
 #include "project.h"
+#include "textdiff.h"
 
 class TestMcp : public QObject
 {
@@ -263,6 +272,231 @@ class TestMcp : public QObject
         QVERIFY(early.p.waitForFinished(5000));
         QCOMPARE(ai.p.exitCode(), 0);
         QCOMPARE(early.p.exitCode(), 0);
+    }
+
+    void diffs()
+    {
+        int add, rem;
+        auto all = diffLines("a\nb\nc\nd\ne\nf\n", "a\nb\nX\nd\ne\nf\ng\n");
+        auto h = diffHunks(all, 1, &add, &rem);
+        QCOMPARE(add, 2);
+        QCOMPARE(rem, 1);
+        QString t = diffText(h);
+        QVERIFY2(t.startsWith("@@ line 2\n b\n"), qPrintable(t));
+        QVERIFY(t.contains("-c") && t.contains("+X") && t.contains("+g"));
+        QCOMPARE(diffHunks(diffLines("same\n", "same\n"), 3, &add, &rem).size(), 0);
+        QCOMPARE(add + rem, 0);
+        // a huge change: no table, all of it
+        QString a, b;
+        for (int i = 0; i < 5000; i++) {
+            a += QString("a%1\n").arg(i);
+            b += QString("b%1\n").arg(i);
+        }
+        diffHunks(diffLines(a, b), 0, &add, &rem);
+        QCOMPARE(add, 5000);
+        QCOMPARE(rem, 5000);
+    }
+
+    // Changing files: asked first, then without asking; forms; undo.
+    void changingFiles()
+    {
+        QTemporaryDir tmp;
+        Project src;
+        QString err;
+        QVERIFY(
+            Project::open(QStringLiteral(ALMANAC_OS_DIR "/sdk/examples/tally.pda"), &src, &err));
+        QVERIFY(src.copyTo(tmp.path(), &err));
+        const QString dir = tmp.path() + "/tally.pda";
+        MainWindow w;
+        w.show();
+        QVERIFY(w.openProject(dir)); // main.lua is open in an editor
+
+        McpServer::Session s, s2;
+        s.client = "tester";
+        s2.client = "other";
+        QMap<int, QJsonObject> got;
+        auto sink = [&got](const QByteArray &line) {
+            QJsonObject o = QJsonDocument::fromJson(line).object();
+            got[o["id"].toInt()] = o["result"].toObject();
+        };
+        s.send = s2.send = sink;
+        int id = 0;
+        auto call = [&](McpServer::Session &ses, const QString &tool, const QJsonObject &args) {
+            w.mcpServer()->handle(ses, QJsonDocument(request(++id, "tools/call",
+                                                             {{"name", tool}, {"arguments", args}}))
+                                           .toJson(QJsonDocument::Compact));
+            return id;
+        };
+        auto file = [&dir](const QString &rel) {
+            QFile f(dir + "/" + rel);
+            return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString("(none)");
+        };
+        auto isError = [&](int n) { return got.value(n)["isError"].toBool(); };
+        const QString was = file("main.lua");
+        auto *tabs = w.findChild<QTabWidget *>();
+        auto review = [&]() { return w.findChild<ChangeReview *>(); };
+        auto press = [&](const char *name) {
+            QTest::mouseClick(review()->findChild<QPushButton *>(name), Qt::LeftButton);
+        };
+
+        // not the project's, or not a program's to write
+        for (const char *bad : {"../x.lua", "/tmp/x.lua", ".git/hooks/pre-commit", "build/x.txt"}) {
+            QVERIFY2(isError(call(s, "write_file", {{"path", bad}, {"content", "x"}})), bad);
+        }
+        QVERIFY(QFile::link(tmp.path(), dir + "/out"));
+        QVERIFY(isError(call(s, "write_file", {{"path", "out/new/x.txt"}, {"content", "x"}})));
+        QFile::remove(dir + "/out");
+        QVERIFY(isError(call(s, "edit_file",
+                             {{"path", "main.lua"}, {"old_text", "not there"}, {"new_text", ""}})));
+        QVERIFY(isError(call( // in it many times
+            s, "edit_file", {{"path", "main.lua"}, {"old_text", "pda."}, {"new_text", ""}})));
+        QVERIFY(!review());
+
+        // asked: nothing changes until Accept
+        int a = call(s, "edit_file",
+                     {{"path", "main.lua"},
+                      {"old_text", "-- Tally"},
+                      {"new_text", "-- My Tally"},
+                      {"reason", "a name of its own"}});
+        QVERIFY(!got.contains(a));
+        QVERIFY(review());
+        QCOMPARE(tabs->currentWidget(), review());
+        QCOMPARE(file("main.lua"), was);
+        // a second change to the file joins it; another program's may not
+        int b =
+            call(s, "edit_file",
+                 {{"path", "main.lua"}, {"old_text", "-- My Tally"}, {"new_text", "-- Our Tally"}});
+        QVERIFY(!got.contains(b));
+        QVERIFY(isError(call(s2, "write_file", {{"path", "main.lua"}, {"content", "x"}})));
+        QTest::keyClicks(review()->focusProxy(), " \r"); // typing decides nothing
+        QCOMPARE(file("main.lua"), was);
+        press("accept");
+        QVERIFY(got.contains(a) && got.contains(b));
+        QVERIFY2(textOf(got[a]).contains("made"), qPrintable(textOf(got[a])));
+        QVERIFY(file("main.lua").contains("-- Our Tally"));
+        // Undo puts it back
+        press("undo");
+        QCOMPARE(file("main.lua"), was);
+
+        // declined, with a word; nothing made
+        int c = call(s, "write_file", {{"path", "lib/scores.lua"}, {"content", "return {}\n"}});
+        review()->findChild<QLineEdit *>()->setText("one file, please");
+        press("decline");
+        QVERIFY(textOf(got[c]).contains("one file, please"));
+        QCOMPARE(file("lib/scores.lua"), QString("(none)"));
+
+        // the user changed the file while it waited
+        int d = call(s, "edit_file",
+                     {{"path", "main.lua"}, {"old_text", "-- Tally"}, {"new_text", "-- X"}});
+        CodeEditor *ed = w.openFile("main.lua");
+        ed->moveCursor(QTextCursor::End);
+        ed->insertPlainText("-- mine\n");
+        press("accept");
+        QVERIFY(isError(d));
+        QVERIFY(ed->toPlainText().startsWith(was.left(8)));
+        // with the user's unsaved text in it, a change stays unsaved beside it
+        int e = call(s, "edit_file",
+                     {{"path", "main.lua"}, {"old_text", "-- Tally"}, {"new_text", "-- Y"}});
+        press("accept");
+        QVERIFY(!isError(e));
+        QVERIFY(ed->isModified());
+        QVERIFY(ed->toPlainText().contains("-- Y") && ed->toPlainText().contains("-- mine"));
+        QCOMPARE(file("main.lua"), was);
+        ed->undo(); // the AI's change is one step
+        QVERIFY(ed->toPlainText().contains("-- Tally") && ed->toPlainText().contains("-- mine"));
+        ed->undo();
+        QVERIFY(ed->save(&err));
+
+        // closing the page declines what waits; "changes" tells
+        int f = call(s, "write_file", {{"path", "a.txt"}, {"content", "x"}});
+        emit tabs->tabCloseRequested(tabs->indexOf(review()));
+        QVERIFY(textOf(got[f]).contains("declined"));
+        QVERIFY(textOf(got[call(s, "changes", {{"wait_seconds", 0}})]).contains("a.txt"));
+
+        // several at once
+        int g = call(s, "write_file", {{"path", "a.txt"}, {"content", "A\n"}});
+        int h = call(s, "write_file", {{"path", "b.txt"}, {"content", "B\n"}});
+        press("acceptAll");
+        QVERIFY(!isError(g) && !isError(h) && got.contains(h));
+        QCOMPARE(file("a.txt") + file("b.txt"), QString("A\nB\n"));
+
+        // a form, made and changed as controls; the user doesn't want to be asked any more
+        emit review() -> askChanged(false);
+        QVERIFY(isError(call(s, "form_edit", {{"form", "extra"}, {"title", "No"}})));
+        QJsonArray add{QJsonObject{{"kind", "button"},
+                                   {"name", "GO"},
+                                   {"x", 20},
+                                   {"y", 100},
+                                   {"props", QJsonObject{{"text", "Go now"}}}},
+                       QJsonObject{{"kind", "checkbox"}, {"x", 20}, {"y", 60}, {"text", "Loud"}}};
+        int k = call(s, "form_edit",
+                     {{"form", "extra"}, {"new", true}, {"title", "More"}, {"add", add}});
+        QVERIFY2(!isError(k), qPrintable(textOf(got[k])));
+        QVERIFY(textOf(got[k]).contains("GO -> go_tapped()"));
+        Form form;
+        QVERIFY2(Form::fromJson(file("forms/extra.form").toUtf8(), &form, &err), qPrintable(err));
+        QCOMPARE(form.title, QString("More"));
+        QCOMPARE(form.controls.size(), 2);
+        QCOMPARE(form.controls[0].r.size(), Form::defaultSize(form.controls[0]));
+        QCOMPARE(form.controls[1].prop("text").toString(), QString("Loud"));
+        QVERIFY(file("forms/extra.lua").contains("Go now"));
+        QVERIFY(isError(call(s, "write_file", {{"path", "forms/extra.lua"}, {"content", "x"}})));
+        QVERIFY(isError(call(s, "write_file", {{"path", "forms/extra.form"}, {"content", "{}"}})));
+        auto change = [&](const QJsonObject &what) {
+            return call(s, "form_edit", {{"form", "extra"}, {"change", QJsonArray{what}}});
+        };
+        QVERIFY(isError(change({{"name", "GO"}, {"props", QJsonObject{{"colour", "red"}}}})));
+        QVERIFY(isError(change({{"name", "GO"}, {"props", QJsonObject{{"text", 5}}}})));
+        QVERIFY(isError(change({{"name", "NOPE"}, {"x", 5}})));
+        // open in the designer: one step for its Undo, saved
+        FormDesigner *fd = w.openForm("forms/extra.form");
+        QVERIFY(fd);
+        int m = change({{"name", "GO"}, {"new_name", "START"}, {"x", 44}});
+        QVERIFY2(!isError(m), qPrintable(textOf(got[m])));
+        QCOMPARE(fd->form().controls[0].name, QString("START"));
+        QCOMPARE(fd->form().controls[0].r.x(), 44);
+        QVERIFY(!fd->isModified());
+        QVERIFY(file("forms/extra.lua").contains("START"));
+        fd->undo();
+        QCOMPARE(fd->form().controls[0].name, QString("GO"));
+        QVERIFY(fd->save(&err));
+        QVERIFY(textOf(got[call(s, "form_read", {{"form", "extra"}})]).contains("\"GO\""));
+        QVERIFY(textOf(got[call(s, "form_controls", {{"kind", "button"}})]).contains("\"style\""));
+
+        // tests: written, pictures made once, then compared
+        call(s, "write_file",
+             {{"path", "tests/first.txt"}, {"content", "wait 200\ncheck first_one\n"}});
+        QVERIFY(textOf(got[call(s, "tests", {})]).contains("no pictures yet"));
+        w.findChild<TestRunner *>()->setProgram(STUDIO_BIN);
+        auto wait = [&](int n) {
+            return QTest::qWaitFor([&]() { return got.contains(n); }, 60000);
+        };
+        int t1 = call(s, "run_tests", {{"names", QJsonArray{"first"}}, {"make_pictures", true}});
+        QVERIFY(wait(t1));
+        QVERIFY2(!isError(t1), qPrintable(textOf(got[t1])));
+        QVERIFY(QFileInfo::exists(dir + "/tests/ref/first_one.png"));
+        QVERIFY(isError(
+            call(s, "run_tests", {{"names", QJsonArray{"first"}}, {"make_pictures", true}})));
+        int t2 = call(s, "run_tests", {{"names", QJsonArray{"first"}}});
+        QVERIFY(wait(t2));
+        QVERIFY(textOf(got[t2]).contains("first: passed"));
+        call(
+            s, "write_file",
+            {{"path", "tests/first.txt"}, {"content", "wait 200\ntap 175 190\ncheck first_one\n"}});
+        int t3 = call(s, "run_tests", {});
+        QVERIFY(wait(t3));
+        QVERIFY(isError(t3));
+        QVERIFY(textOf(got[t3]).contains("tests/first.txt:3"));
+        QCOMPARE(got[t3]["content"].toArray().last().toObject()["type"].toString(),
+                 QString("image"));
+
+        // another project: its files are asked about again
+        QVERIFY(QDir().mkpath(tmp.path() + "/second") && src.copyTo(tmp.path() + "/second", &err));
+        QVERIFY(w.openProject(tmp.path() + "/second/tally.pda"));
+        int z = call(s, "write_file", {{"path", "a.txt"}, {"content", "x"}});
+        QVERIFY(!got.contains(z));
+        QVERIFY(w.openProject(dir)); // left waiting: declined
+        QVERIFY(got.contains(z));
     }
 };
 

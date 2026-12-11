@@ -60,12 +60,17 @@ class McpServer : public QObject
     static QJsonObject image(const QImage &img, const QString &caption = QString());
 
     static QStringList protocolVersions(); // newest first
+    // The program whose tool call is running (inside a tool's run: name it in a dialog).
+    QString callingClient() const
+    {
+        return calling_;
+    }
 
   signals:
     void toolCalled(const QString &client, const QString &tool); // for the Output
 
   private:
     QJsonObject callTool(Session &s, const QJsonValue &id, const QJsonObject &params, bool *later);
-    QString instructions_;
+    QString instructions_, calling_;
     QList<McpTool> tools_;
 };

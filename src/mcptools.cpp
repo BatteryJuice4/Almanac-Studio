@@ -19,6 +19,7 @@
 #include "formdesigner.h"
 #include "guide.h"
 #include "mainwindow.h"
+#include "mcpschema.h"
 #include "mcpserver.h"
 #include "project.h"
 #include "search.h"
@@ -27,22 +28,6 @@
 
 namespace
 {
-QJsonObject schema(const QJsonObject &props = {}, const QStringList &required = {})
-{
-    QJsonObject s{{"type", "object"}, {"properties", props}};
-    if (!required.isEmpty()) {
-        s["required"] = QJsonArray::fromStringList(required);
-    }
-    return s;
-}
-QJsonObject prop(const char *type, const QString &description)
-{
-    return {{"type", type}, {"description", description}};
-}
-QJsonObject json(const QJsonObject &o)
-{
-    return McpServer::text(QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Indented)));
-}
 QString langName(Project::Lang l)
 {
     return l == Project::Lang::C ? "C" : l == Project::Lang::Rust ? "Rust" : "Lua";
@@ -67,8 +52,12 @@ QString StudioTools::instructions()
         "roles, not raw colours.\n\n"
         "Work in small steps: read the project (project_info, list_files, read_file), check "
         "the SDK guide (guide) for the API, then run the app (run), look at the screen "
-        "(screenshot), use it (tap, key, type_text) and check Problems and output. You work on "
-        "the project the user has open in Studio, and the user sees what you do there.");
+        "(screenshot), use it (tap, key, type_text) and check Problems and output. Change code "
+        "with "
+        "edit_file and write_file, and forms with form_edit (form_controls lists the controls). "
+        "The user may be asked to accept each change, and can decline it and say why: follow what "
+        "they say. An app's tests (tests, run_tests) compare the screen with saved pictures. You "
+        "work on the project the user has open in Studio, and the user sees what you do there.");
 }
 
 StudioTools::StudioTools(MainWindow *w, McpServer *server) : QObject(server), w_(w), server_(server)
@@ -78,6 +67,9 @@ StudioTools::StudioTools(MainWindow *w, McpServer *server) : QObject(server), w_
     addProjectTools();
     addGuideTools();
     addDeviceTools();
+    addEditTools();
+    addFormTools();
+    addTestTools();
 }
 
 StudioTools::~StudioTools()
@@ -103,46 +95,81 @@ QString StudioTools::recentOutput(int lines) const
 
 // ---- The project ----------------------------------------------------------------------
 
+// A project-relative path, checked to stay inside the project (no "..", no links out).
+bool StudioTools::insideProject(const QString &rel, QString *abs) const
+{
+    if (!w_->project_.isOpen() || rel.isEmpty() || QDir::isAbsolutePath(rel)) {
+        return false;
+    }
+    QString root = QDir(w_->project_.dir).canonicalPath();
+    QString path = QDir::cleanPath(root + "/" + rel);
+    if (!path.startsWith(root + "/")) {
+        return false;
+    }
+    // the nearest part that exists must be inside too (a link out of the project)
+    QFileInfo fi(path);
+    while (!fi.exists() && fi.absolutePath() != root && fi.absolutePath().startsWith(root)) {
+        fi = QFileInfo(fi.absolutePath());
+    }
+    QString real = fi.exists() ? fi.canonicalFilePath() : path;
+    if (real != root && !real.startsWith(root + "/")) {
+        return false;
+    }
+    *abs = path;
+    return true;
+}
+
+// A file's text: the open editor's (unsaved changes and all), else the file's.
+QString StudioTools::currentText(const QString &rel, const QString &abs, bool *unsaved,
+                                 bool *ok) const
+{
+    *unsaved = false;
+    *ok = true;
+    if (auto *d = rel.endsWith(".form") ? qobject_cast<FormDesigner *>(w_->tabOf(abs)) : nullptr) {
+        *unsaved = d->isModified();
+        return QString::fromUtf8(d->form().toJson());
+    }
+    if (CodeEditor *ed = w_->editorFor(rel)) {
+        *unsaved = ed->document()->isModified();
+        return ed->toPlainText();
+    }
+    QFile f(abs);
+    if (!f.open(QIODevice::ReadOnly)) {
+        *ok = false;
+        return QString();
+    }
+    QByteArray b = f.readAll();
+    if (b.left(8192).contains('\0')) {
+        *ok = false;
+        return QString();
+    }
+    return QString::fromUtf8(b);
+}
+
+// The Problems list as text, "" for none; with a file, only what's about it.
+QString StudioTools::problemsText(const QString &rel) const
+{
+    QStringList out;
+    for (int i = 0; i < w_->problems_->topLevelItemCount(); i++) {
+        QTreeWidgetItem *it = w_->problems_->topLevelItem(i);
+        if (!it->data(0, Qt::UserRole + 3).isValid() ||
+            (!rel.isEmpty() && it->data(0, Qt::UserRole).toString() != rel)) {
+            continue; // "No problems found.", or another file's
+        }
+        QString where = it->text(1);
+        out << QString("%1%2 [%3] %4")
+                   .arg(it->data(0, Qt::UserRole + 3).toInt() >= 3 ? "error" : "warning",
+                        where.isEmpty() ? QString() : " " + where, it->text(2), it->toolTip(0));
+    }
+    return out.join('\n');
+}
+
 void StudioTools::addProjectTools()
 {
     MainWindow *w = w_;
-    // A project-relative path, checked to stay inside the project; empty if not.
-    auto inside = [w](const QString &rel, QString *abs) -> bool {
-        if (!w->project_.isOpen() || rel.isEmpty() || QDir::isAbsolutePath(rel)) {
-            return false;
-        }
-        QString root = QDir(w->project_.dir).canonicalPath();
-        QString path = QDir::cleanPath(root + "/" + rel);
-        if (!path.startsWith(root + "/")) {
-            return false;
-        }
-        QFileInfo fi(path);
-        QString real = fi.exists() ? fi.canonicalFilePath() : path;
-        if (!real.startsWith(root + "/")) {
-            return false; // a link out of the project
-        }
-        *abs = path;
-        return true;
-    };
-    // A file's text: the open editor's (unsaved changes and all), else the file's.
-    auto textOf = [w](const QString &rel, const QString &abs, bool *unsaved, bool *ok) -> QString {
-        *unsaved = false;
-        *ok = true;
-        if (CodeEditor *ed = w->editorFor(rel)) {
-            *unsaved = ed->document()->isModified();
-            return ed->toPlainText();
-        }
-        QFile f(abs);
-        if (!f.open(QIODevice::ReadOnly)) {
-            *ok = false;
-            return QString();
-        }
-        QByteArray b = f.readAll();
-        if (b.left(8192).contains('\0')) {
-            *ok = false;
-            return QString();
-        }
-        return QString::fromUtf8(b);
+    auto inside = [this](const QString &rel, QString *abs) { return insideProject(rel, abs); };
+    auto textOf = [this](const QString &rel, const QString &abs, bool *unsaved, bool *ok) {
+        return currentText(rel, abs, unsaved, ok);
     };
     const QString noProject =
         tr("No project is open in Almanac Studio. Ask the user to open or make one.");
@@ -151,7 +178,7 @@ void StudioTools::addProjectTools()
         {"project_info", tr("Project info"),
          "The project open in Almanac Studio: id, name, language (Lua, C or Rust), folder, "
          "the simulated panel, whether the app is running, and its main files.",
-         schema(), true, false, [w, noProject](const QJsonObject &, McpReply reply) {
+         schema(), true, false, [this, w, noProject](const QJsonObject &, McpReply reply) {
              if (!w->project_.isOpen()) {
                  reply(McpServer::error(noProject));
                  return;
@@ -163,7 +190,8 @@ void StudioTools::addProjectTools()
                            {"folder", QDir::toNativeSeparators(p.dir)},
                            {"panel", w->panel_->currentData().toString()},
                            {"panel_description", w->panel_->currentText()},
-                           {"running", w->device_->isRunning()}};
+                           {"running", w->device_->isRunning()},
+                           {"user_approves_changes", asksFirst()}};
              QJsonArray forms;
              for (const QString &f : QDir(p.path("forms")).entryList({"*.form"}, QDir::Files)) {
                  forms.append("forms/" + f);
@@ -322,27 +350,14 @@ void StudioTools::addProjectTools()
         {"problems", tr("Problems"),
          "Studio's Problems list now: syntax errors, the package check, form problems, "
          "the code-help server's errors (C, Rust) and the last run's or build's errors.",
-         schema(), true, false, [w, noProject](const QJsonObject &, McpReply reply) {
+         schema(), true, false, [this, w, noProject](const QJsonObject &, McpReply reply) {
              if (!w->project_.isOpen()) {
                  reply(McpServer::error(noProject));
                  return;
              }
              w->refreshProblems();
-             QStringList out;
-             for (int i = 0; i < w->problems_->topLevelItemCount(); i++) {
-                 QTreeWidgetItem *it = w->problems_->topLevelItem(i);
-                 if (!it->data(0, Qt::UserRole + 3).isValid()) {
-                     continue; // "No problems found."
-                 }
-                 int level = it->data(0, Qt::UserRole + 3).toInt();
-                 QString where = it->text(1);
-                 out << QString("%1%2 [%3] %4")
-                            .arg(level >= 3 ? "error" : "warning")
-                            .arg(where.isEmpty() ? QString() : " " + where)
-                            .arg(it->text(2))
-                            .arg(it->toolTip(0));
-             }
-             reply(McpServer::text(out.isEmpty() ? tr("No problems found.") : out.join('\n')));
+             QString text = problemsText();
+             reply(McpServer::text(text.isEmpty() ? tr("No problems found.") : text));
          }});
 }
 

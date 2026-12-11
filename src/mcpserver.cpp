@@ -179,6 +179,7 @@ QJsonObject McpServer::callTool(Session &s, const QJsonValue &id, const QJsonObj
     auto inside = std::make_shared<bool>(true);
     auto send = s.send;
     auto alive = s.alive;
+    calling_ = s.client;
     tool->run(args, [=](const QJsonObject &result) {
         if (*done) {
             return;

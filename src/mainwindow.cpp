@@ -956,6 +956,8 @@ void MainWindow::buildMenus()
                           "deviceshell", "debugger", "device"}) {
         view->addAction(docks_[k]->toggleViewAction());
     }
+    view->addAction(tr("AI C&hanges"), this, [this]() { mcpTools_->showChanges(); })
+        ->setToolTip(tr("What AI programs changed or want to change in this project"));
     view->addSeparator();
     view->addAction(tr("&Reset Layout"), this, [this]() {
         states_.remove(workspaceName(ws_));
@@ -1016,8 +1018,8 @@ void MainWindow::showPreferences()
     auto *allow = new QCheckBox(tr("Let AI programs use Studio"), ai);
     allow->setChecked(aiAccess());
     allow->setToolTip(tr("AI programs that speak MCP (the Model Context Protocol) can then read the open "
-                         "project, run the app, look at the device's screen and use it. Only from this "
-                         "computer, and only while Studio runs."));
+                         "project, ask to change it, run the app, look at the device's screen and use it. "
+                         "Only from this computer, and only while Studio runs."));
     al->addWidget(allow);
     QString cmd = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
     auto *how = new QLabel(tr("In your AI program, add an MCP server (\"stdio\") that runs this command:"), ai);
@@ -1042,6 +1044,14 @@ void MainWindow::showPreferences()
                                          : tr("On. Connected: %1.").arg(who.join(", ")));
     };
     showState();
+    if (project_.isOpen()) {
+        auto *ask = new QCheckBox(tr("Ask before AI programs change the files of %1").arg(project_.name), ai);
+        ask->setChecked(mcpTools_->asksFirst());
+        ask->setToolTip(tr("Each change is shown, old against new, to accept or decline. Off: changes are made "
+                           "at once, and View > AI Changes can undo them. Kept for each project."));
+        connect(ask, &QCheckBox::toggled, this, [this](bool on) { mcpTools_->setAsksFirst(on); });
+        al->addWidget(ask);
+    }
     connect(allow, &QCheckBox::toggled, &d, [this, allow, showState](bool on) {
         QString err;
         if (!setAiAccess(on, &err)) {

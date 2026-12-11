@@ -74,7 +74,10 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   type, and send simulator commands. In the AI program, add an MCP server ("stdio") that
   runs `almanac-studio --mcp` (Preferences shows the full command, with Copy). Only from
   this computer, only while Studio runs; the status bar shows who is connected and the
-  Output each tool used. No AI program is favoured. Changing files comes next.
+  Output each tool used. They can also ask to change files and forms: **AI Changes** shows
+  each change, old against new, to Accept, Decline (with a word to the AI) or Undo; for a
+  project you can turn the asking off. They run the app's tests too. No AI program is
+  favoured. The guide's page "Using an AI with Almanac Studio" has the details.
 - **Small things** (2026-12-11): opening an example you copied before asks **Open My
   Copy** or **Copy Again**. Copy Again makes a fresh copy beside the first
   (`tally-2.pda`, named "Tally 2"). The form designer **zooms**: Fit, or 100-400% with
