@@ -106,6 +106,15 @@ Done so far:
   style sheet, `Theme::icon()` drawn in code, `Theme::errorColor/warningColor`; File ▸
   Preferences... (theme, saved as `ui/theme`); `--theme dark|light|system` for
   screenshots; editors re-highlight on a theme change.
+- Step 2 (2026-12-11): the window is docks around a `QStackedWidget` (`center_`):
+  one document tab bar (`tabs_`), Design shows only form tabs and Script only code tabs
+  (`setTabVisible`; `showTab()` switches), Device moves `deviceBox_` from its dock into
+  the middle, Guide is its own page. Docks `files`, `output`, `debugger`, `device`
+  (`docks_`); each workspace's `saveState` in `layout/<name>` (version `kLayoutVersion`),
+  defaults in `applyDefaultLayout()`; View menu (workspaces Ctrl+1-4, docks, Reset
+  Layout); the top bar has the workspaces centred and Run/Stop/debugging on the right;
+  `--workspace NAME`. Qt 6's quit() closes the window, so a screenshot run saves its
+  layout: use a fresh `XDG_CONFIG_HOME` for each screenshot.
 
 ## Progress (Phase 14 in `os/CLAUDE.md`)
 

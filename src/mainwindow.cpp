@@ -17,6 +17,10 @@
 #include <QFileSystemModel>
 #include <QFormLayout>
 #include <QDialogButtonBox>
+#include <QDockWidget>
+#include <QStackedWidget>
+#include <QToolButton>
+#include <QWidgetAction>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QInputDialog>
@@ -164,6 +168,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         }
         tabs_->removeTab(i);
         delete w;
+        showWorkspaceFiles();
     });
 
     console_ = new ConsoleView;
@@ -194,8 +199,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     cl->addWidget(console_, 1);
     cl->addLayout(consoleBar);
 
-    auto *middle = new QSplitter(Qt::Vertical);
-    middle->addWidget(tabs_);
     // The debugger: where the app stopped (call stack) and that frame's variables.
     stack_ = new QListWidget;
     stack_->setToolTip(tr("Where the app stopped, and the calls that led there."));
@@ -209,18 +212,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     dbg->addWidget(stack_);
     dbg->addWidget(vars_);
     dbg->setSizes({240, 460});
-    bottom_ = new QTabWidget;
-    bottom_->setDocumentMode(true);
-    bottom_->addTab(consoleBox, tr("Console"));
-    bottom_->addTab(dbg, tr("Debugger"));
-    middle->addWidget(bottom_);
-    middle->setStretchFactor(0, 3);
-    middle->setStretchFactor(1, 1);
-    middle->setSizes({600, 180});
 
-    // Right: the device and its buttons.
+    // The device and its buttons (a dock, or the Device workspace's middle).
     view_ = new SimView(device_);
-    auto *deviceBox = new QWidget;
+    auto *deviceBox = deviceBox_ = new QWidget;
     auto *dl = new QVBoxLayout(deviceBox);
     dl->setContentsMargins(4, 4, 4, 4);
     dl->addWidget(view_, 1);
@@ -264,15 +259,43 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     state_ = new QLabel(tr("Not running"));
     dl->addWidget(state_);
 
-    auto *split = split_ = new QSplitter;
-    split->addWidget(tree_);
-    split->addWidget(middle);
-    split->addWidget(deviceBox);
-    split->setStretchFactor(0, 0);
-    split->setStretchFactor(1, 3);
-    split->setStretchFactor(2, 0);
-    split->setSizes({170, 640, 520});
-    setCentralWidget(split);
+    // The middle: the open files (Design and Script), a note when there are none, the
+    // device (Device workspace) and the guide.
+    center_ = new QStackedWidget;
+    center_->addWidget(tabs_);
+    empty_ = new QLabel;
+    empty_->setAlignment(Qt::AlignCenter);
+    empty_->setWordWrap(true);
+    empty_->setForegroundRole(QPalette::PlaceholderText);
+    center_->addWidget(empty_);
+    devicePage_ = new QWidget;
+    auto *dpl = new QVBoxLayout(devicePage_);
+    dpl->setContentsMargins(0, 0, 0, 0);
+    center_->addWidget(devicePage_);
+    guidePage_ = new QWidget;
+    auto *gpl = new QVBoxLayout(guidePage_);
+    gpl->setContentsMargins(0, 0, 0, 0);
+    center_->addWidget(guidePage_);
+    setCentralWidget(center_);
+
+    // The docks: moved, tabbed together, floated or closed by the user; each workspace
+    // keeps its own arrangement.
+    setDockOptions(AnimatedDocks | AllowTabbedDocks | AllowNestedDocks);
+    setCorner(Qt::BottomLeftCorner, Qt::LeftDockWidgetArea);
+    setCorner(Qt::BottomRightCorner, Qt::RightDockWidgetArea);
+    auto dock = [this](const QString &name, const QString &title, QWidget *w) {
+        auto *d = new QDockWidget(title, this);
+        d->setObjectName(name);
+        d->setWidget(w);
+        d->setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable |
+                       QDockWidget::DockWidgetFloatable);
+        docks_[name] = d;
+        return d;
+    };
+    dock("files", tr("Files"), tree_);
+    dock("output", tr("Output"), consoleBox);
+    dock("debugger", tr("Debugger"), dbg);
+    dock("device", tr("Device"), deviceBox);
 
     build_ = new NativeBuild(this);
     store_ = new StoreClient(this);
@@ -324,15 +347,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         if (d && !d->canvas()->isLive() && (previewing_ || !device_->isRunning())) {
             previewForm(d);
         }
-        // The designer's canvas is the device's screen: fold the device pane away
-        // while designing, and bring it back for code.
-        QList<int> sizes = split_->sizes();
-        if (d && sizes.value(2) > 0) {
-            splitSizes_ = sizes;
-            split_->setSizes({sizes[0], sizes[1] + sizes[2], 0});
-        } else if (!d && sizes.value(2) == 0 && !splitSizes_.isEmpty()) {
-            split_->setSizes(splitSizes_);
-        }
     });
 
     speedLabel_ = new QLabel(this);
@@ -342,6 +356,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         speedLabel_->setText(tr("Device speed: %1").arg(QFileInfo(device_->speed()).fileName()));
     }
     resize(1400, 860);
+    defaultState_ = saveState(kLayoutVersion);
+    for (const char *w : {"design", "script", "device", "guide"}) {
+        QByteArray st = QSettings().value(QString("layout/") + w).toByteArray();
+        if (!st.isEmpty()) {
+            states_[w] = st;
+        }
+    }
+    setWorkspace(Script);
+    restoreGeometry(QSettings().value("window/geometry").toByteArray());
     updateTitle();
     statusBar()->showMessage(tr("Open or make a project to start."));
 }
@@ -550,16 +573,77 @@ void MainWindow::buildMenus()
         for (int k = 0; k < debugActs_.size() && k < 4; k++) {
             debugActs_[k]->setIcon(Theme::icon(dbg[k]));
         }
+        for (QAction *a : wsActs_) {
+            a->setIcon(Theme::icon(Theme::Icon(a->data().toInt())));
+        }
+        const QPair<const char *, Theme::Icon> dockIcons[] = {
+            {"files", Theme::Folder}, {"output", Theme::Output}, {"debugger", Theme::Debugger},
+            {"device", Theme::Device}};
+        for (auto di : dockIcons) {
+            docks_[di.first]->toggleViewAction()->setIcon(Theme::icon(di.second));
+        }
     };
     setIcons();
     connect(Theme::instance(), &Theme::changed, this, setIcons);
     runAct_->setToolTip(tr("Run the app on the simulated device (F5)"));
     stopAct_->setToolTip(tr("Stop the app (Shift+F5)"));
 
+    // View: the workspaces, the docks, Reset Layout (after Project, before Run).
+    QMenu *view = new QMenu(tr("&View"), this);
+    menuBar()->insertMenu(runMenu->menuAction(), view);
+    auto *wsGroup = new QActionGroup(this);
+    const struct {
+        Workspace w;
+        const char *text;
+        Theme::Icon icon;
+        const char *tip;
+    } spaces[] = {
+        {Design, QT_TR_NOOP("Design"), Theme::Design, QT_TR_NOOP("Forms: lay out the app's screens (Ctrl+1)")},
+        {Script, QT_TR_NOOP("Script"), Theme::Script, QT_TR_NOOP("The app's code (Ctrl+2)")},
+        {Device, QT_TR_NOOP("Device"), Theme::Device, QT_TR_NOOP("The simulated device, large (Ctrl+3)")},
+        {Guide, QT_TR_NOOP("Guide"), Theme::Guide, QT_TR_NOOP("Making Apps for Almanac (Ctrl+4)")},
+    };
+    int n = 0;
+    for (auto sp : spaces) {
+        Workspace w = sp.w;
+        QAction *a = view->addAction(tr(sp.text), QKeySequence(Qt::CTRL | Qt::Key(Qt::Key_1 + n++)), this,
+                                     [this, w]() { w == Guide ? (void)showGuide() : setWorkspace(w); });
+        a->setCheckable(true);
+        a->setToolTip(tr(sp.tip));
+        a->setData(int(sp.icon));
+        wsGroup->addAction(a);
+        wsActs_ << a;
+    }
+    view->addSeparator();
+    for (const char *k : {"files", "output", "debugger", "device"}) {
+        view->addAction(docks_[k]->toggleViewAction());
+    }
+    view->addSeparator();
+    view->addAction(tr("&Reset Layout"), this, [this]() {
+        states_.remove(workspaceName(ws_));
+        applyDefaultLayout(ws_);
+    });
+
     auto *tb = addToolBar(tr("Main"));
     tb->setObjectName("main");
     tb->setMovable(false);
+    tb->setFloatable(false);
     tb->setIconSize(QSize(18, 18));
+    tb->toggleViewAction()->setVisible(false);
+    auto spacer = [tb]() {
+        auto *w = new QWidget(tb);
+        w->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+        tb->addWidget(w);
+    };
+    spacer();
+    for (QAction *a : wsActs_) {
+        auto *b = new QToolButton(tb);
+        b->setDefaultAction(a);
+        b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        b->setObjectName("workspace");
+        tb->addWidget(b);
+    }
+    spacer();
     tb->addAction(runAct_);
     tb->addAction(stopAct_);
     tb->addSeparator();
@@ -596,6 +680,150 @@ void MainWindow::showPreferences()
     if (now != was) {
         statusBar()->showMessage(tr("Theme: %1.").arg(Theme::name(now)), 4000);
     }
+}
+
+QString MainWindow::workspaceName(Workspace w)
+{
+    return w == Design ? "design" : w == Device ? "device" : w == Guide ? "guide" : "script";
+}
+
+bool MainWindow::inWorkspace(QWidget *tab, Workspace w)
+{
+    bool form = qobject_cast<FormDesigner *>(tab) != nullptr;
+    return w == Design ? form : w == Script ? !form : false;
+}
+
+// Each workspace's first arrangement (and View > Reset Layout's).
+void MainWindow::applyDefaultLayout(Workspace w)
+{
+    restoreState(defaultState_, kLayoutVersion);
+    for (QDockWidget *d : docks_) {
+        removeDockWidget(d);
+        d->setFloating(false);
+    }
+    auto put = [this](const char *k, Qt::DockWidgetArea area) {
+        addDockWidget(area, docks_[k]);
+        docks_[k]->show();
+    };
+    auto hide = [this](const char *k) {
+        addDockWidget(Qt::LeftDockWidgetArea, docks_[k]);
+        docks_[k]->hide();
+    };
+    switch (w) {
+    case Script:
+        put("files", Qt::LeftDockWidgetArea);
+        put("device", Qt::RightDockWidgetArea);
+        put("output", Qt::BottomDockWidgetArea);
+        put("debugger", Qt::BottomDockWidgetArea);
+        tabifyDockWidget(docks_["output"], docks_["debugger"]);
+        docks_["output"]->raise();
+        resizeDocks({docks_["files"], docks_["device"]}, {190, 500}, Qt::Horizontal);
+        resizeDocks({docks_["output"]}, {190}, Qt::Vertical);
+        break;
+    case Design:
+        // the canvas is the device's screen: no Device dock
+        put("files", Qt::LeftDockWidgetArea);
+        put("output", Qt::BottomDockWidgetArea);
+        hide("debugger");
+        hide("device");
+        resizeDocks({docks_["files"]}, {190}, Qt::Horizontal);
+        resizeDocks({docks_["output"]}, {150}, Qt::Vertical);
+        break;
+    case Device:
+        put("files", Qt::LeftDockWidgetArea);
+        put("output", Qt::RightDockWidgetArea);
+        put("debugger", Qt::RightDockWidgetArea);
+        tabifyDockWidget(docks_["output"], docks_["debugger"]);
+        docks_["output"]->raise();
+        hide("device");
+        resizeDocks({docks_["files"], docks_["output"]}, {190, 420}, Qt::Horizontal);
+        break;
+    case Guide:
+        hide("files");
+        hide("output");
+        hide("debugger");
+        hide("device");
+        break;
+    }
+}
+
+void MainWindow::setWorkspace(Workspace w)
+{
+    if (wsSet_ && w == ws_) {
+        showWorkspaceFiles();
+        return;
+    }
+    if (wsSet_) {
+        states_[workspaceName(ws_)] = saveState(kLayoutVersion);
+        if (QWidget *cur = tabs_->currentWidget(); cur && inWorkspace(cur, ws_)) {
+            lastTab_[ws_] = cur;
+        }
+    }
+    wsSet_ = true;
+    ws_ = w;
+    // the device: large in the middle, or in its dock
+    if (w == Device) {
+        devicePage_->layout()->addWidget(deviceBox_);
+    } else if (docks_["device"]->widget() != deviceBox_) {
+        docks_["device"]->setWidget(deviceBox_);
+    }
+    QByteArray st = states_.value(workspaceName(w));
+    if (st.isEmpty() || !restoreState(st, kLayoutVersion)) {
+        applyDefaultLayout(w);
+    }
+    if (w == Device) {
+        docks_["device"]->hide();
+    }
+    docks_["device"]->toggleViewAction()->setEnabled(w != Device);
+    for (int k = 0; k < wsActs_.size(); k++) {
+        wsActs_[k]->setChecked(k == int(w));
+    }
+    showWorkspaceFiles();
+}
+
+// The tabs of this workspace, or a note when it has none.
+void MainWindow::showWorkspaceFiles()
+{
+    if (ws_ == Device) {
+        center_->setCurrentWidget(devicePage_);
+        return;
+    }
+    if (ws_ == Guide) {
+        center_->setCurrentWidget(guidePage_);
+        return;
+    }
+    QWidget *want = lastTab_.value(ws_);
+    QWidget *first = nullptr;
+    for (int i = 0; i < tabs_->count(); i++) {
+        bool in = inWorkspace(tabs_->widget(i), ws_);
+        tabs_->setTabVisible(i, in);
+        if (in && !first) {
+            first = tabs_->widget(i);
+        }
+    }
+    if (!want || tabs_->indexOf(want) < 0) {
+        want = first;
+    }
+    if (want) {
+        tabs_->setCurrentWidget(want);
+        center_->setCurrentWidget(tabs_);
+        return;
+    }
+    empty_->setText(!project_.isOpen()
+                        ? tr("Open a project (File ▸ Open Project...) or make one (File ▸ New Project...).")
+                    : ws_ == Design
+                        ? tr("No form is open.\n\nMake one with Project ▸ New Form..., or open one from forms/ in Files.")
+                        : tr("No file is open.\n\nOpen one from Files."));
+    center_->setCurrentWidget(empty_);
+}
+
+// Shows an open file, in the workspace that edits it.
+void MainWindow::showTab(QWidget *tab)
+{
+    Workspace w = qobject_cast<FormDesigner *>(tab) ? Design : Script;
+    lastTab_[w] = tab;
+    setWorkspace(w);
+    tabs_->setCurrentWidget(tab);
 }
 
 QString MainWindow::projectsFolder() const
@@ -740,8 +968,8 @@ bool MainWindow::openProject(const QString &dir)
 
 QWidget *MainWindow::addDocTab(QWidget *w, const QString &rel)
 {
-    int i = tabs_->addTab(w, rel);
-    tabs_->setCurrentIndex(i);
+    tabs_->addTab(w, rel);
+    showTab(w);
     return w;
 }
 
@@ -761,7 +989,7 @@ CodeEditor *MainWindow::openFile(const QString &rel, bool asText)
     for (int i = 0; i < tabs_->count(); i++) {
         auto *ed = qobject_cast<CodeEditor *>(tabs_->widget(i));
         if (ed && ed->path() == path) {
-            tabs_->setCurrentIndex(i);
+            showTab(ed);
             return ed;
         }
     }
@@ -805,7 +1033,7 @@ FormDesigner *MainWindow::openForm(const QString &rel)
     for (int i = 0; i < tabs_->count(); i++) {
         auto *d = qobject_cast<FormDesigner *>(tabs_->widget(i));
         if (d && d->path() == path) {
-            tabs_->setCurrentIndex(i);
+            showTab(d);
             return d;
         }
     }
@@ -1379,9 +1607,9 @@ GuideView *MainWindow::showGuide(const QString &page)
 {
     if (!guide_) {
         guide_ = new GuideView(QStringLiteral(ALMANAC_OS_DIR));
-        tabs_->addTab(guide_, tr("Guide"));
+        guidePage_->layout()->addWidget(guide_);
     }
-    tabs_->setCurrentWidget(guide_);
+    setWorkspace(Guide);
     if (!page.isEmpty()) {
         guide_->showPage(page);
     }
@@ -1444,7 +1672,8 @@ void MainWindow::onPaused(const DebugStop &stop)
         QString file = f.file.section('/', 1);
         stack_->addItem(QString("%1   %2:%3").arg(f.function, file).arg(f.line));
     }
-    bottom_->setCurrentIndex(1);
+    docks_["debugger"]->show();
+    docks_["debugger"]->raise();
     if (!frames_.isEmpty()) {
         stack_->setCurrentRow(0); // shows its variables and the line
         const DebugFrame &f = frames_[0];
@@ -1627,5 +1856,10 @@ void MainWindow::closeEvent(QCloseEvent *e)
         return;
     }
     device_->stop();
+    states_[workspaceName(ws_)] = saveState(kLayoutVersion);
+    for (auto it = states_.begin(); it != states_.end(); ++it) {
+        QSettings().setValue("layout/" + it.key(), it.value());
+    }
+    QSettings().setValue("window/geometry", saveGeometry());
     e->accept();
 }

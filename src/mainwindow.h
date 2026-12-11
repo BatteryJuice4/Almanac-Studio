@@ -59,6 +59,14 @@ class MainWindow : public QMainWindow
     {
         return device_;
     }
+    // The workspaces (user, 2026-12-11, like Godot's): what fills the middle, each with
+    // its own arrangement of the docks.
+    enum Workspace { Design, Script, Device, Guide };
+    void setWorkspace(Workspace w);
+    Workspace workspace() const
+    {
+        return ws_;
+    }
 
   protected:
     void closeEvent(QCloseEvent *e) override;
@@ -83,6 +91,22 @@ class MainWindow : public QMainWindow
     void previewForm(FormDesigner *d);   // shows the form on the device, as it draws it
     void endPreview();
     QWidget *addDocTab(QWidget *w, const QString &rel);
+    void showTab(QWidget *tab);
+    void showWorkspaceFiles();
+    void applyDefaultLayout(Workspace w);
+    static QString workspaceName(Workspace w);
+    static bool inWorkspace(QWidget *tab, Workspace w);
+    static constexpr int kLayoutVersion = 1;
+    Workspace ws_ = Script;
+    bool wsSet_ = false;
+    QMap<QString, QByteArray> states_; // workspace -> its docks (saveState)
+    QByteArray defaultState_;
+    QMap<int, QPointer<QWidget>> lastTab_;
+    QMap<QString, class QDockWidget *> docks_;
+    QList<QAction *> wsActs_;
+    class QStackedWidget *center_;
+    class QLabel *empty_;
+    QWidget *devicePage_, *guidePage_, *deviceBox_;
     // Breakpoints: package-relative file -> lines; open editors hold the live ones.
     QMap<QString, QList<int>> collectBreakpoints();
     void sendBreakpoints();
@@ -123,11 +147,8 @@ class MainWindow : public QMainWindow
     QLabel *speedLabel_ = nullptr;
     QAction *runAct_, *stopAct_;
     QTimer *previewTimer_;
-    class QSplitter *split_;
-    QList<int> splitSizes_;
     bool previewing_ = false, previewAny_ = false;
     QMap<QString, QList<int>> breaks_;
-    class QTabWidget *bottom_;
     QListWidget *stack_;
     QTreeWidget *vars_;
     QList<QAction *> debugActs_; // continue, over, in, out

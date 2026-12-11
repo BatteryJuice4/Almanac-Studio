@@ -9,6 +9,7 @@
 #include <QSettings>
 #include <QStyle>
 #include <QStyleFactory>
+#include <QTemporaryDir>
 
 namespace
 {
@@ -77,6 +78,36 @@ QPalette lightPalette()
     return p;
 }
 
+// Small pictures the style sheet names by file: written once per theme.
+QString imageDir()
+{
+    static QTemporaryDir dir;
+    QColor ink = QApplication::palette().color(QPalette::WindowText);
+    ink.setAlpha(200);
+    auto save = [&](const QString &name, auto draw) {
+        QPixmap pm(32, 32);
+        pm.fill(Qt::transparent);
+        QPainter p(&pm);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.scale(2, 2);
+        draw(p);
+        p.end();
+        pm.save(dir.path() + "/" + name);
+    };
+    save("close.png", [&](QPainter &p) {
+        p.setPen(QPen(ink, 1.4, Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(QPointF(4.5, 4.5), QPointF(11.5, 11.5));
+        p.drawLine(QPointF(11.5, 4.5), QPointF(4.5, 11.5));
+    });
+    save("float.png", [&](QPainter &p) {
+        p.setPen(QPen(ink, 1.2));
+        p.setBrush(Qt::NoBrush);
+        p.drawRect(QRectF(5.5, 3.5, 7, 6));
+        p.drawRect(QRectF(3.5, 6.5, 7, 6));
+    });
+    return dir.path();
+}
+
 // Tabs, docks and toolbars a little flatter, as in Godot; colours come from the palette.
 QString styleSheet(bool dark)
 {
@@ -85,7 +116,11 @@ QString styleSheet(bool dark)
             title = dark ? "#20252d" : "#dfe2e8";
     return QString(R"(
 QMainWindow::separator { background: %1; width: 3px; height: 3px; }
-QDockWidget { titlebar-close-icon: none; }
+QDockWidget { titlebar-close-icon: url(%6/close.png); titlebar-normal-icon: url(%6/float.png); }
+QDockWidget::close-button, QDockWidget::float-button { border: none; padding: 1px; }
+QDockWidget::close-button:hover, QDockWidget::float-button:hover { background: %4; }
+QTabBar::close-button { image: url(%6/close.png); subcontrol-position: right; margin: 2px; }
+QTabBar::close-button:hover { background: %4; border-radius: 2px; }
 QDockWidget::title { background: %5; padding: 4px 6px; text-align: left; }
 QTabBar::tab { background: %2; padding: 5px 12px; border: 1px solid %1; border-bottom: none;
                margin-right: 1px; }
@@ -98,7 +133,7 @@ QToolButton:checked { background: %3; border-color: palette(highlight); }
 QStatusBar { border-top: 1px solid %1; }
 QSplitter::handle { background: %1; }
 )")
-        .arg(line, tab, sel, hover, title);
+        .arg(line, tab, sel, hover, title, imageDir());
 }
 
 QColor iconInk()

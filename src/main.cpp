@@ -3,6 +3,7 @@
 //   almanac-studio [PROJECT.pda] [--run] [--panel NAME] [--open FILE]
 //                  [--screenshot OUT.png [--wait MS]] [--tap X,Y]... [--show icon|details]
 //                  [--break FILE:LINE]... [--guide PAGE.md|pda.CALL] [--theme dark|light|system]
+//                  [--workspace design|script|device|guide]
 //
 // --screenshot saves the window after --wait milliseconds (default 1500) and quits: with
 // QT_QPA_PLATFORM=offscreen it checks the window without a screen.
@@ -38,11 +39,12 @@ int main(int argc, char **argv)
     QCommandLineOption guideOpt(
         "guide", "Show the guide: a page (tutorial.md) or a call (pda.button).", "page|call");
     QCommandLineOption breakOpt("break", "Set a breakpoint before --run.", "file:line");
+    QCommandLineOption wsOpt("workspace", "Show a workspace: design, script, device or guide.", "name");
     QCommandLineOption themeOpt("theme", "Use this theme for this run: dark, light or system.", "name");
     QCommandLineOption showOpt("show", "Open a dialog (icon, details) for the screenshot.",
                                "dialog");
     cli.addOptions(
-        {runOpt, panelOpt, openOpt, shotOpt, waitOpt, tapOpt, showOpt, breakOpt, guideOpt, themeOpt});
+        {runOpt, panelOpt, openOpt, shotOpt, waitOpt, tapOpt, showOpt, breakOpt, guideOpt, themeOpt, wsOpt});
     cli.process(app);
     if (cli.isSet(themeOpt)) {
         QString t = cli.value(themeOpt);
@@ -84,6 +86,14 @@ int main(int argc, char **argv)
         }
         if (cli.isSet(runOpt)) {
             w.run();
+        }
+    }
+    if (cli.isSet(wsOpt)) {
+        QString n = cli.value(wsOpt);
+        if (n == "guide") {
+            w.showGuide();
+        } else {
+            w.setWorkspace(n == "design" ? MainWindow::Design : n == "device" ? MainWindow::Device : MainWindow::Script);
         }
     }
     if (cli.isSet(shotOpt)) {
