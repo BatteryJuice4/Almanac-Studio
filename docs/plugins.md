@@ -198,7 +198,7 @@ Proposed order: smallest first, and before plugins, so the plugin API can offer 
    rename a name everywhere, through the code-help servers where they can.
 3. **A Git panel** (done 2026-12-11)**:** changed files marked in the Files dock, change marks beside the code,
    commit, push, pull and history.
-4. **Memory and speed panel:** a live graph of the app heap and Lua memory, and how long
+4. **Memory and speed panel** (done 2026-12-11)**:** a live graph of the app heap and Lua memory, and how long
    each screen takes at the device's speed (needs a few `simlib` calls in the OS).
 5. **Debugging C and Rust apps:** gdb or lldb on the simulator's build of the app
    (`app.so`), with Studio's breakpoints, stepping, call stack and variables.

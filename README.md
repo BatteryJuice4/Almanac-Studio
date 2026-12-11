@@ -81,6 +81,9 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   Push and History. Changed files are colored in the Files dock, and changed lines are
   marked beside their numbers as you type. It runs your own `git`, with its settings and
   keys. A pull that conflicts can be fixed in the editor or canceled.
+- **Memory and Speed** (2026-12-11): a tab with the running app's memory as a live graph,
+  and how long each tap, drag and timer would take on the device (processor, display,
+  storage), even while the app runs at this computer's speed.
 - **AI programs** (2026-12-11, `docs/ai.md`): File ▸ Preferences ▸ AI ▸ **Let AI
   programs use Studio**. Any AI program that speaks MCP (the Model Context Protocol) can
   then use Studio's tools: read and search the open project, Problems, the SDK guide,

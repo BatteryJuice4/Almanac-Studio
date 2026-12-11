@@ -30,6 +30,21 @@ struct DebugStop {
 };
 Q_DECLARE_METATYPE(DebugStop)
 
+// What a stretch of the device's work costs there (simlib_work_t).
+struct DeviceMemory {
+    quint32 used = 0, peak = 0, size = 0; // bytes; size 0: none of this memory
+};
+struct DeviceWork {
+    enum Why { Other, Start, PenDown, PenMove, PenUp, Key, Command }; // simlib_why_t
+    int run = 0;                                                      // SimDevice::runs()
+    QString app;
+    Why why = Other;
+    double cpuMs = 0, lcdMs = 0, storageMs = 0;
+    int draws = 0;
+    DeviceMemory lua, heap;
+};
+Q_DECLARE_METATYPE(DeviceWork)
+
 class SimDevice : public QObject
 {
     Q_OBJECT
@@ -86,6 +101,10 @@ class SimDevice : public QObject
     void setBreakpoint(const QString &file, int line, bool on);
     void clearBreakpoints();
     void debug(int simlibDebug);
+    int runs() const
+    {
+        return runs_;
+    } // how often it was started
     bool isPaused() const
     {
         return paused_;
@@ -97,6 +116,7 @@ class SimDevice : public QObject
     void runningChanged(bool running);
     void paused(const DebugStop &stop); // the app stopped in the debugger
     void resumed();
+    void worked(const DeviceWork &work); // after each stretch of work
     void shellOutput(const QByteArray &bytes);
     // Input that reached the running device (the test recorder listens).
     void penSent(int what, int x, int y); // Pen
@@ -106,6 +126,7 @@ class SimDevice : public QObject
     static void onFrame(void *ctx, const uint32_t *rgb, int w, int h);
     static void onLog(void *ctx, int level, const char *tag, const char *msg);
     static void onPaused(void *ctx, const struct simlib_stop *stop);
+    static void onWork(void *ctx, const struct simlib_work *work);
     static void onShell(void *ctx, const char *s, int n);
 
     QString dataDir_;

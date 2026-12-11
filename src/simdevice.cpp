@@ -37,7 +37,7 @@ void SimDevice::start(const QString &app, const QString &panel, bool color)
     emit runningChanged(true);
     thread_ = std::thread([this, opt, run]() {
         simlib_host_t host = {this, &SimDevice::onFrame, &SimDevice::onLog, &SimDevice::onPaused,
-                              &SimDevice::onShell};
+                              &SimDevice::onShell, &SimDevice::onWork};
         simlib_run(&opt, &host);
         running_ = false;
         // not if it was started again meanwhile (it arrives after the new start)
@@ -118,6 +118,22 @@ void SimDevice::onPaused(void *ctx, const simlib_stop_t *st)
     }
     self->paused_ = true;
     QMetaObject::invokeMethod(self, [self, ds]() { emit self->paused(ds); }, Qt::QueuedConnection);
+}
+
+void SimDevice::onWork(void *ctx, const simlib_work_t *w)
+{
+    auto *self = static_cast<SimDevice *>(ctx);
+    DeviceWork d;
+    d.run = self->runs_; // set before this thread started, and not while it runs
+    d.app = QString::fromUtf8(w->app);
+    d.why = DeviceWork::Why(w->why);
+    d.cpuMs = w->cpu_ms;
+    d.lcdMs = w->lcd_ms;
+    d.storageMs = w->storage_ms;
+    d.draws = w->draws;
+    d.lua = {w->lua.used, w->lua.peak, w->lua.size};
+    d.heap = {w->heap.used, w->heap.peak, w->heap.size};
+    QMetaObject::invokeMethod(self, [self, d]() { emit self->worked(d); }, Qt::QueuedConnection);
 }
 
 bool SimDevice::erase()

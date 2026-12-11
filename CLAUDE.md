@@ -210,8 +210,14 @@ no force pushes, no rewriting; looking never takes Git's locks), `gitpanel.{h,cp
 dock and the Git Changes tab), `diffview.{h,cpp}` (shared with AI Changes),
 `CodeEditor::setCommittedText` (the marks), `MainWindow::reloadFromDisk` (after a pull).
 Discarded files go to the trash first. Branches are shown, not switched: that is the
-Terminal's. `tests/test_git.cpp` uses a home folder of its own. Next: the memory and speed
-panel.
+Terminal's. `tests/test_git.cpp` uses a home folder of its own. **The Memory and Speed
+tab done 2026-12-11:** `perfpanel.{h,cpp}` on `SimDevice::worked` (simlib's
+`simlib_host_t.work`: each stretch of work in the device's time, what caused it, the
+memory after it). Only the project's app from its last Run counts (not form previews).
+Native apps show the app heap, Lua apps the Lua arena (and the heap once used). The OS's
+Lua line hook is now on only while the debugger needs it: it made every Lua app up to 40
+times slower on PCs with a slow clock. `tests/test_perf.cpp`. Next: debugging C and Rust
+apps.
 
 Plan in `docs/plugins.md`. Plugins in sandboxed Lua plus helper programs (JSON over
 stdin/stdout, with permission); first kinds: commands and panels, linters, templates and

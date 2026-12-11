@@ -78,6 +78,7 @@
 #include "publishdialog.h"
 #include "storeclient.h"
 #include "packagecheck.h"
+#include "perfpanel.h"
 #include "luacheck.h"
 #include "manifest.h"
 #include "simdevice.h"
@@ -491,6 +492,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     });
     tests_ = new TestsPanel(device_, this);
     dock("tests", tr("Tests"), tests_);
+    perf_ = new PerfPanel(device_, this);
+    dock("perf", tr("Memory and Speed"), perf_);
     makeGit();
     dock("git", tr("Git"), git_);
     connect(docks_["tests"], &QDockWidget::visibilityChanged, tests_, [this](bool on) {
@@ -996,7 +999,7 @@ void MainWindow::buildMenus()
     view->addSeparator();
     for (const char *k : {"files", "git", "scene", "controls", "inspector", "output", "problems", "search", "tests",
                           "terminal",
-                          "deviceshell", "debugger", "device"}) {
+                          "deviceshell", "debugger", "perf", "device"}) {
         view->addAction(docks_[k]->toggleViewAction());
     }
     view->addAction(tr("AI C&hanges"), this, [this]() { mcpTools_->showChanges(); })
@@ -1711,7 +1714,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
         withGit();
         put("device", Qt::RightDockWidgetArea);
         put("output", Qt::BottomDockWidgetArea);
-        for (const char *k : {"problems", "search", "tests", "terminal", "deviceshell", "debugger"}) {
+        for (const char *k : {"problems", "search", "tests", "terminal", "deviceshell", "debugger", "perf"}) {
             put(k, Qt::BottomDockWidgetArea);
             tabifyDockWidget(docks_["output"], docks_[k]);
         }
@@ -1740,6 +1743,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
         docks_["output"]->raise();
         hide("deviceshell");
         hide("debugger");
+        hide("perf");
         hide("device");
         resizeDocks({docks_["scene"], docks_["inspector"]}, {210, 300}, Qt::Horizontal);
         resizeDocks({docks_["scene"], docks_["files"]}, {420, 200}, Qt::Vertical);
@@ -1752,7 +1756,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
         put("files", Qt::LeftDockWidgetArea);
         withGit();
         put("output", Qt::RightDockWidgetArea);
-        for (const char *k : {"problems", "search", "tests", "deviceshell", "terminal", "debugger"}) {
+        for (const char *k : {"problems", "search", "tests", "deviceshell", "terminal", "debugger", "perf"}) {
             put(k, Qt::RightDockWidgetArea);
             tabifyDockWidget(docks_["output"], docks_[k]);
         }
@@ -1772,6 +1776,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
         hide("terminal");
         hide("deviceshell");
         hide("debugger");
+        hide("perf");
         hide("device");
         break;
     }
@@ -3103,6 +3108,7 @@ bool MainWindow::startOnDevice()
         tr("Running %1 on the %2 panel...").arg(project_.name, panel_->currentText()));
     sendBreakpoints();
     device_->start(project_.id, panel_->currentData().toString(), color_->isChecked());
+    perf_->begin(project_);
     view_->setFocus();
     if (!recordName_.isEmpty()) { // Tests > Record: from the app's first screen
         tests_->beginRecording(recordName_, panel_->currentData().toString(), color_->isChecked());

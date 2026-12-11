@@ -217,7 +217,7 @@ class MainWindow : public QMainWindow
     void applyDefaultLayout(Workspace w);
     static QString workspaceName(Workspace w);
     static bool inWorkspace(QWidget *tab, Workspace w);
-    static constexpr int kLayoutVersion = 7;
+    static constexpr int kLayoutVersion = 8;
     Workspace ws_ = Script;
     bool wsSet_ = false;
     QMap<QString, QByteArray> states_; // workspace -> its docks (saveState)
@@ -267,6 +267,7 @@ class MainWindow : public QMainWindow
     QCheckBox *color_;
     QLabel *state_;
     QLabel *speedLabel_ = nullptr;
+    class PerfPanel *perf_ = nullptr;
     QAction *runAct_, *stopAct_;
     QTimer *previewTimer_;
     bool previewing_ = false, previewAny_ = false;
