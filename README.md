@@ -53,6 +53,16 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   ![A Rust app running](docs/rust.png)
 - **Editor** with Lua, C and Rust highlighting, line numbers, and completion of the device API
   (`pda.` then the name: the list is read from the OS's Lua bindings at build time).
+- **Code help for C and Rust** (2026-12-11): Studio runs a language server for the
+  project, **clangd** for C and **rust-analyzer** for Rust (found on your PATH or in
+  `~/.cargo/bin`; not part of Studio: install clangd with your system's clang package,
+  rust-analyzer with `rustup component add rust-analyzer`). Completions as you type (three
+  letters, or after `.`, `->`, `::`; Ctrl+Space any time; Enter takes the highlighted one),
+  **F12** or Ctrl+click goes to a definition (the SDK's headers and crates open read-only),
+  hovering shows a name's type and comment, and errors and warnings appear as you type:
+  wavy lines in the editor and entries in Problems. clangd reads the build's
+  `build/sim/compile_commands.json` (Studio's builds write it); before the first build it
+  uses the SDK's headers. rust-analyzer's `cargo check` runs when a file is saved.
 - **Run (F5)** saves, checks every `.lua` file with the device's own Lua compiler, copies
   the package onto the simulated device's card and starts it. **Restart** runs it again
   from the top; **Stop** (Shift+F5) closes it (its `stop()` runs, as on the device).

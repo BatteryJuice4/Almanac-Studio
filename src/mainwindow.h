@@ -11,6 +11,7 @@
 
 #include "simdevice.h"
 
+#include "lsp.h"
 #include "project.h"
 
 class CodeEditor;
@@ -121,6 +122,14 @@ class MainWindow : public QMainWindow
         QString message;
     };
     void refreshProblems();
+    // Code help (lsp.h): a language server for a C or Rust project, clangd or rust-analyzer.
+    void startCodeHelp();
+    void stopCodeHelp();
+    void attachCodeHelp(class CodeEditor *ed);
+    void openLocation(const QString &path, int line, int col); // a definition, any file
+    LspClient *lsp_ = nullptr;
+    QHash<QString, QList<LspDiagnostic>> lspDiags_; // by file
+    bool lspHadCommands_ = false; // clangd started with build/sim's compile_commands.json
     QList<Issue> runIssues_, packageIssues_;
     class QTreeWidget *problems_;
     // The Terminal docks: a shell on this computer and the device's command line.

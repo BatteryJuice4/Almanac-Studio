@@ -165,7 +165,7 @@ when first shown; `test_terminal`) — done; (2) — done, see Progress — form
 (JSON, Studio's design file, never installed) generating Lua `forms/<name>.lua`, C
 `src/forms/<name>.c/.h`, Rust `src/forms/<name>.rs`, with a generated dispatcher calling
 handlers the user writes (double-click a control: go to / add its handler; the
-Inspector's Events); old Lua-only forms still open; (3) code help over LSP (clangd,
+Inspector's Events); old Lua-only forms still open; (3) — done, see Progress — code help over LSP (clangd,
 rust-analyzer); (4) test recorder and Tests panel; (5) example previews; (6) Find in
 Files and a command palette; (7) build-tools page; (8) Copy Again, form zoom, Device
 screenshot. Ideas not yet asked for: a command palette,
@@ -178,6 +178,16 @@ editor tabs per workspace that remember their order, a form-preview zoom.
       highlighting and API completion, Run / Restart / Stop on the embedded device,
       syntax check before running, console with clickable errors, simulator commands,
       panel and color choice, erase the device.
+- [x] Code help over LSP (user, 2026-12-11): `lsp.{h,cpp}` (`LspClient`: JSON-RPC over
+      stdio, whole-text sync, completion / definition / hover / publishDiagnostics; lines
+      from 1, columns UTF-16 from 0), one per C or Rust project (`MainWindow::startCodeHelp`;
+      clangd with `--compile-commands-dir=build/sim`, no background index, fallback flags
+      for the SDK before the first build, restarted once the build made the commands;
+      rust-analyzer with defaults). Builds export compile commands
+      (`CMAKE_EXPORT_COMPILE_COMMANDS` in `nativeBuildEnv()`). Editors: `CodeHelp` hooks,
+      `setDiagnostics` (wavy lines, tooltips), definitions outside the project open
+      read-only (`openLocation`); the diagnostics also go to Problems. `test_lsp` (clangd
+      always when installed; rust-analyzer with `STUDIO_TEST_RUST_ANALYZER=1`).
 - [x] Forms for C, Lua and Rust (user, 2026-12-11; `os/docs/decisions.md` 2026-12-11):
       `forms/<name>.form` (JSON, `Form::toJson/fromJson`, never installed:
       `Project::packageFiles` skips it) is the source; saving writes the project

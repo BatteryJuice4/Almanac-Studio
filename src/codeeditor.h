@@ -2,9 +2,21 @@
 // Lua highlighting for .lua files and completion of the device API (pda.*).
 #pragma once
 
+#include <functional>
+
+#include "lsp.h"
+
 #include <QPlainTextEdit>
 
 class QCompleter;
+
+// Code help from a language server (lsp.h) for C and Rust files: the window sets these
+// for an editor whose project has one running.
+struct CodeHelp {
+    std::function<void(int line, int col, std::function<void(const QList<LspCompletion> &)>)> complete;
+    std::function<void(int line, int col)> definition; // F12, Ctrl+click
+    std::function<void(int line, int col, std::function<void(const QString &)>)> hover;
+};
 
 class CodeEditor : public QPlainTextEdit
 {
@@ -37,6 +49,19 @@ class CodeEditor : public QPlainTextEdit
         return errorLine_;
     }
 
+    void setCodeHelp(const CodeHelp &help);
+    bool hasCodeHelp() const
+    {
+        return bool(help_.complete);
+    }
+    // The server's errors and warnings: wavy lines, their text as a tooltip.
+    void setDiagnostics(const QList<LspDiagnostic> &list);
+    QList<LspDiagnostic> diagnostics() const
+    {
+        return diags_;
+    }
+    void requestCompletion(); // Ctrl+Space; also while typing
+
     // The API names offered after "pda." (from the OS's Lua bindings).
     static void setApiNames(const QStringList &names);
 
@@ -50,12 +75,19 @@ class CodeEditor : public QPlainTextEdit
   protected:
     void resizeEvent(QResizeEvent *e) override;
     void keyPressEvent(QKeyEvent *e) override;
+    void mouseReleaseEvent(QMouseEvent *e) override;
+    bool viewportEvent(QEvent *e) override;
 
   private:
     void makeHighlighter();
     class QSyntaxHighlighter *highlighter_ = nullptr;
     void updateSelections();
     QString wordBeforeCursor() const;
+    QString identBeforeCursor() const; // letters, digits and _ (C and Rust)
+    QTextCursor rangeCursor(int line, int col, int endLine, int endCol) const;
+    CodeHelp help_;
+    QList<LspDiagnostic> diags_;
+    class QStandardItemModel *items_ = nullptr; // the server's completions
 
     QString path_;
     QWidget *gutter_;

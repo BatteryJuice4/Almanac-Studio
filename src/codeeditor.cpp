@@ -7,11 +7,15 @@
 #include <QFontDatabase>
 #include <QPainter>
 #include <QScrollBar>
+#include <QStandardItemModel>
 #include <QStringListModel>
 #include <QTextBlock>
 #include <QMouseEvent>
 #include <QRegularExpression>
 #include <QToolTip>
+#include <QHelpEvent>
+#include <QCursor>
+#include <QPointer>
 
 #include "codehighlighter.h"
 #include "luahighlighter.h"
@@ -94,7 +98,8 @@ CodeEditor::CodeEditor(const QString &path, QWidget *parent)
                 [this](const QString &word) {
                     QTextCursor c = textCursor();
                     int typed = completer_->completionPrefix().size();
-                    c.insertText(word.mid(typed));
+                    c.movePosition(QTextCursor::Left, QTextCursor::KeepAnchor, typed);
+                    c.insertText(word);
                     setTextCursor(c);
                 });
     }
@@ -288,6 +293,19 @@ void CodeEditor::updateSelections()
         ex.cursor = QTextCursor(document()->findBlockByNumber(execLine_ - 1));
         sel.append(ex);
     }
+    for (const LspDiagnostic &d : diags_) {
+        if (d.severity > 2) {
+            continue; // information and hints: not drawn
+        }
+        QTextEdit::ExtraSelection w;
+        w.cursor = rangeCursor(d.line, d.col, d.endLine, d.endCol);
+        if (w.cursor.isNull()) {
+            continue;
+        }
+        w.format.setUnderlineStyle(QTextCharFormat::WaveUnderline);
+        w.format.setUnderlineColor(d.severity == 1 ? Theme::errorColor() : Theme::warningColor());
+        sel.append(w);
+    }
     if (errorLine_ > 0) {
         QTextEdit::ExtraSelection err;
         QColor erc = Theme::errorColor();
@@ -311,8 +329,177 @@ QString CodeEditor::wordBeforeCursor() const
     return line.mid(i);
 }
 
+void CodeEditor::setCodeHelp(const CodeHelp &help)
+{
+    help_ = help;
+    if (!help_.complete || completer_) {
+        return;
+    }
+    items_ = new QStandardItemModel(this);
+    completer_ = new QCompleter(items_, this);
+    completer_->setWidget(this);
+    completer_->setCompletionRole(Qt::UserRole); // what is typed; the popup shows the label
+    completer_->setCaseSensitivity(Qt::CaseInsensitive);
+    completer_->setCompletionMode(QCompleter::PopupCompletion);
+    completer_->setMaxVisibleItems(12);
+    connect(completer_, qOverload<const QModelIndex &>(&QCompleter::activated), this,
+            [this](const QModelIndex &i) {
+                QTextCursor c = textCursor();
+                c.movePosition(QTextCursor::Left, QTextCursor::KeepAnchor, completer_->completionPrefix().size());
+                c.insertText(i.data(Qt::UserRole).toString());
+                setTextCursor(c);
+            });
+}
+
+QString CodeEditor::identBeforeCursor() const
+{
+    QTextCursor c = textCursor();
+    QString line = c.block().text().left(c.positionInBlock());
+    int i = line.size();
+    while (i > 0 && (line[i - 1].isLetterOrNumber() || line[i - 1] == '_')) {
+        i--;
+    }
+    return line.mid(i);
+}
+
+void CodeEditor::requestCompletion()
+{
+    if (!help_.complete) {
+        return;
+    }
+    QTextCursor c = textCursor();
+    const int line = c.blockNumber() + 1, at = c.position();
+    const int col = c.positionInBlock() - int(identBeforeCursor().size()); // the word's start
+    QPointer<CodeEditor> self(this);
+    help_.complete(line, c.positionInBlock(), [self, line, at, col](const QList<LspCompletion> &list) {
+        if (!self) {
+            return;
+        }
+        QTextCursor now = self->textCursor();
+        // still typing the same word?
+        if (now.blockNumber() + 1 != line || now.position() < at ||
+            now.positionInBlock() - int(self->identBeforeCursor().size()) != col) {
+            return;
+        }
+        self->items_->clear();
+        for (const LspCompletion &x : list) {
+            auto *it = new QStandardItem(x.detail.isEmpty() ? x.label : x.label + "  — " + x.detail);
+            it->setData(x.insert, Qt::UserRole);
+            it->setToolTip(x.detail);
+            self->items_->appendRow(it);
+        }
+        QString word = self->identBeforeCursor();
+        self->completer_->setCompletionPrefix(word);
+        if (self->completer_->completionCount() == 0 ||
+            (self->completer_->completionCount() == 1 && self->completer_->currentCompletion() == word)) {
+            self->completer_->popup()->hide();
+            return;
+        }
+        QRect r = self->cursorRect();
+        r.moveLeft(r.left() - self->fontMetrics().horizontalAdvance(word));
+        r.setWidth(qMin(560, self->completer_->popup()->sizeHintForColumn(0) +
+                                 self->completer_->popup()->verticalScrollBar()->sizeHint().width() + 8));
+        self->completer_->complete(r);
+        self->completer_->popup()->setCurrentIndex(self->completer_->completionModel()->index(0, 0));
+    });
+}
+
+void CodeEditor::mouseReleaseEvent(QMouseEvent *e)
+{
+    QPlainTextEdit::mouseReleaseEvent(e);
+    if (help_.definition && e->button() == Qt::LeftButton && (e->modifiers() & Qt::ControlModifier)) {
+        QTextCursor c = cursorForPosition(e->position().toPoint());
+        help_.definition(c.blockNumber() + 1, c.positionInBlock());
+    }
+}
+
+bool CodeEditor::viewportEvent(QEvent *e)
+{
+    if (e->type() != QEvent::ToolTip || (!help_.hover && diags_.isEmpty())) {
+        return QPlainTextEdit::viewportEvent(e);
+    }
+    auto *he = static_cast<QHelpEvent *>(e);
+    QTextCursor c = cursorForPosition(he->pos());
+    const int line = c.blockNumber() + 1, col = c.positionInBlock();
+    QStringList said;
+    for (const LspDiagnostic &d : diags_) {
+        bool after = line > d.line || (line == d.line && col >= d.col);
+        bool before = line < d.endLine || (line == d.endLine && col <= qMax(d.endCol, d.col + 1));
+        if (after && before) {
+            said << d.message;
+        }
+    }
+    const QPoint global = he->globalPos();
+    if (!said.isEmpty()) {
+        QToolTip::showText(global, said.join("\n\n"), viewport());
+        return true;
+    }
+    QString text = c.block().text();
+    if (col >= text.size() || !(text[col].isLetterOrNumber() || text[col] == '_')) {
+        QToolTip::hideText();
+        return true;
+    }
+    if (help_.hover) {
+        QPointer<CodeEditor> self(this);
+        help_.hover(line, col, [self, global](const QString &tip) {
+            // shown if the mouse is still about there
+            if (self && !tip.isEmpty() && (QCursor::pos() - global).manhattanLength() < 12) {
+                QToolTip::showText(global, tip.left(1500), self->viewport());
+            }
+        });
+    }
+    return true;
+}
+
+QTextCursor CodeEditor::rangeCursor(int line, int col, int endLine, int endCol) const
+{
+    QTextBlock b = document()->findBlockByNumber(qMax(0, line - 1));
+    QTextBlock eb = document()->findBlockByNumber(qMax(0, endLine - 1));
+    if (!b.isValid()) {
+        return QTextCursor();
+    }
+    if (!eb.isValid()) {
+        eb = b;
+    }
+    int from = b.position() + qMin(col, qMax(0, b.length() - 1));
+    int to = eb.position() + qMin(endCol, qMax(0, eb.length() - 1));
+    if (to <= from) { // a point: the word there, else a character
+        QTextCursor w(document());
+        w.setPosition(from);
+        w.select(QTextCursor::WordUnderCursor);
+        if (w.hasSelection()) {
+            return w;
+        }
+        to = qMin(from + 1, b.position() + b.length() - 1);
+        if (to <= from && from > b.position()) {
+            from--;
+        }
+    }
+    QTextCursor c(document());
+    c.setPosition(from);
+    c.setPosition(to, QTextCursor::KeepAnchor);
+    return c;
+}
+
+void CodeEditor::setDiagnostics(const QList<LspDiagnostic> &list)
+{
+    diags_ = list;
+    updateSelections();
+}
+
 void CodeEditor::keyPressEvent(QKeyEvent *e)
 {
+    if (help_.complete) {
+        if (e->key() == Qt::Key_Space && (e->modifiers() & Qt::ControlModifier)) {
+            requestCompletion();
+            return;
+        }
+        if (e->key() == Qt::Key_F12 && help_.definition) {
+            QTextCursor c = textCursor();
+            help_.definition(c.blockNumber() + 1, c.positionInBlock());
+            return;
+        }
+    }
     if (completer_ && completer_->popup()->isVisible()) {
         switch (e->key()) {
         case Qt::Key_Enter:
@@ -342,6 +529,37 @@ void CodeEditor::keyPressEvent(QKeyEvent *e)
     }
     QPlainTextEdit::keyPressEvent(e);
     if (!completer_) {
+        return;
+    }
+    if (help_.complete) { // C and Rust: the language server's completions
+        QString t = e->text();
+        QString word = identBeforeCursor();
+        if (t.isEmpty() || e->key() == Qt::Key_Backspace) {
+            if (completer_->popup()->isVisible() && !word.isEmpty() && e->key() == Qt::Key_Backspace) {
+                completer_->setCompletionPrefix(word);
+                completer_->popup()->setCurrentIndex(completer_->completionModel()->index(0, 0));
+            } else if (e->key() != Qt::Key_Shift && e->key() != Qt::Key_Control) {
+                completer_->popup()->hide();
+            }
+            return;
+        }
+        QString before = textCursor().block().text().left(textCursor().positionInBlock());
+        bool member = before.endsWith('.') || before.endsWith("->") || before.endsWith("::");
+        bool ident = t.size() == 1 && (t[0].isLetterOrNumber() || t[0] == '_');
+        if (member) {
+            requestCompletion();
+        } else if (ident && completer_->popup()->isVisible()) {
+            completer_->setCompletionPrefix(word);
+            if (completer_->completionCount() == 0) {
+                completer_->popup()->hide();
+            } else { // Enter takes the first match
+                completer_->popup()->setCurrentIndex(completer_->completionModel()->index(0, 0));
+            }
+        } else if (ident && word.size() >= 3 && !word[0].isDigit()) {
+            requestCompletion();
+        } else if (!ident) {
+            completer_->popup()->hide();
+        }
         return;
     }
     QString word = wordBeforeCursor();

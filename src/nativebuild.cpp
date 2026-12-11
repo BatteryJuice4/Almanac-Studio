@@ -23,6 +23,8 @@ QProcessEnvironment buildEnv()
     }
     env.insert("PATH", path.join(':'));
     env.insert("CARGO_TERM_COLOR", "never");
+    // compile_commands.json in build/sim, for clangd's code help (lsp.h)
+    env.insert("CMAKE_EXPORT_COMPILE_COMMANDS", "ON");
     return env;
 }
 
@@ -49,6 +51,17 @@ int levelOf(const QString &l)
     return 1;
 }
 } // namespace
+
+QProcessEnvironment nativeBuildEnv()
+{
+    return buildEnv();
+}
+
+QString findNativeTool(const QString &name)
+{
+    QString p = QStandardPaths::findExecutable(name, {QDir::homePath() + "/.cargo/bin"});
+    return p.isEmpty() ? QStandardPaths::findExecutable(name) : p;
+}
 
 NativeBuild::NativeBuild(QObject *parent) : QObject(parent) {}
 

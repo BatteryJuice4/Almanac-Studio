@@ -8,6 +8,11 @@
 
 #include "project.h"
 
+// The environment builds and language servers run in: rustup's cargo first on PATH.
+QProcessEnvironment nativeBuildEnv();
+// A tool on that PATH (an absolute path), or empty.
+QString findNativeTool(const QString &name);
+
 class NativeBuild : public QObject
 {
     Q_OBJECT

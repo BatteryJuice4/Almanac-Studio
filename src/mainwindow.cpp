@@ -55,6 +55,7 @@
 #include "consoleview.h"
 #include "form.h"
 #include "formcode.h"
+#include "lsp.h"
 #include "formdesigner.h"
 #include "guideview.h"
 #include "iconeditor.h"
@@ -504,6 +505,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 
 MainWindow::~MainWindow()
 {
+    stopCodeHelp();
     device_->stop();
 }
 
@@ -1036,6 +1038,18 @@ void MainWindow::refreshProblems()
                 }
             }
         }
+        // the language server's, for the project's files
+        for (auto it = lspDiags_.constBegin(); it != lspDiags_.constEnd(); ++it) {
+            QString rel = QDir(project_.dir).relativeFilePath(it.key());
+            if (rel.startsWith("..")) {
+                continue;
+            }
+            for (const LspDiagnostic &d : it.value()) {
+                if (d.severity <= 2) {
+                    all << Issue{d.severity == 1 ? 3 : 2, lsp_ ? lsp_->name() : tr("Code"), rel, d.line, d.message};
+                }
+            }
+        }
         all << runIssues_;
     }
     std::stable_sort(all.begin(), all.end(), [](const Issue &a, const Issue &b) { return a.level > b.level; });
@@ -1521,6 +1535,7 @@ bool MainWindow::openProject(const QString &dir)
         delete w;
     }
     project_ = p;
+    startCodeHelp();
     breaks_.clear();
     for (const QString &b : QSettings().value("breakpoints/" + p.dir).toStringList()) {
         QString file = b.section(':', 0, 0);
@@ -1597,6 +1612,7 @@ CodeEditor *MainWindow::openFile(const QString &rel, bool asText)
     }
     connect(ed, &QPlainTextEdit::textChanged, problemsTimer_, qOverload<>(&QTimer::start));
     addDocTab(ed, rel);
+    attachCodeHelp(ed);
     if (rel.endsWith(".lua")) {
         ed->setBreakpoints(breaks_.value(rel));
         if (path == execPath_ && !frames_.isEmpty()) {
@@ -1710,6 +1726,167 @@ void MainWindow::newForm()
         console_->addNote(n);
     }
     console_->addNote(wiringHint(project_.lang, name));
+}
+
+void MainWindow::startCodeHelp()
+{
+    stopCodeHelp();
+    if (!project_.isNative()) {
+        return;
+    }
+    const bool c = project_.lang == Project::Lang::C;
+    const QString name = c ? "clangd" : "rust-analyzer";
+    QString tool = findNativeTool(name);
+    if (tool.isEmpty()) {
+        console_->addNote(c ? tr("Code help (completion, errors as you type) needs clangd: install it with your "
+                                 "system's packages (clang).")
+                            : tr("Code help (completion, errors as you type) needs rust-analyzer: "
+                                 "rustup component add rust-analyzer"));
+        return;
+    }
+    QStringList args;
+    QJsonObject init;
+    if (c) {
+        QString cdb = project_.path("build/sim");
+        lspHadCommands_ = QFileInfo::exists(cdb + "/compile_commands.json");
+        args << "--compile-commands-dir=" + cdb << "--background-index=false" << "--header-insertion=never"
+             << "--pch-storage=memory" << "--log=error";
+        // before the first build: the SDK's headers, as pda_app.cmake gives them
+        init["fallbackFlags"] = QJsonArray{"-std=c11", "-Wall", "-I" + QStringLiteral(ALMANAC_OS_DIR "/sdk/include"),
+                                           "-I" + project_.path("src")};
+    }
+    lsp_ = new LspClient(this);
+    connect(lsp_, &LspClient::diagnostics, this, [this](const QString &path, const QList<LspDiagnostic> &list) {
+        QString p = QDir::cleanPath(path);
+        lspDiags_[p] = list;
+        if (auto *ed = qobject_cast<CodeEditor *>(tabOf(p))) {
+            ed->setDiagnostics(list);
+        }
+        problemsTimer_->start();
+    });
+    connect(lsp_, &LspClient::stopped, this, [this](const QString &why) {
+        console_->addNote(tr("Code help stopped: %1").arg(why));
+    });
+    if (!lsp_->start(tool, args, project_.dir, init)) {
+        return;
+    }
+    for (int i = 0; i < tabs_->count(); i++) {
+        if (auto *ed = qobject_cast<CodeEditor *>(tabs_->widget(i))) {
+            attachCodeHelp(ed);
+        }
+    }
+}
+
+void MainWindow::stopCodeHelp()
+{
+    if (!lsp_) {
+        return;
+    }
+    LspClient *l = lsp_;
+    lsp_ = nullptr;
+    l->disconnect(this);
+    l->stop();
+    delete l;
+    lspDiags_.clear();
+    if (tabs_) {
+        for (int i = 0; i < tabs_->count(); i++) {
+            if (auto *ed = qobject_cast<CodeEditor *>(tabs_->widget(i))) {
+                ed->setDiagnostics({});
+            }
+        }
+    }
+}
+
+void MainWindow::attachCodeHelp(CodeEditor *ed)
+{
+    const QString lang = LspClient::languageFor(ed->path());
+    if (!lsp_ || lang.isEmpty()) {
+        return;
+    }
+    const QString path = ed->path();
+    lsp_->open(path, lang, ed->toPlainText());
+    ed->setDiagnostics(lspDiags_.value(path));
+    if (ed->property("codeHelp").toBool()) {
+        return; // hooked up already (for an earlier server): the hooks use lsp_ as it is now
+    }
+    ed->setProperty("codeHelp", true);
+    QPointer<CodeEditor> pe(ed);
+    CodeHelp h;
+    h.complete = [this, pe](int line, int col, std::function<void(const QList<LspCompletion> &)> done) {
+        if (lsp_ && pe) {
+            lsp_->change(pe->path(), pe->toPlainText());
+            lsp_->complete(pe->path(), line, col, done);
+        }
+    };
+    h.definition = [this, pe](int line, int col) {
+        if (!lsp_ || !pe) {
+            return;
+        }
+        lsp_->change(pe->path(), pe->toPlainText());
+        lsp_->definition(pe->path(), line, col, [this](const QList<LspLocation> &l) {
+            if (l.isEmpty()) {
+                statusBar()->showMessage(tr("No definition found there."), 3000);
+            } else {
+                openLocation(l[0].path, l[0].line, l[0].col);
+            }
+        });
+    };
+    h.hover = [this, pe](int line, int col, std::function<void(const QString &)> done) {
+        if (lsp_ && pe) {
+            lsp_->hover(pe->path(), line, col, done);
+        }
+    };
+    ed->setCodeHelp(h);
+    auto *later = new QTimer(ed); // what is typed reaches the server a moment later
+    later->setSingleShot(true);
+    later->setInterval(300);
+    connect(ed, &QPlainTextEdit::textChanged, later, qOverload<>(&QTimer::start));
+    connect(later, &QTimer::timeout, this, [this, pe]() {
+        if (lsp_ && pe) {
+            lsp_->change(pe->path(), pe->toPlainText());
+        }
+    });
+    connect(ed->document(), &QTextDocument::modificationChanged, this, [this, pe](bool m) {
+        if (!m && lsp_ && pe) {
+            lsp_->save(pe->path());
+        }
+    });
+    connect(ed, &QObject::destroyed, this, [this, path]() {
+        if (lsp_) {
+            lsp_->close(path);
+        }
+    });
+}
+
+void MainWindow::openLocation(const QString &path, int line, int col)
+{
+    const QString clean = QDir::cleanPath(path);
+    CodeEditor *ed = nullptr;
+    if (project_.isOpen() && clean.startsWith(QDir::cleanPath(project_.dir) + "/")) {
+        ed = openFile(QDir(project_.dir).relativeFilePath(clean), true);
+    } else if ((ed = qobject_cast<CodeEditor *>(tabOf(clean)))) {
+        showTab(ed);
+    } else { // the SDK's headers, the Rust crates: shown, not edited
+        ed = new CodeEditor(clean);
+        QString err;
+        if (!ed->load(&err)) {
+            delete ed;
+            statusBar()->showMessage(err, 4000);
+            return;
+        }
+        ed->setReadOnly(true);
+        addDocTab(ed, tr("%1 (read only)").arg(QFileInfo(clean).fileName()));
+        tabs_->setTabToolTip(tabs_->indexOf(ed), clean);
+        attachCodeHelp(ed);
+    }
+    if (!ed) {
+        return;
+    }
+    ed->goToLine(line);
+    QTextCursor c = ed->textCursor();
+    c.movePosition(QTextCursor::Right, QTextCursor::MoveAnchor, col);
+    ed->setTextCursor(c);
+    ed->setFocus();
 }
 
 QWidget *MainWindow::currentTab() const
@@ -1935,6 +2112,11 @@ void MainWindow::onBuildDone(bool ok)
     afterBuild_ = AfterBuild::Nothing;
     buildShown_ = false;
     buildError_.clear();
+    // clangd started before the first build had no compile_commands.json: it has one now
+    if (lsp_ && project_.lang == Project::Lang::C && !lspHadCommands_ &&
+        QFileInfo::exists(project_.path("build/sim/compile_commands.json"))) {
+        startCodeHelp();
+    }
     if (!ok) {
         console_->addLine(3, "build", tr("The build failed."));
         statusBar()->showMessage(tr("The build failed: see the console."));
