@@ -28,6 +28,7 @@
 #include "project.h"
 #include "projectsettings.h"
 #include "testspanel.h"
+#include "screencheck.h"
 #include "textdiff.h"
 #include "theme.h"
 
@@ -875,8 +876,9 @@ void StudioTools::addFormTools()
                         tr("Handlers (control -> function in %1):").arg(handlerFile(w_->project_)) +
                         "\n" + handlers;
              }
-             if (!f.problems().isEmpty()) {
-                 out += "\n" + tr("Problems:") + "\n" + f.problems().join('\n');
+             if (QStringList bad = f.problems() + screenIssues(f, w_->anyScreen());
+                 !bad.isEmpty()) {
+                 out += "\n" + tr("Problems:") + "\n" + bad.join('\n');
              }
              reply(McpServer::text(out));
          }});
@@ -1022,12 +1024,81 @@ void StudioTools::addFormTools()
              if (make) {
                  extra += (extra.isEmpty() ? "" : "\n") + wiringHint(w_->project_.lang, name);
              }
-             if (!f.problems().isEmpty()) {
-                 extra += (extra.isEmpty() ? "" : "\n") + tr("Problems:") + "\n" +
-                          f.problems().join('\n');
+             if (QStringList bad = f.problems() + screenIssues(f, w_->anyScreen());
+                 !bad.isEmpty()) {
+                 extra += (extra.isEmpty() ? "" : "\n") + tr("Problems:") + "\n" + bad.join('\n');
              }
              propose(rel, QString::fromUtf8(f.toJson()), a.value("reason").toString().trimmed(),
                      extra, reply);
+         }});
+
+    server_->addTool(
+        {"every_screen", tr("On every screen"),
+         "Pictures of a form (or, with no form, of the app's first screen) on every screen an "
+         "Almanac may "
+         "have, in mono and in color, and for a form what won't look right: cut text, controls "
+         "that don't "
+         "follow a bigger screen, overlaps. The app itself isn't disturbed. A C or Rust app's "
+         "first screen "
+         "is as last built.",
+         schema({{"form", prop("string", "The form's name: \"main\" for forms/main.form")}}), true,
+         false, [this](const QJsonObject &a, McpReply reply) {
+             if (!w_->project_.isOpen()) {
+                 reply(McpServer::error(tr("No project is open in Almanac Studio.")));
+                 return;
+             }
+             QString name = a.value("form").toString(), abs, text;
+             Form f;
+             if (!name.isEmpty()) {
+                 QString rel = "forms/" + name + ".form", err;
+                 bool unsaved, ok = false;
+                 if (Form::validFormName(name) && insideProject(rel, &abs) &&
+                     QFileInfo::exists(abs)) {
+                     text = currentText(rel, abs, &unsaved, &ok);
+                 }
+                 if (!ok || !Form::fromJson(text.toUtf8(), &f, &err)) {
+                     reply(McpServer::error(
+                         ok ? err : tr("There is no form \"%1\" in the project.").arg(name)));
+                     return;
+                 }
+             }
+             auto *d = new ScreenDrawer(this);
+             if (w_->tests_) { // the same program the tests run (Studio itself)
+                 d->setProgram(w_->tests_->runner()->program());
+             }
+             bool any = w_->anyScreen();
+             connect(d, &ScreenDrawer::done, this, [d, f, name, any, reply]() {
+                 QStringList issues =
+                     name.isEmpty() ? QStringList() : f.problems() + screenIssues(f, any);
+                 QJsonObject r = McpServer::text(
+                     (any ? tr("The app uses the whole app area of a bigger screen.")
+                          : tr("The app keeps to 240 x 240 on a bigger screen (its manifest has no "
+                               "\"screen\": \"any\").")) +
+                     (name.isEmpty()     ? QString()
+                      : issues.isEmpty() ? "\n" + tr("No problems found.")
+                                         : "\n" + tr("Problems:") + "\n" + issues.join('\n')));
+                 QJsonArray content = r["content"].toArray();
+                 for (int i = 0; i < d->pictures().size(); i++) {
+                     const ScreenPicture &p = d->pictures()[i];
+                     QString label =
+                         screenKinds()[i].label + (p.error.isEmpty() ? QString() : ": " + p.error);
+                     const QJsonArray part =
+                         (p.image.isNull() ? McpServer::text(label)
+                                           : McpServer::image(p.image, label))["content"]
+                             .toArray();
+                     for (const QJsonValue &v : part) {
+                         content.append(v);
+                     }
+                 }
+                 r["content"] = content;
+                 reply(r);
+                 d->deleteLater();
+             });
+             if (name.isEmpty()) {
+                 d->drawApp(w_->project_);
+             } else {
+                 d->drawForm(f, name, w_->project_);
+             }
          }});
 }
 

@@ -54,7 +54,8 @@ QString StudioTools::instructions()
         "the SDK guide (guide) for the API, then run the app (run), look at the screen "
         "(screenshot), use it (tap, key, type_text) and check Problems and output. Change code "
         "with "
-        "edit_file and write_file, and forms with form_edit (form_controls lists the controls). "
+        "edit_file and write_file, and forms with form_edit (form_controls lists the controls); "
+        "every_screen shows a form on all the screens. "
         "The user may be asked to accept each change, and can decline it and say why: follow what "
         "they say. An app's tests (tests, run_tests) compare the screen with saved pictures. You "
         "work on the project the user has open in Studio, and the user sees what you do there.");

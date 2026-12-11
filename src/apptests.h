@@ -116,6 +116,10 @@ class TestRunner : public QObject
     {
         program_ = program;
     }
+    QString program() const
+    {
+        return program_;
+    }
     bool waitForDone(int ms);
 
   signals:

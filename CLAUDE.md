@@ -187,8 +187,15 @@ file changed meanwhile and is one Undo step where the file is open; the user's u
 text stays unsaved. A tool call waiting for the user answers "still waits" after 45 s and
 `changes` waits on. Refused: outside the project, hidden files, `build/`, `target/`, code
 generated from forms, replacing a test's pictures. Asking is off per project in
-`ai/changeWithoutAsking` (settings). `os/sdk/docs/src/ai.md` is the guide page. Next: the
-every-screen check.
+`ai/changeWithoutAsking` (settings). `os/sdk/docs/src/ai.md` is the guide page. **The
+every-screen check done 2026-12-11:** `screencheck.{h,cpp}` (`screenKinds()`,
+`screenIssues()`, the preview package, and `ScreenDrawer`, which runs
+`almanac-studio --draw-screen` once per screen, one after another: the OS has global
+state, and this laptop little memory), `screensdialog.{h,cpp}` (Device ▸ On Every
+Screen..., `--show screens` saves OUT-screens.png), the AI tool `every_screen`,
+`tests/test_screens.cpp`. A panel added to the simulator goes in `screenKinds()`. The
+edge checks run only for apps whose manifest says `"screen": "any"`. Next: format and
+rename.
 
 Plan in `docs/plugins.md`. Plugins in sandboxed Lua plus helper programs (JSON over
 stdin/stdout, with permission); first kinds: commands and panels, linters, templates and

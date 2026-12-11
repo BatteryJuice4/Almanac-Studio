@@ -463,11 +463,19 @@ class TestMcp : public QObject
         QVERIFY(textOf(got[call(s, "form_read", {{"form", "extra"}})]).contains("\"GO\""));
         QVERIFY(textOf(got[call(s, "form_controls", {{"kind", "button"}})]).contains("\"style\""));
 
+        w.findChild<TestRunner *>()->setProgram(STUDIO_BIN);
+        int es = call(s, "every_screen", {{"form", "extra"}});
+        QVERIFY(QTest::qWaitFor([&]() { return got.contains(es); }, 60000));
+        int images = 0;
+        for (const QJsonValue &v : got[es]["content"].toArray()) {
+            images += v.toObject()["type"].toString() == "image";
+        }
+        QCOMPARE(images, 4);
+
         // tests: written, pictures made once, then compared
         call(s, "write_file",
              {{"path", "tests/first.txt"}, {"content", "wait 200\ncheck first_one\n"}});
         QVERIFY(textOf(got[call(s, "tests", {})]).contains("no pictures yet"));
-        w.findChild<TestRunner *>()->setProgram(STUDIO_BIN);
         auto wait = [&](int n) {
             return QTest::qWaitFor([&]() { return got.contains(n); }, 60000);
         };

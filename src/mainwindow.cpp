@@ -85,6 +85,8 @@
 #include "langfiles.h"
 #include "theme.h"
 #include "projectsettings.h"
+#include "screencheck.h"
+#include "screensdialog.h"
 #include "projectmanager.h"
 
 namespace
@@ -156,34 +158,6 @@ bool saveTab(QWidget *w, QString *err)
     }
     return true;
 }
-
-// The preview app Studio puts on its own simulated device (never on a real card): it
-// makes the form being designed, with stand-ins for the app's table and gadget functions.
-const char *kPreviewMain =
-    R"(-- Almanac Studio's form preview: shows the form being designed. Not part of any app.
-local app = {}
-
-local function stand_in(...)
-  if select("#", ...) >= 7 then -- a table cell: row, col, x, y, w, h, selected
-    local row, col, x, y, w, h, sel = ...
-    pda.text(x + 2, y + 1, row .. "," .. col, "small", sel and pda.SELECT_TEXT or pda.TEXT)
-  else -- a gadget: id, x, y, w, h
-    local _, x, y, w, h = ...
-    pda.rect(x, y, w, h)
-    pda.line(x, y, x + w - 1, y + h - 1)
-    pda.line(x + w - 1, y, x, y + h - 1)
-  end
-end
-
-function app.start()
-  local s = pda.screen()
-  print("area " .. s.width .. " " .. s.height)
-  require("form").create(setmetatable({}, {__index = function() return stand_in end}))
-end
-
-return app
-)";
-const char *kPreviewId = "studio-form";
 } // namespace
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
@@ -801,6 +775,8 @@ void MainWindow::buildMenus()
     });
 
     QMenu *dev = menuBar()->addMenu(tr("&Device"));
+    dev->addAction(tr("On &Every Screen..."), QKeySequence(Qt::CTRL | Qt::Key_E), this, [this]() { showScreens(); })
+        ->setToolTip(tr("The open form, or the app's first screen, on every screen an Almanac may have"));
     dev->addAction(tr("Save a &Screenshot"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S), this,
                    [this]() { saveDeviceScreenshot(); });
     dev->addSeparator();
@@ -1284,6 +1260,9 @@ void MainWindow::refreshProblems()
                 QString rel = QDir(project_.dir).relativeFilePath(d->path());
                 for (const QString &p : d->form().problems()) {
                     all << Issue{2, tr("Form"), rel, -1, p};
+                }
+                for (const QString &p : screenIssues(d->form(), anyScreen())) {
+                    all << Issue{2, tr("Screens"), rel, -1, p};
                 }
             }
         }
@@ -1808,6 +1787,9 @@ bool MainWindow::openProject(const QString &dir)
         delete w;
     }
     project_ = p;
+    if (screens_) {
+        screens_->close();
+    }
     tests_->setProject(p);
     search_->setRoot(p.dir);
     recordName_.clear();
@@ -2221,39 +2203,11 @@ void MainWindow::previewForm(FormDesigner *d)
     if (!d || !project_.isOpen()) {
         return;
     }
-    Manifest m;
-    QString err;
-    bool any = Manifest::load(project_.path("manifest.json"), &m, &err) && m.anyScreen;
+    bool any = anyScreen();
     QString dir = device_->cardRoot() + "/PDA/apps/" + kPreviewId + ".pda";
-    QDir().mkpath(dir);
-    QJsonObject manifest{{"name", "Form Preview"},
-                         {"version", "1"},
-                         {"api", 1},
-                         {"categories", QJsonArray{"System"}}};
-    if (any) {
-        manifest["screen"] = "any";
-    }
-    auto write = [](const QString &path, const QByteArray &data) {
-        QFile f(path);
-        return f.open(QIODevice::WriteOnly | QIODevice::Truncate) && f.write(data) == data.size();
-    };
-    if (!write(dir + "/main.lua", kPreviewMain) ||
-        !write(dir + "/manifest.json", QJsonDocument(manifest).toJson()) ||
-        !write(dir + "/form.lua", d->previewForm().toLua(d->formName()))) {
+    if (!writeFormPreview(dir, d->previewForm(), d->formName(), project_, any)) {
         statusBar()->showMessage(tr("Cannot write the preview onto the simulated card."));
         return;
-    }
-    // Pictures from the project's package ("pkg:path", revision 24) go along, so the
-    // preview shows them as the app will.
-    for (const FormControl &c : d->previewForm().controls) {
-        QString file = c.prop("file").toString();
-        if (c.kind != "picture" || !file.startsWith("pkg:") || file.contains("..")) {
-            continue;
-        }
-        QString rel = file.mid(4), to = dir + "/" + rel;
-        QDir().mkpath(QFileInfo(to).path());
-        QFile::remove(to);
-        QFile::copy(project_.path(rel), to);
     }
     for (int i = 0; i < tabs_->count(); i++) {
         if (auto *o = qobject_cast<FormDesigner *>(tabs_->widget(i))) {
@@ -2410,6 +2364,30 @@ QString MainWindow::saveDeviceScreenshot()
     console_->addNote(tr("Screenshot saved as %1 and copied.").arg(shown));
     statusBar()->showMessage(tr("Screenshot saved as %1 and copied.").arg(shown), 5000);
     return path;
+}
+
+bool MainWindow::anyScreen() const
+{
+    Manifest m;
+    QString err;
+    return project_.isOpen() && Manifest::load(project_.path("manifest.json"), &m, &err) && m.anyScreen;
+}
+
+// The current form (or the app, when none is shown) on every screen; the window stays open
+// beside the designer and draws again as the form changes.
+void MainWindow::showScreens()
+{
+    if (!project_.isOpen()) {
+        return;
+    }
+    if (!screens_) {
+        screens_ = new ScreensDialog(this);
+        screens_->setAttribute(Qt::WA_DeleteOnClose);
+    }
+    screens_->setProject(project_);
+    screens_->setForm(qobject_cast<FormDesigner *>(tabs_->currentWidget()));
+    screens_->show();
+    screens_->raise();
 }
 
 void MainWindow::showBuildTools(bool modal)
@@ -3232,6 +3210,9 @@ void MainWindow::showManager()
             delete guide_;
         }
         project_ = Project();
+        if (screens_) {
+            screens_->close();
+        }
         tests_->setProject(project_);
         search_->setRoot(QString());
         console_->clear();

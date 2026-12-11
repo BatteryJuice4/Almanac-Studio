@@ -38,6 +38,7 @@ class MainWindow : public QMainWindow
     // Files, with `text`; the command palette with `typed`.
     void findText(const QString &text);
     void showBuildTools(bool modal = true); // Help > Build Tools (buildtoolsdialog.h)
+    void showScreens(); // Device > On Every Screen (screensdialog.h)
     // The device's screen as <project>/screenshots/<id>-<time>.png, also copied; its path
     // (empty if nothing is shown yet). The Device dock's picture button, Device > Screenshot.
     QString saveDeviceScreenshot();
@@ -131,6 +132,8 @@ class MainWindow : public QMainWindow
     void setSpeed(const QString &device); // "" = as fast as this computer
     QString projectsFolder() const;
     void reloadFile(const QString &rel); // an open editor, after a dialog changed the file
+    bool anyScreen() const; // the manifest says "screen": "any"
+    QPointer<class ScreensDialog> screens_;
     void previewForm(FormDesigner *d);   // shows the form on the device, as it draws it
     void endPreview();
     QWidget *addDocTab(QWidget *w, const QString &rel);

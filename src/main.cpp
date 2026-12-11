@@ -36,6 +36,8 @@
 #include "formdesigner.h"
 #include "mainwindow.h"
 #include "mcplink.h"
+#include "screencheck.h"
+#include "screensdialog.h"
 #include "simdevice.h"
 #include "theme.h"
 
@@ -68,6 +70,21 @@ static int runTest(int argc, char **argv)
     return runTestCommand(cli.value("run-test"), p.dir, cli.isSet("update-refs"), cli.value("panel"), work);
 }
 
+// `--draw-screen OUT.png`: a package's first screen on one panel (screencheck.h).
+static int drawScreen(int argc, char **argv)
+{
+    QCoreApplication app(argc, argv);
+    QCommandLineParser cli;
+    cli.addOption({"draw-screen", "Draws a package's first screen.", "png"});
+    cli.addOption({"project", "The package's folder.", "dir"});
+    cli.addOption({"work", "Where the device goes.", "dir"});
+    cli.addOption({"panel", "The panel.", "name"});
+    cli.addOption({"color", "In color."});
+    cli.process(app);
+    return drawScreenCommand(cli.value("project"), cli.value("panel"), cli.isSet("color"), cli.value("draw-screen"),
+                             cli.value("work"));
+}
+
 int main(int argc, char **argv)
 {
     for (int i = 1; i < argc; i++) {
@@ -76,6 +93,9 @@ int main(int argc, char **argv)
         }
         if (std::strcmp(argv[i], "--run-test") == 0) {
             return runTest(argc, argv);
+        }
+        if (std::strcmp(argv[i], "--draw-screen") == 0) {
+            return drawScreen(argc, argv);
         }
     }
     QApplication app(argc, argv);
@@ -100,7 +120,7 @@ int main(int argc, char **argv)
     QCommandLineOption wsOpt("workspace", "Show a workspace: design, script, device or guide.", "name");
     QCommandLineOption themeOpt("theme", "Use this theme for this run: dark, light or system.", "name");
     QCommandLineOption exampleOpt("example", "Open an example's copy (its folder, or tally.pda).", "folder");
-    QCommandLineOption showOpt("show", "Show Project Settings (icon, details), Build Tools (buildtools) or Preferences (preferences) for the screenshot.",
+    QCommandLineOption showOpt("show", "Show Project Settings (icon, details), Build Tools (buildtools), On Every Screen (screens) or Preferences (preferences) for the screenshot.",
                                "dialog");
     QCommandLineOption selectOpt("select", "Choose this control in the form --open opened.", "name");
     QCommandLineOption handlerOpt("handler", "Go to the handler of this control of the form --open opened.",
@@ -207,6 +227,8 @@ int main(int argc, char **argv)
             QTimer::singleShot(wait / 2, &w, [&w, show]() {
                 if (show == "buildtools") {
                     w.showBuildTools(false);
+                } else if (show == "screens") {
+                    w.showScreens();
                 } else if (show == "preferences") {
                     w.showPreferences(); // modal: the screenshot is taken while it's open
                 } else if (show == "icon") {
@@ -230,6 +252,10 @@ int main(int argc, char **argv)
             if (auto *bt = w.findChild<BuildToolsDialog *>(); bt && bt->isVisible()) {
                 QString o = out;
                 bt->grab().save(o.insert(o.lastIndexOf('.'), "-buildtools"));
+            }
+            if (auto *sc = w.findChild<ScreensDialog *>()) {
+                QString o = out;
+                sc->grab().save(o.insert(o.lastIndexOf('.'), "-screens"));
             }
             w.device()->stop();
             // (no "save changes?": a screenshot run leaves files as they are)

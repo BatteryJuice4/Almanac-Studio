@@ -67,6 +67,11 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   wavy lines in the editor and entries in Problems. clangd reads the build's
   `build/sim/compile_commands.json` (Studio's builds write it); before the first build it
   uses the SDK's headers. rust-analyzer's `cargo check` runs when a file is saved.
+- **On every screen** (2026-12-11): Device ▸ On Every Screen... (Ctrl+E) shows the open
+  form, or the app's first screen, side by side on each screen an Almanac may have, in
+  mono and in color, and draws it again as you change the form. It lists cut text,
+  controls that don't follow a bigger screen and controls that would overlap there; an
+  open form's are in Problems too.
 - **AI programs** (2026-12-11, `docs/ai.md`): File ▸ Preferences ▸ AI ▸ **Let AI
   programs use Studio**. Any AI program that speaks MCP (the Model Context Protocol) can
   then use Studio's tools: read and search the open project, Problems, the SDK guide,
