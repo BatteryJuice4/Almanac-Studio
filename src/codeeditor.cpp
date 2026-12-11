@@ -10,6 +10,7 @@
 #include <QStandardItemModel>
 #include <QStringListModel>
 #include <QTextBlock>
+#include <QTimer>
 #include <QMouseEvent>
 #include <QRegularExpression>
 #include <QToolTip>
@@ -249,12 +250,74 @@ void CodeEditor::paintLineNumbers(QPaintEvent *e)
             } else {
                 p.setPen(palette().placeholderText().color());
             }
+            if (int m = marks_.value(line)) {
+                const int x = gutter_->width() - 3;
+                if (m & (Added | Changed)) {
+                    p.fillRect(x, top, 3, h, m & Changed ? Theme::accent() : QColor(70, 165, 80));
+                }
+                if (m & Removed) { // between this line and the one above
+                    p.save();
+                    p.setPen(Qt::NoPen);
+                    p.setBrush(Theme::errorColor());
+                    p.drawPolygon(QPolygon({QPoint(x - 3, top), QPoint(x + 3, top - 4), QPoint(x + 3, top + 4)}));
+                    p.restore();
+                }
+            }
             p.drawText(0, top, gutter_->width() - 6, h, Qt::AlignRight | Qt::AlignVCenter,
                        QString::number(line));
         }
         b = b.next();
         top += h;
     }
+}
+
+void CodeEditor::setCommittedText(const QString &text)
+{
+    if (text == committed_ && text.isNull() == committed_.isNull()) {
+        return;
+    }
+    committed_ = text;
+    if (!marksTimer_) {
+        marksTimer_ = new QTimer(this);
+        marksTimer_->setSingleShot(true);
+        marksTimer_->setInterval(250);
+        connect(marksTimer_, &QTimer::timeout, this, &CodeEditor::updateMarks);
+        connect(this, &QPlainTextEdit::textChanged, marksTimer_, qOverload<>(&QTimer::start));
+    }
+    updateMarks();
+}
+
+void CodeEditor::updateMarks()
+{
+    marks_.clear();
+    if (!committed_.isNull()) {
+        QList<int> added; // of the group of changed lines being read
+        int removed = 0, last = 0;
+        auto close = [&](int next) { // as many as were removed are changed, the rest new
+            for (int i = 0; i < added.size(); i++) {
+                marks_[added[i]] |= i < removed ? Changed : Added;
+            }
+            if (removed > added.size()) {
+                marks_[qMax(1, next)] |= Removed;
+            }
+            added.clear();
+            removed = 0;
+        };
+        for (const DiffLine &l : diffLines(committed_, toPlainText())) {
+            if (l.kind == DiffLine::Removed) {
+                removed++;
+                continue;
+            }
+            last = l.newLine;
+            if (l.kind == DiffLine::Added) {
+                added << l.newLine;
+            } else {
+                close(l.newLine);
+            }
+        }
+        close(last);
+    }
+    gutter_->update();
 }
 
 void CodeEditor::goToLine(int line)

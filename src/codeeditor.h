@@ -6,6 +6,7 @@
 
 #include "lsp.h"
 
+#include <QHash>
 #include <QPlainTextEdit>
 #include <QRegularExpression>
 
@@ -43,6 +44,15 @@ class CodeEditor : public QPlainTextEdit
     void setMenuActions(const QList<QAction *> &actions)
     {
         menuActions_ = actions;
+    }
+
+    // The file as the last commit has it: the lines that differ are marked beside their
+    // numbers, as they are typed. A null text: no marks (not in Git, or a new file).
+    void setCommittedText(const QString &text);
+    enum LineMark { Added = 1, Changed = 2, Removed = 4 }; // Removed: lines gone above it
+    QHash<int, int> lineMarks() const // by line, from 1
+    {
+        return marks_;
     }
 
     void goToLine(int line);
@@ -99,6 +109,10 @@ class CodeEditor : public QPlainTextEdit
     QString identBeforeCursor() const; // letters, digits and _ (C and Rust)
     QTextCursor rangeCursor(int line, int col, int endLine, int endCol) const;
     QList<QAction *> menuActions_;
+    void updateMarks();
+    QString committed_;
+    QHash<int, int> marks_;
+    class QTimer *marksTimer_ = nullptr;
     CodeHelp help_;
     QList<LspDiagnostic> diags_;
     QRegularExpression search_;

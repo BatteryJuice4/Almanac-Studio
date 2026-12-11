@@ -2,19 +2,16 @@
 #include "changereview.h"
 
 #include <QCheckBox>
-#include <QFontDatabase>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
-#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSplitter>
-#include <QTextBlock>
 #include <QVBoxLayout>
 
-#include "textdiff.h"
+#include "diffview.h"
 #include "theme.h"
 
 namespace
@@ -56,10 +53,7 @@ ChangeReview::ChangeReview(QWidget *parent) : QWidget(parent)
     why_ = new QLabel;
     why_->setTextFormat(Qt::PlainText);
     why_->setWordWrap(true);
-    diff_ = new QPlainTextEdit;
-    diff_->setReadOnly(true);
-    diff_->setLineWrapMode(QPlainTextEdit::NoWrap);
-    diff_->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    diff_ = new DiffView;
 
     comment_ = new QLineEdit;
     comment_->setPlaceholderText(tr("Tell the AI why, if you decline (optional)"));
@@ -197,33 +191,5 @@ void ChangeReview::show(int id)
     QString st = stateText(c->state);
     st[0] = st[0].toUpper();
     state_->setText(c->note.isEmpty() ? st + "." : st + ": " + c->note);
-
-    QList<DiffLine> hunks =
-        diffHunks(c->isNew ? diffLines(QString(), c->after) : diffLines(c->before, c->after), 4);
-    if (c->isNew && !hunks.isEmpty() && hunks.first().kind == DiffLine::Removed) {
-        hunks.removeFirst(); // the empty text's one empty line
-    }
-    QStringList text;
-    for (const DiffLine &d : hunks) {
-        int n = d.newLine ? d.newLine : d.oldLine;
-        const char *mark = d.kind == DiffLine::Added     ? "+"
-                           : d.kind == DiffLine::Removed ? "-"
-                                                         : " ";
-        text << (n ? QString("%1 %2 %3").arg(n, 5).arg(mark, d.text) : QString("      ..."));
-    }
-    diff_->setPlainText(text.join('\n'));
-    QColor add(60, 170, 80, 60), rem(220, 70, 70, 60);
-    QList<QTextEdit::ExtraSelection> marks;
-    QTextBlock b = diff_->document()->begin();
-    for (int i = 0; i < hunks.size() && b.isValid(); i++, b = b.next()) {
-        if (hunks[i].kind == DiffLine::Same) {
-            continue;
-        }
-        QTextEdit::ExtraSelection s;
-        s.cursor = QTextCursor(b);
-        s.format.setBackground(hunks[i].kind == DiffLine::Added ? add : rem);
-        s.format.setProperty(QTextFormat::FullWidthSelection, true);
-        marks << s;
-    }
-    diff_->setExtraSelections(marks);
+    diff_->setDiff(c->before, c->after, c->isNew);
 }

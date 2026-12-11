@@ -50,6 +50,8 @@
 #include <QStandardItemModel>
 #include <QSplitter>
 #include <QStandardPaths>
+#include <QPainter>
+#include <QStyledItemDelegate>
 #include <QStatusBar>
 #include <QTabWidget>
 #include <QTextCursor>
@@ -68,6 +70,8 @@
 #include "formcode.h"
 #include "lsp.h"
 #include "formdesigner.h"
+#include "gitpanel.h"
+#include "gitrepo.h"
 #include "guideview.h"
 #include "iconeditor.h"
 #include "manifestdialog.h"
@@ -125,6 +129,45 @@ class FileIcons : public QAbstractFileIconProvider
         }
         return Theme::icon(Theme::File);
     }
+};
+
+// The Files dock's names, in the colour of what Git says of them, with its letter.
+class GitMarks : public QStyledItemDelegate
+{
+  public:
+    GitMarks(QFileSystemModel *files, QObject *parent) : QStyledItemDelegate(parent), files_(files) {}
+    void setState(const GitState &s)
+    {
+        marks_.clear();
+        for (const GitChange &c : s.changes) {
+            const QString path = QDir::cleanPath(s.top + "/" + s.prefix + c.rel);
+            marks_[path] = {GitPanel::letterOf(c), GitPanel::colorOf(c.kind)};
+            QString up = QFileInfo(path).path(); // its folders, up to the project's
+            while (up.size() > s.top.size() + s.prefix.size() && !marks_.contains(up)) {
+                marks_[up] = {QString(), GitPanel::colorOf(GitChange::Modified)};
+                up = QFileInfo(up).path();
+            }
+        }
+    }
+    void paint(QPainter *p, const QStyleOptionViewItem &o, const QModelIndex &i) const override
+    {
+        const auto m = marks_.constFind(files_->filePath(i));
+        if (m == marks_.constEnd()) {
+            QStyledItemDelegate::paint(p, o, i);
+            return;
+        }
+        QStyleOptionViewItem opt(o);
+        opt.palette.setColor(QPalette::Text, m->second);
+        QStyledItemDelegate::paint(p, opt, i);
+        p->save();
+        p->setPen(o.state & QStyle::State_Selected ? o.palette.highlightedText().color() : m->second);
+        p->drawText(o.rect.adjusted(0, 0, -4, 0), Qt::AlignRight | Qt::AlignVCenter, m->first);
+        p->restore();
+    }
+
+  private:
+    QFileSystemModel *files_;
+    QHash<QString, QPair<QString, QColor>> marks_; // by path
 };
 
 // Tabs hold text editors or form designers.
@@ -208,6 +251,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 
     // Middle: editors, and the console under them.
     tabs_ = new QTabWidget;
+    tabs_->setObjectName("documents");
     tabs_->setTabsClosable(true);
     tabs_->setDocumentMode(true);
     connect(tabs_, &QTabWidget::tabCloseRequested, this, [this](int i) {
@@ -447,6 +491,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     });
     tests_ = new TestsPanel(device_, this);
     dock("tests", tr("Tests"), tests_);
+    makeGit();
+    dock("git", tr("Git"), git_);
     connect(docks_["tests"], &QDockWidget::visibilityChanged, tests_, [this](bool on) {
         if (on) {
             tests_->refresh();
@@ -907,7 +953,7 @@ void MainWindow::buildMenus()
         const QPair<const char *, Theme::Icon> dockIcons[] = {
             {"files", Theme::Folder}, {"output", Theme::Output}, {"debugger", Theme::Debugger},
             {"device", Theme::Device}, {"scene", Theme::Scene}, {"controls", Theme::Add},
-            {"inspector", Theme::Inspector}};
+            {"inspector", Theme::Inspector}, {"git", Theme::Git}};
         for (auto di : dockIcons) {
             docks_[di.first]->toggleViewAction()->setIcon(Theme::icon(di.second));
         }
@@ -948,7 +994,8 @@ void MainWindow::buildMenus()
                     [this]() { showPalette(">"); })
         ->setToolTip(tr("Run any command by typing part of its name"));
     view->addSeparator();
-    for (const char *k : {"files", "scene", "controls", "inspector", "output", "problems", "search", "tests", "terminal",
+    for (const char *k : {"files", "git", "scene", "controls", "inspector", "output", "problems", "search", "tests",
+                          "terminal",
                           "deviceshell", "debugger", "device"}) {
         view->addAction(docks_[k]->toggleViewAction());
     }
@@ -1240,8 +1287,154 @@ void MainWindow::deleteFile(const QModelIndex &i)
     }
 }
 
+// ---- Git (gitrepo.h, gitpanel.h) -------------------------------------------------------------
+
+void MainWindow::makeGit()
+{
+    repo_ = new GitRepo(this);
+    git_ = new GitPanel(repo_, this);
+    auto *marks = new GitMarks(files_, this);
+    tree_->setItemDelegate(marks);
+    git_->setSaver([this]() { return saveAll(); });
+    auto redo = [this, marks]() {
+        marks->setState(repo_->state());
+        tree_->viewport()->update();
+    };
+    connect(repo_, &GitRepo::changed, this, [this, redo]() {
+        redo();
+        const QString at = repo_->state().top + repo_->state().head;
+        if (at != gitHead_) { // another commit to compare with
+            gitHead_ = at;
+            for (int i = 0; i < tabs_->count(); i++) {
+                if (auto *ed = qobject_cast<CodeEditor *>(tabs_->widget(i))) {
+                    markCommitted(ed);
+                }
+            }
+        }
+        if (gitPage_ && !gitPage_->rel().isEmpty()) {
+            showGitChange(gitPage_->rel(), false);
+        }
+    });
+    connect(Theme::instance(), &Theme::changed, this, redo);
+    connect(files_, &QFileSystemModel::directoryLoaded, repo_, &GitRepo::refreshSoon);
+    connect(files_, &QFileSystemModel::rowsInserted, repo_, &GitRepo::refreshSoon);
+    connect(files_, &QFileSystemModel::rowsRemoved, repo_, &GitRepo::refreshSoon);
+    connect(qApp, &QGuiApplication::applicationStateChanged, repo_, [this](Qt::ApplicationState s) {
+        if (s == Qt::ApplicationActive) { // back from another program, which may have changed files
+            repo_->refreshSoon();
+        }
+    });
+    connect(git_, &GitPanel::openFile, this, [this](const QString &rel) { openFile(rel); });
+    connect(git_, &GitPanel::showChange, this, [this](const QString &rel) { showGitChange(rel, true); });
+    connect(git_, &GitPanel::showCommit, this, [this](const QString &title, const QString &patch) {
+        GitDiffPage *page = gitPage();
+        page->setCommit(title, patch);
+        showTab(page);
+    });
+    connect(git_, &GitPanel::filesChanged, this, &MainWindow::reloadFromDisk);
+}
+
+GitDiffPage *MainWindow::gitPage()
+{
+    if (!gitPage_) {
+        gitPage_ = new GitDiffPage;
+        tabs_->addTab(gitPage_, Theme::icon(Theme::Git), tr("Git Changes"));
+    }
+    return gitPage_;
+}
+
+void MainWindow::showGitChange(const QString &rel, bool front)
+{
+    GitChange c;
+    for (const GitChange &k : repo_->state().changes) {
+        if (k.rel == rel) {
+            c = k;
+        }
+    }
+    if (c.rel.isEmpty()) {
+        if (gitPage_ && gitPage_->rel() == rel) {
+            gitPage_->setNote(rel, tr("As it is in the last commit."));
+        }
+        return;
+    }
+    repo_->headText(rel, [this, c, rel, front](bool had, const QString &before) {
+        if (!front && (!gitPage_ || gitPage_->rel() != rel)) {
+            return; // another is shown by now
+        }
+        GitDiffPage *page = gitPage();
+        QFile f(project_.path(rel));
+        QByteArray now;
+        if (f.open(QIODevice::ReadOnly)) {
+            now = f.readAll();
+        }
+        const bool isNew = c.kind == GitChange::Added;
+        if (now.left(8000).contains('\0') || (!had && !isNew)) {
+            page->setNote(rel, tr("This isn't a text file, so there are no lines to compare."));
+        } else {
+            page->setFile(rel, isNew, before, c.kind == GitChange::Deleted ? QString() : sourceText(rel));
+        }
+        if (front) {
+            showTab(page);
+        }
+    });
+}
+
+// The marks beside the code: the file as the last commit has it.
+void MainWindow::markCommitted(CodeEditor *ed)
+{
+    const QString rel = QDir(project_.dir).relativeFilePath(ed->path());
+    if (repo_->state().head.isEmpty() || rel.startsWith("../") || QDir::isAbsolutePath(rel)) {
+        ed->setCommittedText(QString());
+        return;
+    }
+    QPointer<CodeEditor> pe(ed);
+    repo_->headText(rel, [pe](bool ok, const QString &text) {
+        if (pe) {
+            pe->setCommittedText(!ok ? QString() : text.isNull() ? QString("") : text);
+        }
+    });
+}
+
+// After Git changed files: what is open and has no changes of its own is read again, and
+// tabs of files that are gone are closed.
+void MainWindow::reloadFromDisk()
+{
+    QString err;
+    for (int i = tabs_->count() - 1; i >= 0; i--) {
+        QWidget *w = tabs_->widget(i);
+        const QString path = tabPath(w);
+        if (path.isEmpty() || tabModified(w)) {
+            continue;
+        }
+        auto *s = qobject_cast<ProjectSettings *>(w);
+        if (!s && !QFileInfo::exists(path)) {
+            tabs_->removeTab(i);
+            delete w;
+        } else if (auto *ed = qobject_cast<CodeEditor *>(w)) {
+            QFile f(path);
+            if (f.open(QIODevice::ReadOnly) &&
+                QString::fromUtf8(f.readAll()).replace("\r\n", "\n") != ed->toPlainText()) {
+                ed->load(&err);
+            }
+        } else if (auto *d = qobject_cast<FormDesigner *>(w)) {
+            d->load(&err);
+        } else if (s) {
+            s->revert();
+        }
+    }
+    Project now;
+    if (Project::open(project_.dir, &now, &err)) {
+        project_ = now;
+        updateTitle();
+    }
+    tests_->refresh();
+    refreshProblems();
+    showWorkspaceFiles();
+}
+
 void MainWindow::refreshProblems()
 {
+    repo_->refreshSoon();
     QList<Issue> all;
     if (project_.isOpen()) {
         // Lua: what the editors hold now, else the file
@@ -1504,12 +1697,18 @@ void MainWindow::applyDefaultLayout(Workspace w)
         addDockWidget(Qt::LeftDockWidgetArea, docks_[k]);
         docks_[k]->hide();
     };
+    auto withGit = [this, put]() { // a tab beside Files
+        put("git", Qt::LeftDockWidgetArea);
+        tabifyDockWidget(docks_["files"], docks_["git"]);
+        docks_["files"]->raise();
+    };
     switch (w) {
     case Script:
         for (const char *k : {"controls", "scene", "inspector"}) {
             hide(k);
         }
         put("files", Qt::LeftDockWidgetArea);
+        withGit();
         put("device", Qt::RightDockWidgetArea);
         put("output", Qt::BottomDockWidgetArea);
         for (const char *k : {"problems", "search", "tests", "terminal", "deviceshell", "debugger"}) {
@@ -1517,7 +1716,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
             tabifyDockWidget(docks_["output"], docks_[k]);
         }
         docks_["output"]->raise();
-        resizeDocks({docks_["files"], docks_["device"]}, {190, 500}, Qt::Horizontal);
+        resizeDocks({docks_["files"], docks_["device"]}, {230, 500}, Qt::Horizontal);
         resizeDocks({docks_["output"]}, {190}, Qt::Vertical);
         break;
     case Design:
@@ -1527,6 +1726,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
         put("controls", Qt::LeftDockWidgetArea);
         put("files", Qt::LeftDockWidgetArea);
         splitDockWidget(docks_["scene"], docks_["files"], Qt::Vertical);
+        withGit();
         tabifyDockWidget(docks_["scene"], docks_["controls"]);
         docks_["scene"]->raise();
         put("inspector", Qt::RightDockWidgetArea);
@@ -1550,6 +1750,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
             hide(k);
         }
         put("files", Qt::LeftDockWidgetArea);
+        withGit();
         put("output", Qt::RightDockWidgetArea);
         for (const char *k : {"problems", "search", "tests", "deviceshell", "terminal", "debugger"}) {
             put(k, Qt::RightDockWidgetArea);
@@ -1812,6 +2013,7 @@ bool MainWindow::openProject(const QString &dir)
         delete w;
     }
     project_ = p;
+    repo_->setFolder(p.dir);
     if (screens_) {
         screens_->close();
     }
@@ -1853,6 +2055,7 @@ QWidget *MainWindow::addDocTab(QWidget *w, const QString &rel)
 {
     if (auto *ed = qobject_cast<CodeEditor *>(w)) {
         ed->setMenuActions({renameAct_, formatAct_});
+        markCommitted(ed);
     }
     tabs_->addTab(w, rel);
     showTab(w);
@@ -3593,6 +3796,7 @@ void MainWindow::showManager()
             delete guide_;
         }
         project_ = Project();
+        repo_->setFolder(QString());
         if (screens_) {
             screens_->close();
         }

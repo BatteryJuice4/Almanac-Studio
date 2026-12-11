@@ -18,7 +18,7 @@ class Theme : public QObject
         Design, Script, Device, Guide,
         Folder, FileLua, FileForm, FileCode, FileJson, FileImage, FileText, File,
         Settings, Check, Problem, Warning, Info, Output, Debugger, Scene, Inspector, Add,
-        Package, Publish, Card
+        Package, Publish, Card, Git
     };
     static Theme *instance();
     // Applies the saved choice (QSettings "ui/theme", Dark by default).

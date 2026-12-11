@@ -553,6 +553,19 @@ QIcon Theme::icon(Icon which)
             p.drawLine(QPointF(8, 7.5), QPointF(8, 14.5));
         });
         break;
+    case Git: // a branch leaving a line
+        out = drawn([&](QPainter &p) {
+            p.setPen(pen(ink, 1.3));
+            p.drawLine(QPointF(4.5, 4), QPointF(4.5, 12));
+            p.drawPolyline(QPolygonF({QPointF(4.5, 10), QPointF(11.5, 8), QPointF(11.5, 5)}));
+            p.setPen(Qt::NoPen);
+            p.setBrush(ink);
+            p.drawEllipse(QPointF(4.5, 3.2), 1.9, 1.9);
+            p.drawEllipse(QPointF(4.5, 12.8), 1.9, 1.9);
+            p.setBrush(blue);
+            p.drawEllipse(QPointF(11.5, 4.2), 1.9, 1.9);
+        });
+        break;
     case Publish:
         out = drawn([&](QPainter &p) {
             p.setPen(pen(ink, 1.3));

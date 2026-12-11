@@ -333,7 +333,7 @@ class TestMcp : public QObject
         };
         auto isError = [&](int n) { return got.value(n)["isError"].toBool(); };
         const QString was = file("main.lua");
-        auto *tabs = w.findChild<QTabWidget *>();
+        auto *tabs = w.findChild<QTabWidget *>("documents");
         auto review = [&]() { return w.findChild<ChangeReview *>(); };
         auto press = [&](const char *name) {
             QTest::mouseClick(review()->findChild<QPushButton *>(name), Qt::LeftButton);

@@ -8,11 +8,11 @@
 #include <QString>
 #include <QWidget>
 
+class DiffView;
 class QCheckBox;
 class QLabel;
 class QLineEdit;
 class QListWidget;
-class QPlainTextEdit;
 class QPushButton;
 
 struct AiChange {
@@ -56,7 +56,7 @@ class ChangeReview : public QWidget
     int shown_ = 0;
     QListWidget *list_;
     QLabel *title_, *why_, *state_;
-    QPlainTextEdit *diff_;
+    DiffView *diff_;
     QLineEdit *comment_;
     QPushButton *accept_, *decline_, *all_, *undo_;
     QCheckBox *ask_;

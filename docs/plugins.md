@@ -196,7 +196,7 @@ Proposed order: smallest first, and before plugins, so the plugin API can offer 
    side, with overflowing or unanchored controls listed in Problems.
 2. **Format and rename** (done 2026-12-11)**:** Format Document (clang-format, rustfmt, a Lua formatter) and
    rename a name everywhere, through the code-help servers where they can.
-3. **A Git panel:** changed files marked in the Files dock, change marks beside the code,
+3. **A Git panel** (done 2026-12-11)**:** changed files marked in the Files dock, change marks beside the code,
    commit, push, pull and history.
 4. **Memory and speed panel:** a live graph of the app heap and Lua memory, and how long
    each screen takes at the device's speed (needs a few `simlib` calls in the OS).

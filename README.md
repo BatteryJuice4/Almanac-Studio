@@ -77,6 +77,10 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   Rename... (F2) gives a variable, function or field another name everywhere it is, after
   showing the places. C needs clang-format and clangd, Rust rustfmt and rust-analyzer
   (Help ▸ Build Tools); Lua needs nothing.
+- **Git** (2026-12-11): a dock beside Files with the project's changed files, Commit, Pull,
+  Push and History. Changed files are colored in the Files dock, and changed lines are
+  marked beside their numbers as you type. It runs your own `git`, with its settings and
+  keys. A pull that conflicts can be fixed in the editor or canceled.
 - **AI programs** (2026-12-11, `docs/ai.md`): File ▸ Preferences ▸ AI ▸ **Let AI
   programs use Studio**. Any AI program that speaks MCP (the Model Context Protocol) can
   then use Studio's tools: read and search the open project, Problems, the SDK guide,

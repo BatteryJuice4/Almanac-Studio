@@ -204,7 +204,13 @@ step, breakpoints kept), `MainWindow::renameLua`/`renameNative` (clangd is shown
 unopened sources first). A rename opens the files it changes and saves nothing. Names that
 a form owns, the device's and the SDK's are refused. Lua fields are matched by the
 variable they are on; the others are offered unticked. `tests/test_{luacode,rename}.cpp`;
-`STUDIO_LUA_DIR` and `STUDIO_FORMAT_DIR` try the formatter on other apps. Next: the Git
+`STUDIO_LUA_DIR` and `STUDIO_FORMAT_DIR` try the formatter on other apps. **The Git panel done 2026-12-11:** `gitrepo.{h,cpp}` (runs the user's `git`, one command
+after another; only the project's files when the repository is bigger; `commit --only`;
+no force pushes, no rewriting; looking never takes Git's locks), `gitpanel.{h,cpp}` (the
+dock and the Git Changes tab), `diffview.{h,cpp}` (shared with AI Changes),
+`CodeEditor::setCommittedText` (the marks), `MainWindow::reloadFromDisk` (after a pull).
+Discarded files go to the trash first. Branches are shown, not switched: that is the
+Terminal's. `tests/test_git.cpp` uses a home folder of its own. Next: the memory and speed
 panel.
 
 Plan in `docs/plugins.md`. Plugins in sandboxed Lua plus helper programs (JSON over

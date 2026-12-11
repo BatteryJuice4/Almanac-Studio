@@ -156,6 +156,16 @@ class MainWindow : public QMainWindow
         QString message;
     };
     void refreshProblems();
+    // Git: the panel, the marks in the Files dock and beside the code, the page of changes
+    void makeGit();
+    class GitDiffPage *gitPage();
+    void showGitChange(const QString &rel, bool front);
+    void markCommitted(class CodeEditor *ed);
+    void reloadFromDisk();
+    class GitRepo *repo_ = nullptr;
+    class GitPanel *git_ = nullptr;
+    QPointer<class GitDiffPage> gitPage_;
+    QString gitHead_; // the commit the open editors are compared with
     // Code help (lsp.h): a language server for a C or Rust project, clangd or rust-analyzer.
     // Format Document and Rename (codeformat.h, luacode.h, renamedialog.h)
     QAction *renameAct_ = nullptr, *formatAct_ = nullptr;
@@ -207,7 +217,7 @@ class MainWindow : public QMainWindow
     void applyDefaultLayout(Workspace w);
     static QString workspaceName(Workspace w);
     static bool inWorkspace(QWidget *tab, Workspace w);
-    static constexpr int kLayoutVersion = 6;
+    static constexpr int kLayoutVersion = 7;
     Workspace ws_ = Script;
     bool wsSet_ = false;
     QMap<QString, QByteArray> states_; // workspace -> its docks (saveState)
