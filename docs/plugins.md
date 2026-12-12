@@ -1,6 +1,6 @@
 # Plugins for Almanac Studio (plan)
 
-Status: **phase 1 (the loader) done 2026-12-11**, the rest is a plan. This page holds the choices
+Status: **phases 1 and 2 done 2026-12-11**, the rest is a plan. This page holds the choices
 made and the steps to build them. Change it as decisions are made.
 
 ## What plugins are for
@@ -112,7 +112,7 @@ get a mark on their page.
 - The OS's own Lua build makes these states, with our allocator (checked 2026-12-11).
   `setmetatable` refuses `__gc`, whose functions would run without the time limit.
 
-## What works now (phase 1)
+## What works now (phases 1 and 2)
 
 `src/plugins.{h,cpp}` (package, sandbox, which are on), `src/pluginsdialog.{h,cpp}`,
 `tests/test_plugins.cpp`. In a plugin's `main.lua`:
@@ -127,40 +127,74 @@ get a mark on their page.
 | `studio.api`, `studio.plugin.id/name/version` | |
 | `require("lib.words")` | the plugin's own `lib/words.lua` |
 
-The permissions are asked for and kept already; the calls they allow come with phase 2.
+**Phase 2 (done 2026-12-11).** Calls that ask for something (a question, a file, the web, a
+helper) return at once and answer later, through a function. `fn(nil, why)` or `nil, why`
+means it didn't work.
 
-## API version 1 (`studio.*`)
+| Call | Permission | |
+|---|---|---|
+| `studio.project.info()` | | `{id, name, language}`, nil without a project |
+| `studio.project.files()` | `project.read` | a list of paths: source and text files, not build output |
+| `studio.project.read(path)` | `project.read` | the text, unsaved changes included |
+| `studio.project.open(path, line)` | `project.read` | shows it |
+| `studio.project.write(path, text)` | `project.write` | true. An open file changes in its editor, as one Undo step |
+| `studio.editor.file()`, `.selection()` | `project.read` | the file in front and what is selected in it |
+| `studio.editor.insert(text)` | `project.write` | in place of the selection; the user saves |
+| `studio.problems.set(source, {{file=, line=, level="error", message=}, ...})` | `problems` | this source's entries in Problems, in place of those before; any other level is a warning |
+| `studio.on(event, fn)` | by event | see below |
+| `studio.device.running()`, `.tap(x, y)`, `.key(name)` | `device` | keys: power, app1-app4, up, down, left, right, home, menu, calc, find |
+| `studio.device.command(text)` | `device` | a simulator command that touches only the device (below) |
+| `studio.device.screen("pics/shot.png")` | `device`, `project.write` | the screen as a PNG file in the project |
+| `studio.panel{id=, title=, dock="bottom"}` | | a panel (or `"left"`, `"right"`), also in the plugin's menu |
+| `studio.ask(text, {"Yes", "No"}, fn)` | | `fn(i, label)`; `i` is 0 if it was closed |
+| `studio.choose_file(title, "Text (*.txt)", fn)` | | `fn(name, contents)`: the user picks, so no permission |
+| `studio.http(url, {method=, headers=, body=}, fn)` | `net` | `fn(status, body)`; https only, 16 MB and 30 s at most |
+| `studio.helper(name)` | `helpers` | starts a helper (below) |
+| `studio.json.decode(text)`, `.encode(value, pretty)` | | an empty table is `{}` |
 
-A first sketch; the reference is written in phase 3.
+**Events:** `opened` and `saved` (`project.read`; the function gets the path), `before_run`,
+`after_build` (gets `"ok"` or `"failed"`) and `before_install` (gets the card's folder) with
+`build`; `project` (gets its id), `started` and `stopped` with none. A `before_...` function
+that returns `false, "why"` stops it. One that fails doesn't.
 
-- **Commands:** `studio.command{id, title, menu = "Tools", key = "Ctrl+Alt+W", run = fn}`.
-  They appear in the plugin's menu under **Plugins**, or in a named menu, and in the
-  command palette.
-- **Panels:** `studio.panel{id, title, dock = "bottom"|"left"|"right"}` returns a panel
-  that holds simple widgets (`label`, `button`, `field`, `list`, `tree`, `check`,
-  `choice`, `picture`, `text`) in rows and columns, with callbacks. They are Studio's own
-  widgets, so they follow the theme. No raw Qt.
-- **Problems:** `studio.problems.set(source, {{file, line, col, level, message}, ...})`;
-  `studio.on("saved", fn)` and `studio.on("opened", fn)` to check as the user works.
-- **Templates and controls:** files under `templates/` show up in File ▸ New Project
-  and New File. A control under `controls/` is a preset group of form controls (a JSON
-  piece of a `.form`) that shows up in the designer's Controls dock.
-- **Build and run hooks:** `studio.on("before_run", fn)`, `"after_build"`,
-  `"before_install"`. A hook may change project files (with `project.write`) or stop the
-  run with a message.
-- **Project files:** `studio.project.files()`, `read(path)`, `write(path, text)`,
-  `open(path, line)`; `studio.project.info()` (id, name, language, panel).
-- **The editor:** the open file's text and selection, insert or replace text (one undo
-  step).
-- **The device:** `studio.device.command(text)` (simulator commands), `tap(x, y)`,
-  `key(name)`, `screen()` (a picture to save or show).
-- **Helpers:** `studio.helper("count")` starts one and returns an object with
-  `call(method, params, callback)` and `on(notification, fn)`. JSON messages framed like
-  LSP's (`Content-Length`). Studio stops helpers when the plugin turns off or Studio
-  quits.
-- **Other:** `studio.log`, `studio.notify`, `studio.ask` (a question with buttons),
-  `studio.choose_file`, `studio.setting` / `set_setting` (the plugin's settings),
-  `studio.http` (with `net`), `studio.later(ms, fn)`.
+**Panels:** `p:show(rows)` puts rows of widgets in it, in place of what it showed:
+
+```lua
+local p = studio.panel{id = "count", title = "Word Count"}
+p:show{
+  {{kind = "label", id = "total", text = "Press Count."}},
+  {{kind = "button", text = "Count", on = function() p:set("total", "12 words") end},
+   {kind = "check", id = "all", text = "Every file", checked = true}},
+}
+```
+
+Kinds: `label`, `button`, `field`, `text` (several lines; read only without `on`), `check`,
+`list` and `choice` (`items`, `chosen`). `p:get(id)` and `p:set(id, value)`: a text, true or
+false, or the chosen row from 1. `on` gets the same. `tree` and `picture` aren't there yet.
+
+**Helpers:** `plugin.json` says what to start, by system (`linux-x86_64`, `windows-x86_64`,
+`macos-arm64`...) or as a `script` with its `interpreter`. It runs in the plugin's data
+folder. Messages are JSON-RPC with a `Content-Length` header. `h:call(method, params,
+fn)` (`fn(result, error)`; without `fn` no answer is wanted), `h:on(method, fn)` for what it
+tells by itself, `h:stop()`. Its error output goes to the Output tab. Studio stops it with
+the plugin.
+
+**Files a plugin offers**, while it is on: `templates/projects/<Name>/` (an app with its
+`manifest.json`, in New Project), `templates/files/<name>` (the Files dock's New from
+Template) and `controls/<Name>.form` (a form made in the designer, at the end of its
+Controls: placed as one group, with free names and ids). `%NAME%` and `%ID%` in a
+template's text become the app's.
+
+**What holds a plugin back.** Project paths go through the same checks as the AI tools':
+nothing outside the project, hidden, built, or written from a form. Device commands are an
+allow-list (`PluginWindow::command`), because some simulator commands take paths on this
+computer (`screenshot`, `copydir`, `web serve`...): **a new simulator command that opens files
+must never join it.** One thing to know: a plugin that may change a C or Rust app's
+files can put code there that runs on the computer when the user presses Run.
+
+The code: `src/pluginworld.h` (what plugins reach, an interface), `src/pluginwindow.{h,cpp}`
+(Studio's side), `src/pluginextra.cpp` (the calls that answer later), `src/pluginhelper.{h,cpp}`,
+`src/pluginlua.h`; `tests/plugins/` holds the tests' plugins.
 
 ## Making a plugin
 
@@ -198,7 +232,7 @@ Planned so nothing has to change in the formats:
 
 1. **The loader** (done 2026-12-11)**.** Packages, the Lua sandbox with limits, permissions, Manage Plugins,
    Install from Folder and drag and drop, commands in the Plugins menu and the palette, `studio.log`.
-2. **The first kinds.** Panels, Problems, templates and form controls, build and run
+2. **The first kinds** (done 2026-12-11)**.** Panels, Problems, templates and form controls, build and run
    hooks, project and editor calls, the device, helpers.
 3. **Making plugins.** The Plugin project, Run to test with reload, plugin tests, the
    guide chapter, three examples.

@@ -261,6 +261,48 @@ bool Project::open(const QString &path, Project *out, QString *error)
     return true;
 }
 
+QByteArray Project::fillTemplate(const QByteArray &data, const QString &id, const QString &name)
+{
+    if (data.left(8192).contains('\0')) {
+        return data;
+    }
+    QString safe = name; // it may land inside quotes in any language
+    safe.remove('"').remove('\\');
+    return QByteArray(data).replace("%NAME%", safe.toUtf8()).replace("%ID%", id.toUtf8());
+}
+
+bool Project::createFrom(const QString &templateDir, const QString &parent, const QString &id, const QString &name,
+                         Project *out, QString *error)
+{
+    if (!validId(id)) {
+        *error = QObject::tr("Use 1 to 24 characters of a-z, 0-9, - and _ for the id.");
+        return false;
+    }
+    const QString dir = QDir(parent).absoluteFilePath(id + ".pda");
+    if (QFileInfo::exists(dir)) {
+        *error = QObject::tr("%1 already exists.").arg(dir);
+        return false;
+    }
+    const QString shown = name.trimmed().isEmpty() ? id : name.trimmed();
+    for (const QString &rel : treeFiles(templateDir, kBuildDirs)) {
+        QFile f(templateDir + "/" + rel);
+        if (QFileInfo(f).isSymLink()) {
+            continue; // it could point anywhere
+        }
+        if (!f.open(QIODevice::ReadOnly)) {
+            *error = QObject::tr("Cannot read %1.").arg(rel);
+            return false;
+        }
+        const QString to = dir + "/" + rel;
+        QDir().mkpath(QFileInfo(to).path());
+        if (!writeFile(to, fillTemplate(f.readAll(), id, shown), error)) {
+            return false;
+        }
+        QFile::setPermissions(to, QFile::permissions(to) | (f.permissions() & (QFile::ExeOwner | QFile::ExeUser)));
+    }
+    return setManifestName(dir + "/manifest.json", shown, error) && open(dir, out, error);
+}
+
 bool Project::create(const QString &parent, const QString &id, const QString &name, Project *out,
                      QString *error, Lang lang)
 {

@@ -93,6 +93,7 @@ class CodeEditor : public QPlainTextEdit
 
   signals:
     void breakpointToggled(int line, bool on);
+    void saved();
 
   protected:
     void resizeEvent(QResizeEvent *e) override;

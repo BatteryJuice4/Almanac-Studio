@@ -116,6 +116,7 @@ class MainWindow : public QMainWindow
     bool eventFilter(QObject *o, QEvent *e) override; // a plugin folder dropped anywhere
 
   private:
+    friend class PluginWindow; // pluginwindow.h: what plugins reach
     friend class StudioTools; // mcptools.h: AI programs' tools act on the window
     class McpServer *mcp_ = nullptr;
     class StudioTools *mcpTools_ = nullptr;
@@ -246,7 +247,12 @@ class MainWindow : public QMainWindow
     void showFrame(int index);
     void updateDebugActions();
     void setUpPlugins();
+    void addPluginDock(QDockWidget *d, const QString &area);
+    void tellPlugins(const QString &event, const QString &text = QString()); // soon
+    bool pluginsAllow(const QString &event, const QString &text = QString()); // or says why not
     void showPluginCommands(); // in the menus
+    void newFromTemplate(const QString &folder, const QString &from);
+    void showPluginControls(FormDesigner *d); // in its palette
     void managePlugins(const QString &id = QString());
     void useDeviceFor(const Project &p); // inside Studio, or on its own for C and Rust
     bool startOnDevice();                // install the project and start it
@@ -282,6 +288,7 @@ class MainWindow : public QMainWindow
     class PerfPanel *perf_ = nullptr;
     bool gdbNoted_ = false;
     Plugins *plugins_ = nullptr;
+    class PluginWindow *pluginWindow_ = nullptr;
     QMenu *pluginsMenu_ = nullptr;
     QList<QObject *> pluginItems_; // their actions and menus
     QStringList pluginsSeen_;      // new ones spoken of

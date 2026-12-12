@@ -87,6 +87,11 @@ class FormDesigner : public QWidget
     // designer's; the designer still owns them (deleted with it). Undocked (the default,
     // and the tests), the palette and fields sit beside the canvas.
     void setDocked(bool docked);
+    // Plugins' groups of controls (form files), at the palette's end.
+    struct Group {
+        QString name, plugin, path;
+    };
+    void setGroups(const QVector<Group> &groups);
     QWidget *paletteWidget() const
     {
         return left_;
@@ -199,6 +204,7 @@ class FormDesigner : public QWidget
 
   signals:
     void modificationChanged(bool modified);
+    void saved();
     void selectionChanged();
     void formChanged(); // for the preview
     // Go to (or add) the handler of control `index`'s event in the app's code: a
@@ -211,6 +217,7 @@ class FormDesigner : public QWidget
     void fixSelection();    // after undo/redo: drop indexes that are gone
     void refreshGeometry(); // updates x/y/w/h fields after a drag
     void setModified(bool m);
+    void placeGroup(const QString &path, QPoint at);
     void updateProblems();
     void fillScene(); // the Scene tree, from the form and the selection
 

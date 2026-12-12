@@ -45,6 +45,12 @@ struct Project {
     // C copies os/sdk/templates/c; Rust runs the Rust SDK's `cargo pda new`.
     static bool create(const QString &parent, const QString &id, const QString &name, Project *out,
                        QString *error, Lang lang = Lang::Lua);
+    // The same from a template folder (a plugin's): every file copied, with %NAME% and %ID%
+    // in its text files filled in.
+    static bool createFrom(const QString &templateDir, const QString &parent, const QString &id, const QString &name,
+                           Project *out, QString *error);
+    // A template file's text with %NAME% and %ID% filled in; data that isn't text as it is.
+    static QByteArray fillTemplate(const QByteArray &data, const QString &id, const QString &name);
     // A copy of the whole project (sources too, not build output) as <parent>/<id>.pda.
     bool copyTo(const QString &parent, QString *error) const;
     // The device's rule: 1-24 characters of a-z, 0-9, '-', '_'.

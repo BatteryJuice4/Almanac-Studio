@@ -1279,6 +1279,49 @@ bool Form::isDesignFile(const QByteArray &data)
     return data.left(200).contains(kJsonMarker);
 }
 
+QList<int> Form::add(const Form &group, QPoint at)
+{
+    if (group.controls.isEmpty() || controls.size() + group.controls.size() > kMaxControls) {
+        return {};
+    }
+    const auto onForm = [](const FormControl &c) { return c.pane.isEmpty() && c.split.isEmpty(); };
+    QRect box;
+    for (const FormControl &c : group.controls) {
+        if (onForm(c)) {
+            box |= c.r;
+        }
+    }
+    QMap<QString, QString> names; // old -> new
+    QList<int> out;
+    for (FormControl c : group.controls) {
+        // "plus2" may make room for "plus3": the number at its end is made again
+        QString base = c.name;
+        if (indexOf(base) >= 0) {
+            while (base.size() > 1 && base.back().isDigit()) {
+                base.chop(1);
+            }
+            base = freeName(base);
+        }
+        names[c.name] = base;
+        c.name = base;
+        c.id = freeId();
+        if (onForm(c)) {
+            c.r.translate(at - box.topLeft());
+        }
+        out << int(controls.size());
+        controls << c;
+    }
+    for (int i : std::as_const(out)) {
+        FormControl &c = controls[i];
+        for (QString *ref : {&c.tabs, &c.pane, &c.split}) {
+            if (!ref->isEmpty()) {
+                *ref = names.value(*ref);
+            }
+        }
+    }
+    return out;
+}
+
 QByteArray Form::toJson() const
 {
     QJsonArray list;

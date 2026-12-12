@@ -112,6 +112,10 @@ struct Form {
 
     // A new control of `kind` at `at`: free name and id, the device's default size.
     FormControl make(const QString &kind, QPoint at) const;
+    // Puts another form's controls in this one with `at` as their top left corner, under
+    // free names and ids (a plugin's group of controls). Returns their indexes; none if
+    // there isn't room for them all.
+    QList<int> add(const Form &group, QPoint at);
     QString freeName(const QString &base) const;
     int freeId() const;
     int indexOf(const QString &name) const;

@@ -32,8 +32,11 @@ class StudioTools : public QObject
     void decide(int id, bool accept, const QString &comment = QString());
     void acceptAll();
     bool undoChange(int id);
+    // Makes a project file's text `text` at once, for a plugin (pluginwindow.h).
+    bool writeNow(const QString &rel, const QString &text, QString *error);
 
   private:
+    friend class PluginWindow;
     bool insideProject(const QString &rel, QString *abs) const;
     QString currentText(const QString &rel, const QString &abs, bool *unsaved, bool *ok) const;
     void addProjectTools();

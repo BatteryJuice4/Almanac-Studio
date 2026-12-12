@@ -143,6 +143,7 @@ bool CodeEditor::save(QString *error)
         return false;
     }
     document()->setModified(false);
+    emit saved();
     return true;
 }
 

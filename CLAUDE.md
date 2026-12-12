@@ -229,8 +229,13 @@ app runs the same way and a crash is only reported. `tests/test_gdb.cpp`
 (`STUDIO_TEST_RUST_GDB=` a built Rust project for its Rust part). macOS and Windows: no
 debugger for native apps yet (lldb would be the macOS way). **Plugins, phase 1 (the loader) done 2026-12-11**
 (`docs/plugins.md` "What works now"). Bindings never raise a Lua error while a C++ object
-is alive (Lua jumps over destructors). Next: plugins' phase 2 (panels, Problems, templates,
-hooks, project, editor and device calls, helpers).
+is alive (Lua jumps over destructors). **Phase 2 done 2026-12-11** (panels,
+Problems, templates, control groups, hooks, project, editor and device calls, questions,
+web, helpers): plugins reach Studio only through `PluginWorld`; their device commands are
+an allow-list in `PluginWindow::command` (some simulator commands open files on this
+computer: never add one of those). moc can't read long raw strings in a test: plugin code
+lives in `tests/plugins/`. Next: phase 3 (making plugins: the project kind, tests, the
+guide chapter, three examples).
 
 Plan in `docs/plugins.md`. Plugins in sandboxed Lua plus helper programs (JSON over
 stdin/stdout, with permission); first kinds: commands and panels, linters, templates and

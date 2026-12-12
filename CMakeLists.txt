@@ -90,6 +90,8 @@ add_library(studio_core STATIC
     src/examples.cpp
     src/formcode.cpp
     src/lsp.cpp
+    src/pluginhelper.cpp
+    src/pluginextra.cpp
     src/apptests.cpp
     src/search.cpp
     src/buildtools.cpp
@@ -134,6 +136,7 @@ add_library(studio_ui STATIC
     src/screensdialog.cpp
     src/renamedialog.cpp
     src/pluginsdialog.cpp
+    src/pluginwindow.cpp
 )
 target_link_libraries(studio_ui PUBLIC studio_core Qt6::Widgets)
 if(UNIX AND NOT APPLE)

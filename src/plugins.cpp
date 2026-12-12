@@ -4,6 +4,7 @@
 // Lua's errors jump over destructors. They put the message on the stack inside a block and
 // raise it after the block.
 #include "plugins.h"
+#include "pluginworld.h"
 
 #include <QDir>
 #include <QDirIterator>
@@ -18,36 +19,14 @@
 
 #include <cstdlib>
 
-extern "C" {
-#include "lauxlib.h"
-#include "lua.h"
-#include "lualib.h"
-}
+#include "pluginhelper.h"
+#include "pluginlua.h"
+
+using namespace pluginlua;
 
 namespace
 {
 constexpr qint64 kMaxFolder = 200ll << 20; // a plugin's whole folder
-
-QString str(lua_State *L, int i)
-{
-    size_t n = 0;
-    const char *s = lua_tolstring(L, i, &n);
-    return s ? QString::fromUtf8(s, qsizetype(n)) : QString();
-}
-void push(lua_State *L, const QString &s)
-{
-    const QByteArray b = s.toUtf8();
-    lua_pushlstring(L, b.constData(), size_t(b.size()));
-}
-// A text field of the table at `t`.
-QString field(lua_State *L, int t, const char *name)
-{
-    lua_pushstring(L, name);
-    lua_rawget(L, t); // raw: no metamethod can raise an error here
-    const QString s = lua_type(L, -1) == LUA_TSTRING ? str(L, -1) : QString();
-    lua_pop(L, 1);
-    return s;
-}
 
 // Copies a folder; links are not followed. An error, or empty.
 QString copyFolder(const QString &from, const QString &to)
@@ -118,6 +97,7 @@ PluginInfo PluginInfo::read(const QString &dir)
     p.description = o["description"].toString();
     p.licence = o["licence"].toString();
     p.api = o["studio_api"].toInt();
+    p.helpers = o["helpers"].toObject();
     for (const QJsonValue &v : o["permissions"].toArray()) {
         if (!p.permissions.contains(v.toString())) {
             p.permissions << v.toString();
@@ -149,8 +129,9 @@ PluginInfo PluginInfo::read(const QString &dir)
 
 // ---- A running plugin ------------------------------------------------------------------------
 
-PluginHost::PluginHost(const PluginInfo &info, const QString &dataDir, QObject *parent)
-    : QObject(parent), info_(info), dataDir_(dataDir)
+PluginHost::PluginHost(const PluginInfo &info, const QString &dataDir, QObject *parent,
+                       PluginWorld *world)
+    : QObject(parent), info_(info), dataDir_(dataDir), world_(world)
 {
     QFile f(settingsFile());
     if (f.open(QIODevice::ReadOnly)) {
@@ -160,6 +141,12 @@ PluginHost::PluginHost(const PluginInfo &info, const QString &dataDir, QObject *
 
 PluginHost::~PluginHost()
 {
+    if (world_) {
+        world_->gone(this);
+    }
+    for (const Helper &h : std::as_const(helpers_)) {
+        delete h.program;
+    }
     if (L_) {
         lua_close(L_);
     }
@@ -272,17 +259,68 @@ void PluginHost::openLibs()
     push(L_, info_.version);
     lua_setfield(L_, -2, "version");
     lua_setfield(L_, -2, "plugin");
+    static const luaL_Reg project[] = {{"info", lInfo},   {"files", lFiles}, {"read", lRead},
+                                       {"write", lWrite}, {"open", lOpen},   {nullptr, nullptr}};
+    static const luaL_Reg editor[] = {
+        {"file", lEdFile}, {"selection", lEdSelection}, {"insert", lEdInsert}, {nullptr, nullptr}};
+    static const luaL_Reg problems[] = {{"set", lProblems}, {nullptr, nullptr}};
+    static const luaL_Reg device[] = {{"running", lRunning}, {"command", lDevCommand},
+                                      {"tap", lTap},         {"key", lKey},
+                                      {"screen", lScreen},   {nullptr, nullptr}};
+    static const luaL_Reg json[] = {
+        {"decode", lJsonDecode}, {"encode", lJsonEncode}, {nullptr, nullptr}};
+    const struct {
+        const char *name;
+        const luaL_Reg *calls;
+    } groups[] = {{"project", project},
+                  {"editor", editor},
+                  {"problems", problems},
+                  {"device", device},
+                  {"json", json}};
+    for (const auto &g : groups) {
+        lua_newtable(L_);
+        luaL_setfuncs(L_, g.calls, 0);
+        lua_setfield(L_, -2, g.name);
+    }
+    lua_pushcfunction(L_, lOn);
+    lua_setfield(L_, -2, "on");
+    lua_pushcfunction(L_, lPanel);
+    lua_setfield(L_, -2, "panel");
+    static const luaL_Reg later[] = {{"ask", lAsk},
+                                     {"choose_file", lChooseFile},
+                                     {"http", lHttp},
+                                     {"helper", lHelper},
+                                     {nullptr, nullptr}};
+    luaL_setfuncs(L_, later, 0);
     lua_setglobal(L_, "studio");
+    // What studio.panel() and studio.helper() return: their methods.
+    static const luaL_Reg panel[] = {
+        {"show", lPanelShow}, {"get", lPanelGet}, {"set", lPanelSet}, {nullptr, nullptr}};
+    static const luaL_Reg helper[] = {
+        {"call", lHelperCall}, {"on", lHelperOn}, {"stop", lHelperStop}, {nullptr, nullptr}};
+    const struct {
+        const char *name;
+        const luaL_Reg *calls;
+    } objects[] = {{"studio.panel", panel}, {"studio.helper", helper}};
+    for (const auto &o : objects) {
+        luaL_newmetatable(L_, o.name);
+        lua_newtable(L_);
+        luaL_setfuncs(L_, o.calls, 0);
+        lua_setfield(L_, -2, "__index");
+        lua_pushstring(L_, o.name);
+        lua_setfield(L_, -2, "__metatable"); // not to be changed
+        lua_pop(L_, 1);
+    }
 }
 
-bool PluginHost::call(int args)
+bool PluginHost::call(int args, int results)
 {
     const bool outer = depth_++ == 0;
     if (outer) {
         clock_.start();
         lua_sethook(L_, hook, LUA_MASKCOUNT, 5000);
     }
-    const bool ok = lua_pcall(L_, args, 0, 0) == LUA_OK;
+    const bool ok = lua_pcall(L_, args, results, 0) == LUA_OK;
     if (!ok) {
         const QString what = str(L_, -1);
         lua_pop(L_, 1);
@@ -531,6 +569,441 @@ int PluginHost::lSetSetting(lua_State *L)
     return bad ? luaL_error(L, "%s", bad) : 0;
 }
 
+// ---- Studio, for plugins (pluginworld.h) ------------------------------------------------------
+
+void PluginHost::need(lua_State *L, const char *permission)
+{
+    bool has = false, world = false;
+    {
+        const PluginHost *h = self(L);
+        has = !permission || h->info_.permissions.contains(QLatin1String(permission));
+        world = h->world_;
+    }
+    if (!has) {
+        luaL_error(L, "this needs the permission \"%s\" in plugin.json", permission);
+    }
+    if (!world) {
+        luaL_error(L, "there is no Studio here");
+    }
+}
+
+// studio.project.info(): {id, name, language}, or nil without a project.
+int PluginHost::lInfo(lua_State *L)
+{
+    need(L, nullptr);
+    const PluginProject p = self(L)->world_->project();
+    if (p.id.isEmpty()) {
+        lua_pushnil(L);
+        return 1;
+    }
+    lua_newtable(L);
+    push(L, p.id);
+    lua_setfield(L, -2, "id");
+    push(L, p.name);
+    lua_setfield(L, -2, "name");
+    push(L, p.language);
+    lua_setfield(L, -2, "language");
+    return 1;
+}
+
+int PluginHost::lFiles(lua_State *L)
+{
+    need(L, "project.read");
+    const QStringList files = self(L)->world_->files();
+    lua_newtable(L);
+    int i = 0;
+    for (const QString &f : files) {
+        push(L, f);
+        lua_rawseti(L, -2, ++i);
+    }
+    return 1;
+}
+
+// read(path): the text, or nil and why not.
+int PluginHost::lRead(lua_State *L)
+{
+    need(L, "project.read");
+    luaL_checkstring(L, 1);
+    QString text, err;
+    if (self(L)->world_->read(str(L, 1), &text, &err)) {
+        push(L, text);
+        return 1;
+    }
+    lua_pushnil(L);
+    push(L, err);
+    return 2;
+}
+
+// write(path, text): true, or nil and why not.
+int PluginHost::lWrite(lua_State *L)
+{
+    need(L, "project.write");
+    luaL_checkstring(L, 1);
+    luaL_checkstring(L, 2);
+    PluginHost *h = self(L);
+    const QString rel = str(L, 1);
+    QString err;
+    if (h->world_->write(rel, str(L, 2), &err)) {
+        emit h->log(1, tr("changed %1").arg(rel));
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+    lua_pushnil(L);
+    push(L, err);
+    return 2;
+}
+
+int PluginHost::lOpen(lua_State *L)
+{
+    need(L, "project.read");
+    luaL_checkstring(L, 1);
+    const lua_Integer line = luaL_optinteger(L, 2, 0);
+    lua_pushboolean(
+        L, self(L)->world_->open(str(L, 1), int(qBound(qint64(0), qint64(line), qint64(1000000)))));
+    return 1;
+}
+
+int PluginHost::lEdFile(lua_State *L)
+{
+    need(L, "project.read");
+    const QString f = self(L)->world_->editorFile();
+    if (f.isEmpty()) {
+        lua_pushnil(L);
+    } else {
+        push(L, f);
+    }
+    return 1;
+}
+
+int PluginHost::lEdSelection(lua_State *L)
+{
+    need(L, "project.read");
+    push(L, self(L)->world_->selection());
+    return 1;
+}
+
+int PluginHost::lEdInsert(lua_State *L)
+{
+    need(L, "project.write");
+    luaL_checkstring(L, 1);
+    lua_pushboolean(L, self(L)->world_->insert(str(L, 1)));
+    return 1;
+}
+
+// problems.set(source, {{file=, line=, level="error"|"warning", message=}, ...}): all of
+// this source's entries, in place of the ones before.
+int PluginHost::lProblems(lua_State *L)
+{
+    need(L, "problems");
+    luaL_checkstring(L, 1);
+    luaL_checktype(L, 2, LUA_TTABLE);
+    luaL_checkstack(L, 4, nullptr);
+    const char *bad = nullptr;
+    {
+        QVector<PluginProblem> list;
+        const lua_Unsigned n = qMin<lua_Unsigned>(lua_rawlen(L, 2), 1000);
+        for (lua_Unsigned i = 1; i <= n && !bad; i++) {
+            lua_rawgeti(L, 2, lua_Integer(i));
+            const int t = lua_gettop(L);
+            if (!lua_istable(L, t)) {
+                bad = "studio.problems.set: each entry must be a table";
+                break;
+            }
+            PluginProblem p{field(L, t, "file"), field(L, t, "message"), 0,
+                            field(L, t, "level") == "error"};
+            lua_pushliteral(L, "line");
+            lua_rawget(L, t);
+            p.line = int(qBound(0.0, double(lua_tonumber(L, -1)), 1e7));
+            lua_settop(L, t - 1);
+            if (p.message.isEmpty()) {
+                bad = "studio.problems.set: each entry needs a message";
+            }
+            list << p;
+        }
+        if (!bad) {
+            PluginHost *h = self(L);
+            h->world_->problems(h, str(L, 1), list);
+        }
+    }
+    return bad ? luaL_error(L, "%s", bad) : 0;
+}
+
+// on(event, function)
+int PluginHost::lOn(lua_State *L)
+{
+    static const struct {
+        const char *name, *permission;
+    } events[] = {{"project", nullptr},    {"opened", "project.read"}, {"saved", "project.read"},
+                  {"before_run", "build"}, {"after_build", "build"},   {"before_install", "build"},
+                  {"started", nullptr},    {"stopped", nullptr}};
+    const char *name = luaL_checkstring(L, 1);
+    luaL_checktype(L, 2, LUA_TFUNCTION);
+    for (const auto &e : events) {
+        if (!strcmp(e.name, name)) {
+            need(L, e.permission);
+            lua_settop(L, 2);
+            const int ref = luaL_ref(L, LUA_REGISTRYINDEX);
+            self(L)->events_[QLatin1String(e.name)] << ref;
+            return 0;
+        }
+    }
+    return luaL_error(L, "studio.on: there is no event \"%s\"", name);
+}
+
+// A handler that returns false (and a reason) stops what is about to happen; one that
+// fails doesn't.
+bool PluginHost::event(const QString &name, const QString &text, QString *why)
+{
+    if (depth_ > 0 || !L_) {
+        return true; // news of what it is doing itself
+    }
+    const QVector<int> refs = events_.value(name);
+    for (int ref : refs) {
+        lua_rawgeti(L_, LUA_REGISTRYINDEX, ref);
+        push(L_, text);
+        const bool ok = call(1, 2);
+        bool stop = false;
+        if (ok) {
+            stop = lua_isboolean(L_, -2) && !lua_toboolean(L_, -2);
+            if (stop && why) {
+                *why = lua_type(L_, -1) == LUA_TSTRING ? str(L_, -1) : tr("no reason given");
+            }
+            lua_pop(L_, 2);
+        }
+        ran(ok);
+        if (stop) {
+            return false;
+        }
+        if (fails_ >= kMaxFails) {
+            break;
+        }
+    }
+    return true;
+}
+
+int PluginHost::lRunning(lua_State *L)
+{
+    need(L, "device");
+    lua_pushboolean(L, self(L)->world_->deviceRuns());
+    return 1;
+}
+
+int PluginHost::lDevCommand(lua_State *L)
+{
+    need(L, "device");
+    luaL_checkstring(L, 1);
+    if (!self(L)->world_->command(str(L, 1))) {
+        return luaL_error(
+            L, "studio.device.command: plugins can't give this command (docs/plugins.md)");
+    }
+    return 0;
+}
+
+int PluginHost::lTap(lua_State *L)
+{
+    need(L, "device");
+    const lua_Integer x = luaL_checkinteger(L, 1), y = luaL_checkinteger(L, 2);
+    self(L)->world_->tap(int(qBound(qint64(0), qint64(x), qint64(4096))),
+                         int(qBound(qint64(0), qint64(y), qint64(4096))));
+    return 0;
+}
+
+int PluginHost::lKey(lua_State *L)
+{
+    need(L, "device");
+    luaL_checkstring(L, 1);
+    if (!self(L)->world_->key(str(L, 1))) {
+        return luaL_error(L, "studio.device.key: there is no button \"%s\"", lua_tostring(L, 1));
+    }
+    return 0;
+}
+
+// panel{id=, title=, dock="bottom"|"left"|"right"}: a panel, empty until panel:show().
+int PluginHost::lPanel(lua_State *L)
+{
+    need(L, nullptr);
+    luaL_checktype(L, 1, LUA_TTABLE);
+    lua_settop(L, 1);
+    bool ok = false;
+    {
+        PluginHost *h = self(L);
+        const QString id = field(L, 1, "id"), title = field(L, 1, "title");
+        ok = !id.isEmpty() && !title.isEmpty() &&
+             (h->panelRefs_.contains(id) || h->panelRefs_.size() < 8);
+        if (ok) {
+            h->panelRefs_[id];
+            h->world_->panel(h, id, title, field(L, 1, "dock"));
+            lua_newtable(L);
+            push(L, id);
+            lua_rawseti(L, -2, 1);
+        }
+    }
+    if (!ok) {
+        return luaL_error(L, "studio.panel: 'id' and 'title' are needed, and at most 8 panels");
+    }
+    luaL_setmetatable(L, "studio.panel");
+    return 1;
+}
+
+// The id of the panel a method was called on ("p:show", not "p.show"), left on the stack.
+static void panelId(lua_State *L)
+{
+    luaL_checktype(L, 1, LUA_TTABLE);
+    if (lua_rawgeti(L, 1, 1) != LUA_TSTRING) {
+        luaL_error(L, "call it as panel:show(...), with a colon");
+    }
+}
+
+// p:show(rows): rows of widgets, in place of what it showed:
+//   {{{kind = "label", text = "Words"}, {kind = "button", text = "Count", on = function() end}}}
+int PluginHost::lPanelShow(lua_State *L)
+{
+    need(L, nullptr);
+    luaL_checktype(L, 2, LUA_TTABLE);
+    lua_settop(L, 2);
+    luaL_checkstack(L, 10, nullptr);
+    panelId(L); // at 3
+    const char *bad = nullptr;
+    {
+        static const QStringList kinds{"label", "button", "field", "text",
+                                       "check", "list",   "choice"};
+        PluginHost *h = self(L);
+        PluginRows rows;
+        QVector<int> refs;
+        int count = 0;
+        const lua_Unsigned n = lua_rawlen(L, 2);
+        for (lua_Unsigned r = 1; r <= n && !bad; r++) {
+            lua_rawgeti(L, 2, lua_Integer(r)); // 4: a row
+            QVector<PluginItem> row;
+            const lua_Unsigned m = lua_istable(L, 4) ? lua_rawlen(L, 4) : 0;
+            if (m == 0) {
+                bad = "panel:show: each row must be a list of widgets";
+            }
+            for (lua_Unsigned k = 1; k <= m && !bad; k++) {
+                lua_rawgeti(L, 4, lua_Integer(k)); // 5: a widget
+                if (!lua_istable(L, 5) || ++count > 200) {
+                    bad = count > 200 ? "panel:show: at most 200 widgets"
+                                      : "panel:show: each widget must be a table";
+                    break;
+                }
+                PluginItem it;
+                it.kind = field(L, 5, "kind");
+                it.id = field(L, 5, "id");
+                it.text = field(L, 5, "text");
+                if (!kinds.contains(it.kind)) {
+                    bad = "panel:show: 'kind' is label, button, field, text, check, list or choice";
+                    break;
+                }
+                lua_pushliteral(L, "checked");
+                lua_rawget(L, 5);
+                it.chosen = lua_toboolean(L, -1);
+                lua_pop(L, 1);
+                lua_pushliteral(L, "chosen");
+                if (lua_rawget(L, 5) == LUA_TNUMBER) {
+                    it.chosen = int(qBound(0.0, double(lua_tonumber(L, -1)), 1e6));
+                }
+                lua_pop(L, 1);
+                lua_pushliteral(L, "items");
+                if (lua_rawget(L, 5) == LUA_TTABLE) {
+                    const lua_Unsigned c = qMin<lua_Unsigned>(lua_rawlen(L, 6), 10000);
+                    for (lua_Unsigned i = 1; i <= c; i++) {
+                        lua_rawgeti(L, 6, lua_Integer(i));
+                        it.items << str(L, 7);
+                        lua_pop(L, 1);
+                    }
+                }
+                lua_pop(L, 1);
+                lua_pushliteral(L, "on");
+                if (lua_rawget(L, 5) == LUA_TFUNCTION) {
+                    it.on = luaL_ref(L, LUA_REGISTRYINDEX);
+                    refs << it.on;
+                } else {
+                    lua_pop(L, 1);
+                }
+                row << it;
+                lua_settop(L, 4);
+            }
+            rows << row;
+            lua_settop(L, 3);
+        }
+        const QString id = str(L, 3);
+        if (bad) {
+            for (int f : std::as_const(refs)) {
+                luaL_unref(L, LUA_REGISTRYINDEX, f);
+            }
+        } else {
+            h->world_->showRows(h, id, rows);
+            const QVector<int> old = h->panelRefs_.value(id); // no widget has them any more
+            for (int f : old) {
+                luaL_unref(L, LUA_REGISTRYINDEX, f);
+            }
+            h->panelRefs_[id] = refs;
+        }
+    }
+    return bad ? luaL_error(L, "%s", bad) : 0;
+}
+
+static int pushValue(lua_State *L, const PluginValue &v)
+{
+    if (!v.known) {
+        lua_pushnil(L);
+        return 1;
+    }
+    if (v.isCheck) {
+        lua_pushboolean(L, v.number);
+        return 1;
+    }
+    if (v.isChoice) {
+        lua_pushinteger(L, v.number);
+        push(L, v.text);
+        return 2;
+    }
+    push(L, v.text);
+    return 1;
+}
+
+// p:get(id): a text; true or false; or the chosen row (from 1, 0 none) and its text.
+int PluginHost::lPanelGet(lua_State *L)
+{
+    need(L, nullptr);
+    luaL_checkstring(L, 2);
+    lua_settop(L, 2);
+    panelId(L);
+    PluginHost *h = self(L);
+    return pushValue(L, h->world_->value(h, str(L, 3), str(L, 2)));
+}
+
+// p:set(id, value): a text; true or false; or a row to choose.
+int PluginHost::lPanelSet(lua_State *L)
+{
+    need(L, nullptr);
+    luaL_checkstring(L, 2);
+    luaL_checkany(L, 3);
+    lua_settop(L, 3);
+    panelId(L);
+    bool ok = false;
+    {
+        PluginHost *h = self(L);
+        PluginValue v;
+        v.number = lua_isboolean(L, 3) ? lua_toboolean(L, 3)
+                                       : int(qBound(0.0, double(lua_tonumber(L, 3)), 1e6));
+        lua_pushvalue(L, 3); // (lua_tolstring would turn the number itself into a text)
+        v.text = str(L, -1);
+        ok = h->world_->setValue(h, str(L, 4), str(L, 2), v);
+    }
+    return ok ? 0 : luaL_error(L, "panel:set: there is no widget \"%s\"", lua_tostring(L, 2));
+}
+
+void PluginHost::panelUsed(int function, const PluginValue &v)
+{
+    if (depth_ > 0 || function < 0) {
+        return; // the plugin changed it itself
+    }
+    lua_rawgeti(L_, LUA_REGISTRYINDEX, function);
+    const int n = pushValue(L_, v);
+    ran(call(n));
+}
+
 // ---- The plugins ---------------------------------------------------------------------------
 
 Plugins::Plugins(const QString &root, QObject *parent)
@@ -601,6 +1074,46 @@ bool Plugins::isNew(const QString &id) const
     return !agreed_.contains(id);
 }
 
+bool Plugins::event(const QString &name, const QString &text, QString *why)
+{
+    const QStringList ids = hosts_.keys();
+    for (const QString &id : ids) {
+        QString w;
+        PluginHost *h = hosts_.value(id); // one may have been turned off by the one before
+        if (h && !h->event(name, text, &w)) {
+            if (why) {
+                *why = h->info().name + ": " + w;
+            }
+            return false;
+        }
+    }
+    return true;
+}
+
+QVector<Plugins::Offer> Plugins::offers(const QString &kind) const
+{
+    QVector<Offer> out;
+    for (const PluginInfo &p : list_) {
+        if (!hosts_.contains(p.id)) {
+            continue;
+        }
+        const QDir d(p.dir + "/" + kind);
+        const bool folders = kind == "templates/projects";
+        const QFileInfoList all = d.entryInfoList((folders ? QDir::Dirs : QDir::Files) |
+                                                      QDir::NoDotAndDotDot | QDir::NoSymLinks,
+                                                  QDir::Name);
+        for (const QFileInfo &f : all) {
+            if (folders ? QFile::exists(f.filePath() + "/manifest.json")
+                        : kind != "controls" || f.suffix() == "form") {
+                out << Offer{p.name,
+                             kind == "templates/files" ? f.fileName() : f.completeBaseName(),
+                             f.filePath()};
+            }
+        }
+    }
+    return out;
+}
+
 void Plugins::refresh()
 {
     list_.clear();
@@ -654,7 +1167,7 @@ void Plugins::refresh()
 
 void Plugins::run(const PluginInfo &p)
 {
-    auto *h = new PluginHost(p, root_ + "/plugin-data/" + p.id, this);
+    auto *h = new PluginHost(p, root_ + "/plugin-data/" + p.id, this, world_);
     const QString id = p.id, name = p.name;
     connect(h, &PluginHost::log, this,
             [this, name](int level, const QString &t) { emit log(name, level, t); });
@@ -682,6 +1195,9 @@ void Plugins::stop(const QString &id)
 {
     if (PluginHost *h = hosts_.take(id)) {
         h->disconnect(this);
+        if (world_) {
+            world_->gone(h); // at once
+        }
         h->deleteLater(); // it may be the one asking
     }
     ran_.remove(id);

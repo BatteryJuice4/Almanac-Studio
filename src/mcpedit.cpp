@@ -433,6 +433,27 @@ bool StudioTools::undoChange(int id)
     return ok;
 }
 
+bool StudioTools::writeNow(const QString &rel, const QString &text, QString *error)
+{
+    QString abs;
+    const QString no = refusal(rel, &abs);
+    if (!no.isEmpty()) {
+        *error = no.section(": ", 0, 0); // what follows is for AI programs
+        return false;
+    }
+    bool unsaved = false, ok = true;
+    const bool there = QFileInfo::exists(abs);
+    const QString before = there ? normal(rel, currentText(rel, abs, &unsaved, &ok)) : QString();
+    if (!ok) {
+        *error = tr("%1 is not a text file").arg(rel);
+        return false;
+    }
+    if (there && before == normal(rel, text)) {
+        return true;
+    }
+    return putText(rel, before, there, normal(rel, text), true, error);
+}
+
 // On success *error holds what else was changed (a form's code files), if anything.
 bool StudioTools::putText(const QString &rel, const QString &from, bool wasThere, const QString &to,
                           bool there, QString *error)

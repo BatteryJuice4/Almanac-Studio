@@ -12,10 +12,12 @@
 #include <QStringList>
 #include <QTimer>
 #include <QVector>
+#include <functional>
 
 #include <memory>
 
 struct lua_State;
+class PluginWorld;
 
 constexpr int kStudioApi = 1; // the plugin API's major version; additions never raise it
 
@@ -24,7 +26,8 @@ struct PluginInfo {
     QString dir, id, name, version, author, description, licence;
     int api = 0;
     QStringList permissions;
-    QString error; // why it can't run, or empty
+    QJsonObject helpers; // its programs: name -> what to run (pluginhelper.h)
+    QString error;       // why it can't run, or empty
 
     static PluginInfo read(const QString &dir);
 };
@@ -40,15 +43,26 @@ class PluginHost : public QObject
 {
     Q_OBJECT
   public:
-    PluginHost(const PluginInfo &info, const QString &dataDir, QObject *parent = nullptr);
+    // Without a world (tests) the calls that reach into Studio fail.
+    PluginHost(const PluginInfo &info, const QString &dataDir, QObject *parent = nullptr,
+               PluginWorld *world = nullptr);
     ~PluginHost() override;
 
     bool start(); // runs main.lua; false: it failed (said in log())
     void runCommand(const QString &id);
+    // Calls what the plugin gave studio.on(). False: it wants this stopped (*why).
+    bool event(const QString &name, const QString &text = QString(), QString *why = nullptr);
+    // A panel's widget was used: its function, with its new content.
+    void panelUsed(int function, const struct PluginValue &v);
+    const PluginInfo &info() const
+    {
+        return info_;
+    }
     const QVector<PluginCommand> &commands() const
     {
         return commands_;
     }
+    static bool plainHttp;                    // http:// too: for the tests' own server only
     void setLimits(size_t memory, int callMs) // before start() (the tests make them small)
     {
         memLimit_ = memory;
@@ -75,8 +89,44 @@ class PluginHost : public QObject
     static int lRequire(lua_State *L);
     static int lLoad(lua_State *L);
     static int lSetMeta(lua_State *L);
+    static void need(lua_State *L, const char *permission); // raises an error without it
+    static int lInfo(lua_State *L);
+    static int lFiles(lua_State *L);
+    static int lRead(lua_State *L);
+    static int lWrite(lua_State *L);
+    static int lOpen(lua_State *L);
+    static int lEdFile(lua_State *L);
+    static int lEdSelection(lua_State *L);
+    static int lEdInsert(lua_State *L);
+    static int lProblems(lua_State *L);
+    static int lOn(lua_State *L);
+    static int lRunning(lua_State *L);
+    static int lDevCommand(lua_State *L);
+    static int lTap(lua_State *L);
+    static int lKey(lua_State *L);
+    static int lPanel(lua_State *L);
+    static int lPanelShow(lua_State *L);
+    static int lPanelGet(lua_State *L);
+    static int lPanelSet(lua_State *L);
+    static int lJsonDecode(lua_State *L);
+    static int lJsonEncode(lua_State *L);
+    static int lAsk(lua_State *L);
+    static int lChooseFile(lua_State *L);
+    static int lScreen(lua_State *L);
+    static int lHttp(lua_State *L);
+    static int lHelper(lua_State *L);
+    static int lHelperCall(lua_State *L);
+    static int lHelperOn(lua_State *L);
+    static int lHelperStop(lua_State *L);
+    static int helperId(lua_State *L);
+    static int keep(lua_State *L, int i);
+    void answer(int ref, const std::function<int(lua_State *)> &pushArgs);
+    void answerSoon(int ref, const QString &error);
+    void helperSaid(int id, const QJsonObject &message);
+    void helperGone(int id, const QString &why);
     void openLibs();
-    bool call(int args); // the function and its arguments are on the stack
+    // The function and its arguments are on the stack; `results` are left there.
+    bool call(int args, int results = 0);
     void ran(bool ok);
     QByteArray source(const QString &module, QString *err) const;
     QString settingsFile() const;
@@ -88,8 +138,22 @@ class PluginHost : public QObject
     int callMs_ = 2000, depth_ = 0, fails_ = 0;
     QElapsedTimer clock_;
     QVector<PluginCommand> commands_;
-    QHash<QString, int> runs_; // a command's function in the Lua registry
+    QHash<QString, int> runs_;               // a command's function in the Lua registry
+    QHash<QString, QVector<int>> events_;    // studio.on's functions
+    QHash<QString, QVector<int>> panelRefs_; // a panel's widgets' functions
     QJsonObject settings_;
+    PluginWorld *world_;
+    bool asking_ = false; // a question or file dialog is open
+    int requests_ = 0;
+    class QNetworkAccessManager *net_ = nullptr;
+    struct Helper {
+        class PluginHelper *program = nullptr; // nullptr: it stopped
+        int last = 0;
+        QHash<int, int> waiting; // request -> its function
+        QHash<QString, int> on;  // method -> its function
+    };
+    QHash<int, Helper> helpers_;
+    int lastHelper_ = 0;
 };
 
 // The installed plugins, which of them are on, and their running hosts.
@@ -100,6 +164,20 @@ class Plugins : public QObject
     // `root` has plugins/ and plugin-data/ (empty: Studio's own data folder).
     explicit Plugins(const QString &root = QString(), QObject *parent = nullptr);
     ~Plugins() override;
+
+    void setWorld(PluginWorld *world) // before refresh()
+    {
+        world_ = world;
+    }
+    // Tells every running plugin. False: one of them wants this stopped (*why).
+    bool event(const QString &name, const QString &text = QString(), QString *why = nullptr);
+
+    // What the running plugins bring as files: "templates/projects" (folders),
+    // "templates/files" and "controls" (files).
+    struct Offer {
+        QString plugin, name, path;
+    };
+    QVector<Offer> offers(const QString &kind) const;
 
     QString folder() const;
     const QVector<PluginInfo> &list() const
@@ -150,4 +228,5 @@ class Plugins : public QObject
     QHash<QString, QString> ran_; // id -> dir and version it was started from
     QFileSystemWatcher watcher_;
     QTimer soon_;
+    PluginWorld *world_ = nullptr;
 };

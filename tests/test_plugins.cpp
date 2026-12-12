@@ -1,10 +1,14 @@
 // test_plugins.cpp — plugins: the package, the sandbox and its limits, turning on and off
 // with permissions, installing, and the window's menu and manager.
 // STUDIO_SHOT_DIR=<folder> saves pictures.
+#include <QCheckBox>
+#include <QComboBox>
 #include <QDir>
+#include <QDockWidget>
 #include <QDropEvent>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileDialog>
 #include <QLabel>
 #include <QListWidget>
 #include <QMenuBar>
@@ -14,14 +18,21 @@
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
+#include <QTreeWidget>
 
+#include "codeeditor.h"
 #include "consoleview.h"
+#include "form.h"
+#include "formdesigner.h"
 #include "mainwindow.h"
 #include "plugins.h"
 #include "pluginsdialog.h"
+#include "simdevice.h"
 #include "theme.h"
 
 class TestPlugins : public QObject
@@ -34,6 +45,11 @@ class TestPlugins : public QObject
         QFile f(path);
         QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
         f.write(text);
+    }
+    static QByteArray script(const QString &name) // tests/plugins/
+    {
+        QFile f(QFileInfo(__FILE__).path() + "/plugins/" + name);
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
     }
     static QString make(const QString &root, const QString &folder, const QByteArray &lua,
                         const QByteArray &more = "", const QByteArray &id = "words")
@@ -294,6 +310,391 @@ class TestPlugins : public QObject
                      QString("Word Count\noff"));
             find();
             QVERIFY(!count && !inProject);
+        }
+        QDir(root + "/plugins").removeRecursively();
+        QFile::remove(root + "/plugins.json");
+    }
+
+    // Each call needs its permission, and a Studio to act on.
+    void permissions()
+    {
+        const struct {
+            const char *code, *permission;
+        } calls[] = {{"studio.project.files()", "project.read"},
+                     {"studio.project.read('main.lua')", "project.read"},
+                     {"studio.project.open('main.lua')", "project.read"},
+                     {"studio.editor.file()", "project.read"},
+                     {"studio.editor.selection()", "project.read"},
+                     {"studio.project.write('main.lua', '')", "project.write"},
+                     {"studio.editor.insert('x')", "project.write"},
+                     {"studio.problems.set('a', {})", "problems"},
+                     {"studio.device.running()", "device"},
+                     {"studio.device.command('x')", "device"},
+                     {"studio.device.tap(1, 1)", "device"},
+                     {"studio.device.key('home')", "device"},
+                     {"studio.on('saved', function() end)", "project.read"},
+                     {"studio.on('before_run', function() end)", "build"}};
+        for (const auto &c : calls) {
+            const QStringList out = run(c.code);
+            QCOMPARE(out.size(), 1);
+            QVERIFY2(out[0].contains("needs the permission \"" + QString(c.permission) + "\""), qPrintable(out[0]));
+        }
+        QVERIFY(run("studio.project.info()")[0].contains("no Studio"));
+    }
+
+    // A plugin with every permission in the real window, on a real project.
+    void acts()
+    {
+        QSettings().clear();
+        Theme::apply(Theme::Dark);
+        const QString shots = qEnvironmentVariable("STUDIO_SHOT_DIR");
+        const QString root = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        QVERIFY(root.contains("qttest"));
+        QDir(root + "/plugins").removeRecursively();
+        QFile::remove(root + "/plugins.json");
+        QTemporaryDir t;
+        const QString app = t.path() + "/hello.pda";
+        put(app + "/manifest.json", "{\"id\": \"hello\", \"name\": \"Hello\", \"version\": \"1.0\", \"api\": 1}\n");
+        put(app + "/main.lua", "function start()\nend\n");
+        put(app + "/notes.txt", "one two three\n");
+        put(app + "/forms/main.form", "{}");
+        put(app + "/forms/main.lua", "-- x\n");
+        put(t.path() + "/secret.txt", "secret");
+        const QString src = make(t.path(), "src", script("acts.lua"),
+                                 "\"permissions\": [\"project.read\", \"project.write\", \"problems\", "
+                                 "\"device\", \"build\"], ");
+        {
+            MainWindow w;
+            w.resize(1300, 800);
+            w.show();
+            QVERIFY(w.openProject(app));
+            QString err;
+            err = w.plugins()->install(src);
+            QVERIFY2(err.isEmpty(), qPrintable(err));
+            QStringList out;
+            connect(w.plugins(), &Plugins::log, this,
+                    [&out](const QString &, int l, const QString &s) { out << (l >= 3 ? "E:" + s : s); });
+            w.plugins()->turnOn("words");
+            QVERIFY2(w.plugins()->isRunning("words"), qPrintable(out.join('\n')));
+            const auto act = [&w](const QString &name) {
+                for (QAction *a : w.findChildren<QAction *>()) {
+                    if (a->text() == name && a->isVisible()) {
+                        a->trigger();
+                        return true;
+                    }
+                }
+                return false;
+            };
+            QVERIFY(act("Test"));
+            const QString all = out.join('\n');
+            QVERIFY2(out.value(0) == "hello\tHello\tlua", qPrintable(all));
+            QVERIFY2(out.value(1).contains("main.lua") && out.value(1).contains("notes.txt"), qPrintable(all));
+            QVERIFY2(out.value(2).contains("outside the project"), qPrintable(all));
+            QVERIFY2(out.value(3).contains("there is no nothing.txt"), qPrintable(all));
+            QVERIFY2(out.value(4).contains("outside the project"), qPrintable(all));
+            QVERIFY2(out.value(5).contains("forms/main.form"), qPrintable(all));
+            QVERIFY2(out.value(6).contains("hidden"), qPrintable(all));
+            QVERIFY2(out.value(7).contains("made/new.txt") && out.value(8) == "true", qPrintable(all));
+            QCOMPARE(out.value(9), QString("fresh\n"));
+            QCOMPARE(out.value(10), QString("two\t2\tLetters"));
+            QCOMPARE(out.value(11), QString("nil"));
+            QVERIFY(out.value(12).startsWith("false"));
+            QVERIFY2(out.value(13).contains("'kind' is"), qPrintable(all));
+            QVERIFY(out.value(14).startsWith("false"));
+            QCOMPARE(out.size(), 15);
+            {
+                QFile f(t.path() + "/secret.txt");
+                QVERIFY(f.open(QIODevice::ReadOnly));
+                QCOMPARE(f.readAll(), QByteArray("secret"));
+            }
+
+            // the panel: it shows, its button and check box call the plugin
+            auto *dock = w.findChild<QDockWidget *>("plugin-words-count");
+            QVERIFY(dock && dock->isVisible());
+            const auto part = [&](const char *id) -> QWidget * {
+                for (QWidget *x : dock->widget()->findChildren<QWidget *>()) {
+                    if (x->property("plugin-id").toString() == id) {
+                        return x;
+                    }
+                }
+                return nullptr;
+            };
+            qobject_cast<QPushButton *>(part("go"))->click();
+            QTRY_COMPARE(qobject_cast<QLabel *>(part("total"))->text(), QString("3 words"));
+            out.clear();
+            qobject_cast<QCheckBox *>(part("all"))->click();
+            QTRY_COMPARE(out, QStringList("check\tfalse\tfalse"));
+            out.clear();
+            QTest::keyClicks(part("find"), "!");
+            QTest::keyClick(part("find"), Qt::Key_Return);
+            QTRY_COMPARE(out, QStringList("field\ttwo!"));
+
+            // Problems
+            auto *problems = w.findChild<QTreeWidget *>("problems-list");
+            QVERIFY(problems);
+            const auto has = [&](const QString &text) {
+                return !problems->findItems(text, Qt::MatchExactly).isEmpty();
+            };
+            QTRY_VERIFY(has("Too few words") && has("No title"));
+            QCOMPARE(problems->findItems("Too few words", Qt::MatchExactly)[0]->text(1), QString("notes.txt:1"));
+            if (!shots.isEmpty()) {
+                QTest::qWait(200);
+                w.grab().save(shots + "/plugin-panel.png");
+            }
+
+            // a page replaced by its own list's function, which opens a file too
+            auto *list = qobject_cast<QListWidget *>(part("files"));
+            out.clear();
+            const QRect row = list->visualItemRect(list->findItems("notes.txt", Qt::MatchExactly)[0]);
+            QTest::mouseClick(list->viewport(), Qt::LeftButton, {}, row.center());
+            QTRY_VERIFY(part("files") && qobject_cast<QListWidget *>(part("files"))->count() == 1);
+            QTRY_COMPARE(out, QStringList("opened\tnotes.txt"));
+
+            // the editor, and the news of a save
+            out.clear();
+            QVERIFY(act("Clear"));
+            QCOMPARE(out, QStringList({"notes.txt\t", "true"}));
+            QTRY_VERIFY(!has("Too few words"));
+            auto *ed = qobject_cast<CodeEditor *>(w.currentTab());
+            QVERIFY(ed && ed->toPlainText().startsWith("-- hi\n") && ed->isModified());
+            QVERIFY(ed->save(&err));
+            QTRY_VERIFY(out.contains("saved\tnotes.txt"));
+
+            // a hook stops the first run, not the second
+            out.clear();
+            QVERIFY(!w.run());
+            QVERIFY(!w.device()->isRunning());
+            QVERIFY(w.run());
+            QTRY_VERIFY_WITH_TIMEOUT(out.contains("started\ttrue"), 20000);
+            w.device()->stop();
+            QTRY_VERIFY_WITH_TIMEOUT(out.contains("stopped"), 20000);
+
+            w.plugins()->turnOff("words"); // its panel goes with it
+            QTRY_VERIFY(!w.findChild<QDockWidget *>("plugin-words-count"));
+            w.plugins()->turnOn("words");
+            QVERIFY(w.plugins()->isRunning("words")); // closing Studio with one open
+        }
+        QDir(root + "/plugins").removeRecursively();
+        QFile::remove(root + "/plugins.json");
+    }
+
+    void json()
+    {
+        QCOMPARE(run(script("json.lua"), 1000),
+                 QStringList({"1\tinteger\t2.5\tx\ttrue\tnil", "{\"a\":[1,2.5,\"x\"],\"b\":{\"c\":true}}",
+                              "\"hi\"\t{}\t[{\"k\":1}]", "7\tnil",
+                              "false\tstudio.json.encode: it is nested too deep or too big (a table inside itself?)",
+                              "false\tstudio.json.encode: it holds something JSON can't, like a function",
+                              "false\tstudio.json.encode: a table's keys must be texts, or 1, 2, 3..."}));
+    }
+
+    // Questions, files, the web, helper programs, and what a plugin's folder offers.
+    void answersAndOffers()
+    {
+        QSettings().clear();
+        const QString shots = qEnvironmentVariable("STUDIO_SHOT_DIR");
+        const QString root = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        QVERIFY(root.contains("qttest"));
+        QDir(root + "/plugins").removeRecursively();
+        QFile::remove(root + "/plugins.json");
+        QTemporaryDir t;
+        const QString app = t.path() + "/hello.pda";
+        put(app + "/manifest.json", "{\"id\": \"hello\", \"name\": \"Hello\", \"version\": \"1.0\", \"api\": 1}\n");
+        put(app + "/main.lua", "function start()\nend\n");
+
+        // a web server of our own
+        QTcpServer web;
+        QVERIFY(web.listen(QHostAddress::LocalHost));
+        QByteArray asked;
+        connect(&web, &QTcpServer::newConnection, this, [&]() {
+            QTcpSocket *c = web.nextPendingConnection();
+            connect(c, &QTcpSocket::readyRead, c, [&asked, c]() {
+                asked += c->readAll();
+                if (asked.contains("\r\n\r\n") && asked.endsWith("four")) {
+                    c->write("HTTP/1.1 404 Not Found\r\nContent-Length: 4\r\nConnection: close\r\n\r\ngone");
+                    c->disconnectFromHost();
+                }
+            });
+        });
+        const QByteArray url = "http://127.0.0.1:" + QByteArray::number(web.serverPort()) + "/x";
+        const QString src = make(t.path(), "src", script("answers.lua"),
+                                 "\"permissions\": [\"project.write\", \"device\", \"net\", \"helpers\"], "
+                                 "\"helpers\": {\"count\": {\"script\": \"helpers/count.py\", \"interpreter\": "
+                                 "\"python3\"}, \"outside\": {\"script\": \"../../x.py\", \"interpreter\": "
+                                 "\"python3\"}}, ");
+        {
+            QFile f(src + "/main.lua");
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const QByteArray lua = f.readAll().replace("\"URL\"", "\"" + url + "\"");
+            f.close();
+            put(src + "/main.lua", lua);
+        }
+        put(src + "/helpers/count.py", script("count.py"));
+        put(src + "/templates/projects/Quiz/manifest.json",
+            "{\"name\": \"x\", \"version\": \"1.0\", \"api\": 1}\n");
+        put(src + "/templates/projects/Quiz/main.lua", "-- %NAME% (%ID%)\nfunction start()\nend\n");
+        put(src + "/templates/files/level.txt", "A level of %NAME%\n");
+        {
+            Form g;
+            FormControl a = g.make("label", QPoint(20, 30)), b = g.make("button", QPoint(80, 30));
+            a.name = "SCORE";
+            g.controls << a;
+            b.id = 2;
+            b.name = "PLUS1";
+            g.controls << b;
+            put(src + "/controls/Score Row.form", g.toJson());
+        }
+        {
+            MainWindow w;
+            w.resize(1300, 800);
+            w.show();
+            QVERIFY(w.openProject(app));
+            QString err = w.plugins()->install(src);
+            QVERIFY2(err.isEmpty(), qPrintable(err));
+            QStringList out;
+            connect(w.plugins(), &Plugins::log, this,
+                    [&out](const QString &, int l, const QString &s) { out << (l >= 3 ? "E:" + s : s); });
+            QVERIFY(w.plugins()->offers("controls").isEmpty()); // only while it is on
+            w.plugins()->turnOn("words");
+            QVERIFY2(w.plugins()->isRunning("words"), qPrintable(out.join('\n')));
+            const auto act = [&w](const QString &name) {
+                for (QAction *a : w.findChildren<QAction *>()) {
+                    if (a->text() == name && a->isVisible()) {
+                        a->trigger();
+                        return true;
+                    }
+                }
+                return false;
+            };
+
+            // a question
+            QVERIFY(act("Ask"));
+            QVERIFY(out.value(0).contains("one question at a time"));
+            QMessageBox *box = nullptr;
+            QTRY_VERIFY(box = w.findChild<QMessageBox *>());
+            QCOMPARE(box->textFormat(), Qt::PlainText);
+            if (!shots.isEmpty()) {
+                QTest::qWait(100);
+                box->grab().save(shots + "/plugin-question.png");
+            }
+            for (QAbstractButton *b : box->buttons()) {
+                if (b->text() == "That") {
+                    b->click();
+                }
+            }
+            QTRY_COMPARE(out.last(), QString("answer\t2\tThat"));
+            QTRY_VERIFY(!w.findChild<QMessageBox *>());
+            QVERIFY(act("Ask")); // closed without an answer
+            QTRY_VERIFY(box = w.findChild<QMessageBox *>());
+            box->reject();
+            QTRY_COMPARE(out.last(), QString("answer\t0\t"));
+
+            // a file of the user's
+            put(t.path() + "/list.txt", "apple\n");
+            QVERIFY(act("Choose"));
+            QFileDialog *fd = nullptr;
+            QTRY_VERIFY(fd = w.findChild<QFileDialog *>());
+            fd->selectFile(t.path() + "/list.txt");
+            QMetaObject::invokeMethod(fd, "accept");
+            QTRY_COMPARE(out.last(), QString("file\tlist.txt\tapple\n"));
+
+            // the web
+            PluginHost::plainHttp = true;
+            out.clear();
+            QVERIFY(act("Web"));
+            PluginHost::plainHttp = false;
+            QVERIFY(out.value(0).contains("https://"));
+            QTRY_COMPARE(out.last(), QString("web\t404\tgone"));
+            QVERIFY2(asked.startsWith("POST /x ") && asked.toLower().contains("x-mine: yes"), asked.constData());
+            QVERIFY(act("Web")); // an http:// address is refused
+            QVERIFY(out.last().contains("https://"));
+
+            // the device's screen
+            out.clear();
+            QVERIFY(act("Screen"));
+            QVERIFY2(out.value(0).contains("not running") && out.value(1).contains(".png"),
+                     qPrintable(out.join('\n')));
+            // a plugin's commands never reach this computer's files
+            QCOMPARE(out.mid(2), QStringList({"true", "false", "false", "false", "false", "false", "false"}));
+
+            // a project and a file from its templates
+            const QVector<Plugins::Offer> quiz = w.plugins()->offers("templates/projects");
+            QCOMPARE(quiz.size(), 1);
+            QCOMPARE(quiz[0].name, QString("Quiz"));
+            Project p;
+            QVERIFY2(Project::createFrom(quiz[0].path, t.path(), "myquiz", "My \"Best\" Quiz", &p, &err),
+                     qPrintable(err));
+            QCOMPARE(p.name, QString("My \"Best\" Quiz"));
+            QFile lua(p.path("main.lua"));
+            QVERIFY(lua.open(QIODevice::ReadOnly) && lua.readLine() == "-- My Best Quiz (myquiz)\n");
+            QVERIFY(!Project::createFrom(quiz[0].path, t.path(), "myquiz", "Again", &p, &err));
+            QCOMPARE(w.plugins()->offers("templates/files").value(0).name, QString("level.txt"));
+            QTimer::singleShot(200, &w, [&]() { // New Project offers it
+                auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                QVERIFY(d);
+                QVERIFY(d->findChild<QComboBox *>("language")->findText("Quiz (template from Word Count)") >= 0);
+                d->reject();
+            });
+            QVERIFY(act("&New Project..."));
+
+            // its group of controls, in the designer
+            put(app + "/forms/main.form", Form().toJson());
+            FormDesigner *d = w.openForm("forms/main.form");
+            QVERIFY(d);
+            auto *palette = d->paletteWidget()->findChild<QListWidget *>();
+            QListWidgetItem *row = palette->findItems("Score Row", Qt::MatchExactly).value(0);
+            QVERIFY(row);
+            for (int y : {40, 100}) {
+                emit palette->itemClicked(row);
+                d->place(QPoint(10, y));
+            }
+            const Form &f = d->form();
+            QCOMPARE(f.controls.size(), 4);
+            QCOMPARE(f.controls[0].r.topLeft(), QPoint(10, 40));
+            QCOMPARE(f.controls[2].r.topLeft(), QPoint(10, 100));
+            QCOMPARE(f.controls[1].r.left() - f.controls[0].r.left(), 60);
+            QStringList names;
+            QSet<int> ids;
+            for (const FormControl &c : f.controls) {
+                names << c.name;
+                ids << c.id;
+            }
+            QCOMPARE(names, QStringList({"SCORE", "PLUS1", "SCORE1", "PLUS2"}));
+            QCOMPARE(ids.size(), 4);
+            QCOMPARE(d->selection().size(), 2);
+            QVERIFY2(f.problems().isEmpty(), qPrintable(f.problems().join('\n')));
+            d->undo();
+            QCOMPARE(d->form().controls.size(), 2); // one step
+            if (!shots.isEmpty()) {
+                QTest::qWait(300);
+                w.grab().save(shots + "/plugin-group.png");
+            }
+            QVERIFY(d->save(&err));
+
+            // the helper program
+            if (QStandardPaths::findExecutable("python3").isEmpty()) {
+                QSKIP("no python3 for the helper");
+            }
+            out.clear();
+            QVERIFY(act("Help"));
+            QVERIFY(out.value(0).contains("no helper \"nothing\""));
+            QVERIFY(out.value(1).contains("has no ../../x.py"));
+            QTRY_VERIFY(out.contains("oops\tnil\tno such thing"));
+            QVERIFY2(out.contains("progress\t50") && out.contains("count\t3\tnil"), qPrintable(out.join('\n')));
+            QTRY_VERIFY(out.contains("count: counting"));
+            QVERIFY(act("Stop It"));
+            QTRY_VERIFY(out.contains("E:the helper \"count\" stopped: it ended (3)"));
+            QTRY_VERIFY(out.contains("sleep\tnil\tthe helper stopped: it ended (3)"));
+            QVERIFY(act("Late"));
+            QTRY_VERIFY(out.contains("late\tnil\tthe helper isn't running"));
+            QVERIFY(act("Help")); // left running, with a question open: off must stop both
+            QVERIFY(act("Ask"));
+            QTRY_VERIFY(w.findChild<QMessageBox *>());
+            w.plugins()->turnOff("words");
+            QTRY_VERIFY(!w.findChild<QMessageBox *>());
+            QVERIFY(palette->findItems("Score Row", Qt::MatchExactly).isEmpty());
+            w.plugins()->turnOn("words");
+            QVERIFY(act("Help")); // and closing Studio must too
         }
         QDir(root + "/plugins").removeRecursively();
         QFile::remove(root + "/plugins.json");

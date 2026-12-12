@@ -83,6 +83,7 @@
 #include "perfpanel.h"
 #include "plugins.h"
 #include "pluginsdialog.h"
+#include "pluginwindow.h"
 #include "luacheck.h"
 #include "manifest.h"
 #include "simdevice.h"
@@ -440,6 +441,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     dock("debugger", tr("Debugger"), dbg);
     dock("device", tr("Device"), deviceBox);
     problems_ = new QTreeWidget;
+    problems_->setObjectName("problems-list");
     problems_->setHeaderLabels({tr("Problem"), tr("Where"), tr("From")});
     problems_->setRootIsDecorated(false);
     problems_->header()->setStretchLastSection(false);
@@ -586,6 +588,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(device_, &SimDevice::logLine, this, &MainWindow::onLog);
     connect(device_, &SimDevice::paused, this, &MainWindow::onPaused);
     connect(device_, &SimDevice::resumed, this, &MainWindow::onResumed);
+    connect(device_, &SimDevice::runningChanged, this, [this](bool on) { tellPlugins(on ? "started" : "stopped"); });
     connect(device_, &SimDevice::crashed, this, [this](const QString &why) {
         const QString text = tr("The app stopped the device: %1.").arg(why);
         console_->addLine(3, "device", text);
@@ -669,6 +672,8 @@ MainWindow::~MainWindow()
 {
     stopCodeHelp();
     device_->stop();
+    delete plugins_; // while there is a window for their panels to leave
+    plugins_ = nullptr;
 }
 
 void MainWindow::buildMenus()
@@ -1207,6 +1212,13 @@ void MainWindow::filesMenu(const QPoint &at)
         m.addSeparator();
     }
     m.addAction(Theme::icon(Theme::FileText), tr("New File..."), this, [this, folder]() { newFileIn(folder, false); });
+    if (const auto offers = plugins_->offers("templates/files"); !offers.isEmpty()) {
+        QMenu *t = m.addMenu(tr("New from Template"));
+        for (const Plugins::Offer &o : offers) {
+            t->addAction(tr("%1 (%2)").arg(o.name, o.plugin).replace('&', "&&"), this,
+                         [this, folder, o]() { newFromTemplate(folder, o.path); });
+        }
+    }
     m.addAction(Theme::icon(Theme::Folder), tr("New Folder..."), this, [this, folder]() { newFileIn(folder, true); });
     m.addAction(Theme::icon(Theme::FileForm), tr("New Form..."), this, &MainWindow::newForm);
     if (i.isValid()) {
@@ -1251,6 +1263,39 @@ void MainWindow::newFileIn(const QString &folder, bool isDir)
     }
     f.close();
     openFile(QDir(project_.dir).relativeFilePath(path));
+}
+
+void MainWindow::newFromTemplate(const QString &folder, const QString &from)
+{
+    bool ok;
+    const QString name = QInputDialog::getText(this, tr("New from Template"), tr("File name:"), QLineEdit::Normal,
+                                               QFileInfo(from).fileName(), &ok)
+                             .trimmed();
+    if (!ok || name.isEmpty()) {
+        return;
+    }
+    const QString path = folder + "/" + name;
+    QFile in(from), out(path);
+    if (name.contains('/') || name.contains('\\') || name.startsWith('.')) {
+        QMessageBox::warning(this, tr("Files"), tr("A name can't hold / or \\ or start with a dot."));
+    } else if (QFileInfo::exists(path)) {
+        QMessageBox::warning(this, tr("Files"), tr("%1 already exists.").arg(name));
+    } else if (!in.open(QIODevice::ReadOnly) || !out.open(QIODevice::WriteOnly) ||
+               out.write(Project::fillTemplate(in.readAll(), project_.id, project_.name)) < 0) {
+        QMessageBox::warning(this, tr("Files"), tr("Cannot make %1.").arg(name));
+    } else {
+        out.close();
+        openFile(QDir(project_.dir).relativeFilePath(path));
+    }
+}
+
+void MainWindow::showPluginControls(FormDesigner *d)
+{
+    QVector<FormDesigner::Group> groups;
+    for (const Plugins::Offer &o : plugins_->offers("controls")) {
+        groups << FormDesigner::Group{o.name, o.plugin, o.path};
+    }
+    d->setGroups(groups);
 }
 
 void MainWindow::renameFile(const QModelIndex &i)
@@ -1527,6 +1572,11 @@ void MainWindow::refreshProblems()
             }
         }
         all << runIssues_;
+        if (pluginWindow_) {
+            for (const PluginWindow::Found &f : pluginWindow_->allProblems()) {
+                all << Issue{f.problem.error ? 3 : 2, f.plugin, f.problem.file, f.problem.line, f.problem.message};
+            }
+        }
     }
     std::stable_sort(all.begin(), all.end(), [](const Issue &a, const Issue &b) { return a.level > b.level; });
     problems_->clear();
@@ -1920,6 +1970,13 @@ void MainWindow::newProject()
             item->setToolTip(tr("Needs the Almanac Rust SDK (cargo-pda)."));
         }
     }
+    if (const auto offers = plugins_->offers("templates/projects"); !offers.isEmpty()) {
+        lang->insertSeparator(lang->count());
+        for (const Plugins::Offer &o : offers) {
+            lang->addItem(tr("%1 (template from %2)").arg(o.name, o.plugin), o.path);
+        }
+    }
+    lang->setObjectName("language");
     id->setToolTip(tr("1 to 24 characters of a-z, 0-9, - and _. It names the app's folder "
                       "and its data on the device, so pick it once."));
     connect(name, &QLineEdit::textEdited, id, [id](const QString &t) {
@@ -1935,7 +1992,7 @@ void MainWindow::newProject()
     form->addRow(tr("Name:"), name);
     form->addRow(tr("Id:"), id);
     form->addRow(tr("In folder:"), where);
-    form->addRow(tr("Language:"), lang);
+    form->addRow(tr("Start from:"), lang);
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     form->addRow(bb);
     connect(bb, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
@@ -1946,8 +2003,11 @@ void MainWindow::newProject()
     Project p;
     QString err;
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    bool made = Project::create(where->text(), id->text(), name->text(), &p, &err,
-                                Project::Lang(lang->currentData().toInt()));
+    const QVariant from = lang->currentData(); // a language, or a template's folder
+    const bool made = from.typeId() == QMetaType::QString
+                          ? Project::createFrom(from.toString(), where->text(), id->text(), name->text(), &p, &err)
+                          : Project::create(where->text(), id->text(), name->text(), &p, &err,
+                                            Project::Lang(from.toInt()));
     QApplication::restoreOverrideCursor();
     if (!made) {
         QMessageBox::warning(this, tr("New Project"), err);
@@ -2077,7 +2137,11 @@ bool MainWindow::openProject(const QString &dir)
     openFile(p.mainFile());
     runIssues_.clear();
     packageIssues_.clear();
+    if (pluginWindow_) {
+        pluginWindow_->clearProblems();
+    }
     refreshProblems();
+    tellPlugins("project", p.id);
     QSettings().setValue("lastProject", p.dir);
     updateTitle();
     statusBar()->showMessage(tr("Press F5 to run %1 on the simulated device.").arg(p.name));
@@ -2135,6 +2199,8 @@ CodeEditor *MainWindow::openFile(const QString &rel, bool asText)
     connect(ed, &QPlainTextEdit::textChanged, problemsTimer_, qOverload<>(&QTimer::start));
     addDocTab(ed, rel);
     attachCodeHelp(ed);
+    connect(ed, &CodeEditor::saved, this, [this, rel]() { tellPlugins("saved", rel); });
+    tellPlugins("opened", rel);
     if (canBreakIn(rel)) {
         ed->setBreakpoints(breaks_.value(rel));
         if (path == execPath_ && !frames_.isEmpty()) {
@@ -2203,7 +2269,10 @@ FormDesigner *MainWindow::openForm(const QString &rel)
     connect(d, &FormDesigner::handlerRequested, this, [this, d](int i) { goToHandler(d, i); });
     connect(d, &FormDesigner::formChanged, previewTimer_, qOverload<>(&QTimer::start));
     connect(d, &FormDesigner::formChanged, problemsTimer_, qOverload<>(&QTimer::start));
+    connect(d, &FormDesigner::saved, this, [this, rel]() { tellPlugins("saved", rel); });
+    showPluginControls(d);
     addDocTab(d, label);
+    tellPlugins("opened", rel);
     previewForm(d);
     return d;
 }
@@ -2892,6 +2961,9 @@ bool MainWindow::run()
         statusBar()->showMessage(tr("Open or make a project first."), 4000);
         return false;
     }
+    if (!saveAll() || !pluginsAllow("before_run")) {
+        return false;
+    }
     runIssues_.clear(); // the last run's and build's errors
     problemsTimer_->start();
     if (project_.isNative()) {
@@ -3053,6 +3125,8 @@ CodeEditor *MainWindow::editorFor(const QString &rel) const
 void MainWindow::setUpPlugins()
 {
     plugins_ = new Plugins(QString(), this);
+    pluginWindow_ = new PluginWindow(this);
+    plugins_->setWorld(pluginWindow_);
     connect(plugins_, &Plugins::log, this, [this](const QString &name, int level, const QString &text) {
         console_->addLine(level, name, text);
     });
@@ -3077,6 +3151,56 @@ void MainWindow::setUpPlugins()
     plugins_->refresh();
 }
 
+void MainWindow::addPluginDock(QDockWidget *d, const QString &area)
+{
+    if (area == "left" || area == "right") {
+        addDockWidget(area == "left" ? Qt::LeftDockWidgetArea : Qt::RightDockWidgetArea, d);
+        QDockWidget *files = docks_["files"];
+        if (area == "left" && dockWidgetArea(files) == Qt::LeftDockWidgetArea) {
+            tabifyDockWidget(files, d);
+        }
+        d->show();
+        if (area == "right") { // room for it under the device
+            resizeDocks({d}, {height() * 2 / 5}, Qt::Vertical);
+        }
+        return;
+    }
+    QDockWidget *front = nullptr; // what the user looks at stays in front
+    for (QDockWidget *o : docks_) {
+        if (o->isVisible() && !o->visibleRegion().isEmpty() && dockWidgetArea(o) == Qt::BottomDockWidgetArea) {
+            front = o;
+        }
+    }
+    addDockWidget(Qt::BottomDockWidgetArea, d);
+    if (dockWidgetArea(docks_["output"]) == Qt::BottomDockWidgetArea) {
+        tabifyDockWidget(docks_["output"], d);
+    }
+    d->show();
+    if (front) {
+        front->raise();
+    }
+}
+
+void MainWindow::tellPlugins(const QString &event, const QString &text)
+{
+    QTimer::singleShot(0, this, [this, event, text]() {
+        if (plugins_) {
+            plugins_->event(event, text);
+        }
+    });
+}
+
+bool MainWindow::pluginsAllow(const QString &event, const QString &text)
+{
+    QString why;
+    if (!plugins_ || plugins_->event(event, text, &why)) {
+        return true;
+    }
+    console_->addLine(3, "plugin", why);
+    statusBar()->showMessage(tr("Stopped by a plugin. %1").arg(why), 10000);
+    return false;
+}
+
 void MainWindow::managePlugins(const QString &id)
 {
     PluginsDialog d(plugins_, this);
@@ -3090,6 +3214,11 @@ void MainWindow::managePlugins(const QString &id)
 // palette finds them there.
 void MainWindow::showPluginCommands()
 {
+    for (int i = 0; i < tabs_->count(); i++) {
+        if (auto *d = qobject_cast<FormDesigner *>(tabs_->widget(i))) {
+            showPluginControls(d);
+        }
+    }
     for (QObject *o : std::as_const(pluginItems_)) {
         if (auto *a = qobject_cast<QAction *>(o)) {
             a->setVisible(false); // gone from the menus now, deleted when no longer in use
@@ -3111,6 +3240,17 @@ void MainWindow::showPluginCommands()
             continue;
         }
         QMenu *own = nullptr;
+        const auto ownMenu = [this, &own, &p]() {
+            if (!own) {
+                own = new QMenu(QString(p.name).replace('&', "&&"), pluginsMenu_);
+                pluginsMenu_->addMenu(own);
+                pluginItems_ << own;
+            }
+            return own;
+        };
+        for (QDockWidget *d : pluginWindow_->docks(h)) {
+            ownMenu()->addAction(d->toggleViewAction());
+        }
         for (const PluginCommand &c : h->commands()) {
             QMenu *menu = nullptr;
             for (QAction *top : menuBar()->actions()) {
@@ -3119,12 +3259,7 @@ void MainWindow::showPluginCommands()
                 }
             }
             if (!menu) {
-                if (!own) {
-                    own = new QMenu(QString(p.name).replace('&', "&&"), pluginsMenu_);
-                    pluginsMenu_->addMenu(own);
-                    pluginItems_ << own;
-                }
-                menu = own;
+                menu = ownMenu();
             }
             auto *a = new QAction(QString(c.title).replace('&', "&&"), menu);
             menu->addAction(a);
@@ -3294,6 +3429,7 @@ void MainWindow::onBuildDone(bool ok)
     AfterBuild next = afterBuild_;
     afterBuild_ = AfterBuild::Nothing;
     emit buildFinished(ok);
+    tellPlugins("after_build", ok ? "ok" : "failed");
     buildShown_ = false;
     buildError_.clear();
     // clangd started before the first build had no compile_commands.json: it has one now
@@ -3628,6 +3764,9 @@ void MainWindow::installAt(const QString &root)
     bool clean = checkPackageNow(true);
     checkForDevice_ = false;
     if (!clean) {
+        return;
+    }
+    if (!pluginsAllow("before_install", root)) {
         return;
     }
     QString err;

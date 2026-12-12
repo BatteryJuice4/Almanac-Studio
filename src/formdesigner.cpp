@@ -5,6 +5,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFile>
+#include <QMessageBox>
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -852,6 +853,7 @@ bool FormDesigner::save(QString *error)
             return false;
         }
         setModified(false);
+        emit saved();
         return true;
     }
     auto write = [error](const QString &path, const QByteArray &data) {
@@ -871,6 +873,7 @@ bool FormDesigner::save(QString *error)
         return false;
     }
     setModified(false);
+    emit saved();
     return true;
 }
 
@@ -965,11 +968,84 @@ void FormDesigner::fixSelection()
     sel_ = multi_.contains(sel_) ? sel_ : (multi_.isEmpty() ? -1 : multi_.last());
 }
 
+void FormDesigner::setGroups(const QVector<Group> &groups)
+{
+    for (int i = palette_->count() - 1; i >= 0; i--) {
+        if (palette_->item(i)->data(Qt::UserRole).toString().startsWith('/')) {
+            delete palette_->takeItem(i);
+        }
+    }
+    for (const Group &g : groups) {
+        auto *item = new QListWidgetItem(g.name, palette_);
+        item->setData(Qt::UserRole, "/" + g.path); // no kind starts with a slash
+        item->setToolTip(tr("A group of controls from %1").arg(g.plugin));
+        QFont f = item->font();
+        f.setItalic(true);
+        item->setFont(f);
+    }
+}
+
+void FormDesigner::placeGroup(const QString &path, QPoint at)
+{
+    QFile f(path);
+    Form g;
+    QString err;
+    if (!f.open(QIODevice::ReadOnly) || !Form::fromJson(f.read(1 << 20), &g, &err)) {
+        QMessageBox::warning(this, tr("Controls"), err.isEmpty() ? tr("Cannot read %1.").arg(path) : err);
+        return;
+    }
+    QRect box;
+    bool plain = true; // nothing that only fits on the form itself
+    for (const FormControl &c : std::as_const(g.controls)) {
+        plain = plain && c.kind != "pane" && c.kind != "tabs" && c.kind != "split" && c.pane.isEmpty() &&
+                c.split.isEmpty() && c.tabs.isEmpty();
+        if (c.pane.isEmpty() && c.split.isEmpty()) {
+            box |= c.r;
+        }
+    }
+    // inside the form where it fits
+    at.setX(qBound(0, at.x(), qMax(0, Form::kDesign - box.width())));
+    at.setY(qBound(0, at.y(), qMax(0, Form::kDesign - box.height())));
+    QString tabs;
+    int tab = 1;
+    for (const FormControl &t : std::as_const(form_.controls)) {
+        if (plain && t.kind == "tabs" && isShown(t) && at.y() > t.rectFor(area_).bottom()) {
+            tabs = t.name; // on the tab shown there, as a single control
+            tab = shownTab(t);
+            break;
+        }
+    }
+    QList<int> made;
+    edit([&](Form &form) {
+        made = form.add(g, at);
+        for (int i : std::as_const(made)) {
+            if (!tabs.isEmpty()) {
+                form.controls[i].tabs = tabs;
+                form.controls[i].tab = tab;
+            }
+        }
+    });
+    if (made.isEmpty()) {
+        undo();
+        QMessageBox::warning(this, tr("Controls"),
+                             tr("There is no room for them: a form has at most %1 controls.").arg(Form::kMaxControls));
+        return;
+    }
+    select(made.first());
+    for (int i = 1; i < made.size(); i++) {
+        toggleSelect(made[i]);
+    }
+}
+
 void FormDesigner::place(QPoint at)
 {
     QString kind = placing_;
     placing_.clear();
     palette_->clearSelection();
+    if (kind.startsWith('/')) {
+        placeGroup(kind.mid(1), at);
+        return;
+    }
     FormControl c = form_.make(kind, at);
     // In a pane's view: in its content, where it shows now.
     QString pane = kind == "pane" ? QString() : paneAt(at);
