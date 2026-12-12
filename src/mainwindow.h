@@ -31,6 +31,8 @@ class QTreeView;
 class SimDevice;
 class SimView;
 
+class Plugins;
+
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -100,12 +102,18 @@ class MainWindow : public QMainWindow
         return ws_;
     }
 
+    Plugins *plugins() // the tests drive it
+    {
+        return plugins_;
+    }
+
   signals:
     void outputLine(int level, const QString &tag, const QString &message); // the app's and builds'
     void buildFinished(bool ok);
 
   protected:
     void closeEvent(QCloseEvent *e) override;
+    bool eventFilter(QObject *o, QEvent *e) override; // a plugin folder dropped anywhere
 
   private:
     friend class StudioTools; // mcptools.h: AI programs' tools act on the window
@@ -237,6 +245,9 @@ class MainWindow : public QMainWindow
     void onResumed();
     void showFrame(int index);
     void updateDebugActions();
+    void setUpPlugins();
+    void showPluginCommands(); // in the menus
+    void managePlugins(const QString &id = QString());
     void useDeviceFor(const Project &p); // inside Studio, or on its own for C and Rust
     bool startOnDevice();                // install the project and start it
     void installAt(const QString &root); // the card, after a device build for native apps
@@ -270,6 +281,10 @@ class MainWindow : public QMainWindow
     QLabel *speedLabel_ = nullptr;
     class PerfPanel *perf_ = nullptr;
     bool gdbNoted_ = false;
+    Plugins *plugins_ = nullptr;
+    QMenu *pluginsMenu_ = nullptr;
+    QList<QObject *> pluginItems_; // their actions and menus
+    QStringList pluginsSeen_;      // new ones spoken of
     QAction *runAct_, *stopAct_;
     QTimer *previewTimer_;
     bool previewing_ = false, previewAny_ = false;

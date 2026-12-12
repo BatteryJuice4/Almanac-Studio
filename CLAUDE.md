@@ -227,7 +227,10 @@ temporary breakpoint on each of its functions, and Rust's own printers show stri
 lists. gdb never gets the network (debuginfod off) or the user's .gdbinit. Without gdb the
 app runs the same way and a crash is only reported. `tests/test_gdb.cpp`
 (`STUDIO_TEST_RUST_GDB=` a built Rust project for its Rust part). macOS and Windows: no
-debugger for native apps yet (lldb would be the macOS way). Next: plugins.
+debugger for native apps yet (lldb would be the macOS way). **Plugins, phase 1 (the loader) done 2026-12-11**
+(`docs/plugins.md` "What works now"). Bindings never raise a Lua error while a C++ object
+is alive (Lua jumps over destructors). Next: plugins' phase 2 (panels, Problems, templates,
+hooks, project, editor and device calls, helpers).
 
 Plan in `docs/plugins.md`. Plugins in sandboxed Lua plus helper programs (JSON over
 stdin/stdout, with permission); first kinds: commands and panels, linters, templates and

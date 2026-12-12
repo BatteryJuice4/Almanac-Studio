@@ -15,6 +15,8 @@
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QDir>
+#include <QMimeData>
+#include <QDropEvent>
 #include <QDirIterator>
 #include <QActionGroup>
 #include <QFileDialog>
@@ -79,6 +81,8 @@
 #include "storeclient.h"
 #include "packagecheck.h"
 #include "perfpanel.h"
+#include "plugins.h"
+#include "pluginsdialog.h"
 #include "luacheck.h"
 #include "manifest.h"
 #include "simdevice.h"
@@ -657,6 +661,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     restoreGeometry(QSettings().value("window/geometry").toByteArray());
     updateTitle();
     statusBar()->showMessage(tr("Open or make a project to start."));
+    setAcceptDrops(true);
+    setUpPlugins();
 }
 
 MainWindow::~MainWindow()
@@ -894,6 +900,7 @@ void MainWindow::buildMenus()
     const QList<QPair<QString, QString>> kinds = {
         {QString(), tr("As Fast as This Computer")},
         {"rev1", tr("Like Almanac Rev 1")},
+        {"rev1-300", tr("Like Rev 1 at 300 MHz (To Try)")},
         {"rev0", tr("Like Almanac Rev 0")},
         {"picoplus2w", tr("Like the Pico Plus 2 W Test Board")},
     };
@@ -940,6 +947,10 @@ void MainWindow::buildMenus()
             console_->addNote(tr("The simulated device was erased."));
         }
     });
+
+    pluginsMenu_ = menuBar()->addMenu(tr("P&lugins"));
+    pluginsMenu_->addAction(tr("&Manage Plugins..."), this, [this]() { managePlugins(); });
+    pluginsMenu_->addSeparator();
 
     QMenu *help = menuBar()->addMenu(tr("&Help"));
     help->addAction(tr("Guide (Making Apps for Almanac)"), QKeySequence(Qt::CTRL | Qt::Key_F1),
@@ -3037,6 +3048,116 @@ CodeEditor *MainWindow::editorFor(const QString &rel) const
 }
 
 // Every menu command ("Run ▸ Run Tests"), and the project's files.
+// ---- Plugins (plugins.h) -------------------------------------------------------------------
+
+void MainWindow::setUpPlugins()
+{
+    plugins_ = new Plugins(QString(), this);
+    connect(plugins_, &Plugins::log, this, [this](const QString &name, int level, const QString &text) {
+        console_->addLine(level, name, text);
+    });
+    connect(plugins_, &Plugins::notify, this, [this](const QString &name, const QString &text) {
+        statusBar()->showMessage(name + ": " + text, 10000);
+        console_->addLine(1, name, text);
+    });
+    connect(plugins_, &Plugins::changed, this, [this]() {
+        showPluginCommands();
+        for (const PluginInfo &p : plugins_->list()) {
+            const bool waits = p.error.isEmpty() && plugins_->isOn(p.id) && !plugins_->toApprove(p).isEmpty();
+            const QString key = p.id + '\n' + p.version;
+            if ((waits || (p.error.isEmpty() && plugins_->isNew(p.id))) && !pluginsSeen_.contains(key)) {
+                pluginsSeen_ << key;
+                console_->addNote(waits ? tr("The plugin %1 asks for more than before: see Plugins > Manage Plugins.")
+                                              .arg(p.name)
+                                        : tr("A new plugin, %1: turn it on in Plugins > Manage Plugins.").arg(p.name));
+            }
+        }
+    });
+    qApp->installEventFilter(this);
+    plugins_->refresh();
+}
+
+void MainWindow::managePlugins(const QString &id)
+{
+    PluginsDialog d(plugins_, this);
+    if (!id.isEmpty()) {
+        d.select(id);
+    }
+    d.exec();
+}
+
+// Each plugin's commands: in the menu it names, or in its own under Plugins. The command
+// palette finds them there.
+void MainWindow::showPluginCommands()
+{
+    for (QObject *o : std::as_const(pluginItems_)) {
+        if (auto *a = qobject_cast<QAction *>(o)) {
+            a->setVisible(false); // gone from the menus now, deleted when no longer in use
+            a->setShortcut(QKeySequence());
+        } else if (auto *m = qobject_cast<QMenu *>(o)) {
+            m->menuAction()->setVisible(false);
+        }
+        o->deleteLater();
+    }
+    pluginItems_.clear();
+    QList<QKeySequence> used;
+    for (const QAction *a : findChildren<QAction *>()) {
+        used << a->shortcuts();
+    }
+    const auto plain = [](QString t) { return t.remove(QRegularExpression("&(?!&)")); };
+    for (const PluginInfo &p : plugins_->list()) {
+        PluginHost *h = p.error.isEmpty() ? plugins_->host(p.id) : nullptr;
+        if (!h) {
+            continue;
+        }
+        QMenu *own = nullptr;
+        for (const PluginCommand &c : h->commands()) {
+            QMenu *menu = nullptr;
+            for (QAction *top : menuBar()->actions()) {
+                if (top->menu() && !c.menu.isEmpty() && plain(top->text()) == c.menu && top->menu() != pluginsMenu_) {
+                    menu = top->menu();
+                }
+            }
+            if (!menu) {
+                if (!own) {
+                    own = new QMenu(QString(p.name).replace('&', "&&"), pluginsMenu_);
+                    pluginsMenu_->addMenu(own);
+                    pluginItems_ << own;
+                }
+                menu = own;
+            }
+            auto *a = new QAction(QString(c.title).replace('&', "&&"), menu);
+            menu->addAction(a);
+            const QKeySequence key(c.key);
+            if (!key.isEmpty() && !used.contains(key)) { // Studio's own keys stay
+                a->setShortcut(key);
+                used << key;
+            }
+            connect(a, &QAction::triggered, h, [h, id = c.id]() { h->runCommand(id); });
+            pluginItems_ << a;
+        }
+    }
+}
+
+bool MainWindow::eventFilter(QObject *o, QEvent *e)
+{
+    if (e->type() == QEvent::DragEnter || e->type() == QEvent::DragMove || e->type() == QEvent::Drop) {
+        auto *w = qobject_cast<QWidget *>(o);
+        auto *d = static_cast<QDropEvent *>(e);
+        const QList<QUrl> urls = w && w->window() == this ? d->mimeData()->urls() : QList<QUrl>();
+        if (urls.size() == 1 && urls[0].isLocalFile() && QFile::exists(urls[0].toLocalFile() + "/plugin.json")) {
+            d->acceptProposedAction();
+            if (e->type() == QEvent::Drop) {
+                // not from inside the drop: the file manager waits for its end
+                const QString dir = urls[0].toLocalFile();
+                QTimer::singleShot(0, this, [this, dir]() { PluginsDialog::installFolder(plugins_, dir, this); });
+            }
+            return true;
+        }
+    }
+    return QMainWindow::eventFilter(o, e);
+}
+
 void MainWindow::showPalette(const QString &start)
 {
     QList<CommandPalette::Entry> entries;

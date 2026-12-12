@@ -1,6 +1,6 @@
 # Plugins for Almanac Studio (plan)
 
-Status: **plan only, nothing built yet** (user, 2026-12-11). This page holds the choices
+Status: **phase 1 (the loader) done 2026-12-11**, the rest is a plan. This page holds the choices
 made and the steps to build them. Change it as decisions are made.
 
 ## What plugins are for
@@ -109,9 +109,25 @@ get a mark on their page.
   freeze Studio. Long work goes into a helper, or into steps through `studio.later`.
 - Errors go to the Output with the plugin's name, file and line. A plugin that fails
   three times in a row turns itself off and says so.
-- To check first: whether the OS's Lua build (in `pda_simlib`, set up for the device)
-  can make a separate host state with our allocator, or whether Studio needs its own
-  copy of Lua 5.4.7 built for the PC.
+- The OS's own Lua build makes these states, with our allocator (checked 2026-12-11).
+  `setmetatable` refuses `__gc`, whose functions would run without the time limit.
+
+## What works now (phase 1)
+
+`src/plugins.{h,cpp}` (package, sandbox, which are on), `src/pluginsdialog.{h,cpp}`,
+`tests/test_plugins.cpp`. In a plugin's `main.lua`:
+
+| Call | |
+|---|---|
+| `studio.command{id=, title=, run=, menu=, key=}` | a command in Plugins ▸ (its name), or in the menu `menu` names ("Project"); also in the command palette. A key Studio or another plugin has already isn't taken |
+| `studio.log(...)`, `print(...)` | a line in the Output tab |
+| `studio.notify(text)` | the same, and in the status bar |
+| `studio.later(ms, fn)` | calls `fn` once, later |
+| `studio.setting(name, default)`, `studio.set_setting(name, value)` | kept between runs: texts, numbers, true or false |
+| `studio.api`, `studio.plugin.id/name/version` | |
+| `require("lib.words")` | the plugin's own `lib/words.lua` |
+
+The permissions are asked for and kept already; the calls they allow come with phase 2.
 
 ## API version 1 (`studio.*`)
 
@@ -180,7 +196,7 @@ Planned so nothing has to change in the formats:
 
 ## Phases
 
-1. **The loader.** Packages, the Lua sandbox with limits, permissions, Manage Plugins,
+1. **The loader** (done 2026-12-11)**.** Packages, the Lua sandbox with limits, permissions, Manage Plugins,
    Install from Folder and drag and drop, commands in the Plugins menu and the palette, `studio.log`.
 2. **The first kinds.** Panels, Problems, templates and form controls, build and run
    hooks, project and editor calls, the device, helpers.

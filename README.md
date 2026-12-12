@@ -84,6 +84,11 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
 - **Memory and Speed** (2026-12-11): a tab with the running app's memory as a live graph,
   and how long each tap, drag and timer would take on the device (processor, display,
   storage), even while the app runs at this computer's speed.
+- **Plugins** (2026-12-11, the first part): small Lua add-ons, each a folder. Drop one on
+  the window, see what it asks for, and turn it on; its commands appear in the menus and the
+  command palette. **Plugins ▸ Manage Plugins...** turns them on and off, installs and
+  removes. They run in a sandbox with limits on memory and time. How to write one, and what
+  is still to come: [docs/plugins.md](docs/plugins.md).
 - **AI programs** (2026-12-11, `docs/ai.md`): File ▸ Preferences ▸ AI ▸ **Let AI
   programs use Studio**. Any AI program that speaks MCP (the Model Context Protocol) can
   then use Studio's tools: read and search the open project, Problems, the SDK guide,

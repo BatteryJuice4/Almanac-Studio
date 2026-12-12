@@ -135,7 +135,8 @@ class TestPerf : public QObject
             QTRY_VERIFY(panel->memory()->last().used > before + (i + 1) * 480000u);
         }
         QTRY_VERIFY(row(panel, "Tap")->text(6).startsWith("+"));
-        QVERIFY(row(panel, "Tap")->data(4, Qt::UserRole).toDouble() > 20); // it drew
+        const double drew = row(panel, "Tap")->data(4, Qt::UserRole).toDouble();
+        QVERIFY2(drew > 1 && drew < 40, qPrintable(QString::number(drew))); // only what changed
         QVERIFY(panel->memory()->last().peak >= panel->memory()->last().used);
         shot(&w, "perf-script.png");
 
