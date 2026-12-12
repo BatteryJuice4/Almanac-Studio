@@ -787,7 +787,8 @@ const QSet<QString> &callbacks()
     static const QSet<QString> k = {"start",     "stop",  "draw",    "pen_down", "pen_move",
                                     "pen_up",    "key",   "key_up",  "char",     "menu",
                                     "control",   "timer", "sort",    "cell",     "row_menu",
-                                    "row_moved", "net",   "fetched", "module"};
+                                    "row_moved", "net",   "fetched", "module",
+                                    "feature"};
     return k;
 }
 } // namespace

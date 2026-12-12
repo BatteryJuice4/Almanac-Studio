@@ -209,7 +209,7 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
 
   ![The form designer](docs/designer.png)
 - **Project menu:** *App Details* (a section of Project Settings) edits `manifest.json` (name, version, author, API,
-  categories, screen, network, languages and the app's name in each) and warns about anything the device would cut off or refuse;
+  categories, screen, network, the device's parts it needs or can use, languages and the app's name in each) and warns about anything the device would cut off or refuse;
   *App Icon* (another section) draws `icon.pbm` (1-bit, up to 32 × 32: pencil, fill, move, invert, undo,
   previews as the launcher shows it; opening `icon.pbm` in the file list does the same);
   *Check Package* lists problems against the device's package rules (Run checks too, and
@@ -217,7 +217,8 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   own parser, and manifests may be up to 4 KB; Lua that calls `pda.fetch` or
   `pda.connect` without `"net": true`, revision 29, is a warning, and so are the record
   calls without `"records": true`, revision 31, and reading the GPS tracks without
-  `"tracks": true`, revision 32, and string files that miss texts, revision 33);
+  `"tracks": true`, revision 32, `pda.location` without `"uses"`, revision 37, and string files that miss
+  texts, revision 33);
   *Add String Files* writes `lang/<tag>.txt` for each language in App Details'
   *Languages* (the default one with every key the code passes to `pda.tr`, the others
   with its lines to translate); *Install to Card* copies the app onto a mounted Almanac card (USB

@@ -93,6 +93,14 @@ class SimDevice : public QObject
     }
     QString speedText() const; // "rev1: 27.4x slower than this PC (estimate); ..."
 
+    // The simulated device's own parts (os/docs/porting.md), from the next start: what is
+    // built in, by the names of `exp insert`, and the features it lacks, by pda.feature's.
+    void setParts(const QStringList &builtin, const QStringList &without)
+    {
+        builtin_ = builtin.join(',').toUtf8();
+        without_ = without.join(',').toUtf8();
+    }
+
     QImage frame() const; // the panel as last drawn
 
     // The debugger (os/sim/simlib.h): breakpoints on "<id>/<file>.lua" lines (kept
@@ -145,6 +153,7 @@ class SimDevice : public QObject
     mutable QMutex mutex_;
     QImage frame_;
     QByteArray dataUtf8_, appUtf8_, panelUtf8_, speedUtf8_;
+    QByteArray builtin_, without_, runBuiltin_, runWithout_; // the second two: this run's
     QString speed_;
     bool color_ = false;
     QString nativeDir_, nativeId_;

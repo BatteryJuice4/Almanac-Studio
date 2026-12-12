@@ -198,7 +198,7 @@ bool pluginMayCommand(const QString &text)
     static const QSet<QString> fine{
         "app",     "audio",   "backlight", "bt",     "cell",  "down",    "env",    "exp",
         "fprint",  "gps",     "ir",        "irda",   "kbd",   "key",     "light",  "mail",
-        "maker",   "mesh",    "move",      "nfc",    "phone", "power",   "reboot", "serial",
+        "maker",   "mesh",    "move",      "nfc",    "part",  "phone", "power",   "reboot", "serial",
         "setting", "settime", "sleep",     "stroke", "tap",   "thermal", "type",   "tz",
         "up",      "usb",     "weather",   "wheel",  "wifi"};
     for (const QChar c : text) {

@@ -203,6 +203,12 @@ QVector<PackageIssue> checkPackage(const Project &p, bool forDevice)
                                           "Details: Records): every call will answer \"not "
                                           "allowed\"."));
                 }
+                if (haveManifest && !m.uses.contains("location") && text.contains("pda.location")) {
+                    warn(rel, QObject::tr("It asks where the device is, but the manifest's "
+                                          "\"uses\" doesn't list \"location\" (App Details: "
+                                          "Device parts): neither the Store nor the device can "
+                                          "tell people that it wants a GPS."));
+                }
                 static const QRegularExpression trackCall(
                     R"(pda\.(documents|document_size|read_document)\(\s*["']track["'])");
                 if (haveManifest && !m.tracks && QString::fromUtf8(text).contains(trackCall)) {

@@ -6,10 +6,13 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTemporaryDir>
+#include <QComboBox>
+#include <QTableWidget>
 #include <QtTest>
 
 #include "langfiles.h"
 #include "manifest.h"
+#include "manifestdialog.h"
 #include "packagecheck.h"
 #include "pbmicon.h"
 #include "project.h"
@@ -162,6 +165,29 @@ class TestPackage : public QObject
         QCOMPARE(back.languages, (QStringList{"en", "de", "fr"}));
         QCOMPARE(back.names.value("de").toString(), QString("Zähler"));
         QVERIFY(back.problems().isEmpty());
+        // The device's parts (revision 37).
+        m.uses = QJsonObject{{"location", "needed"}, {"camera", "optional"}};
+        QVERIFY(m.save(path, &err));
+        QVERIFY(Manifest::load(path, &back, &err));
+        QCOMPARE(back.uses, m.uses);
+        QVERIFY(back.problems().isEmpty());
+        {
+            ManifestDialog d(path, "counter"); // App Details keeps them, and drops one set to "Not used"
+            QCOMPARE(d.current().uses, m.uses);
+            auto *t = d.findChild<QTableWidget *>("uses");
+            QVERIFY(t && t->rowCount() == Manifest::features().size());
+            for (int r = 0; r < t->rowCount(); r++) {
+                if (t->item(r, 0)->data(Qt::UserRole) == "camera") {
+                    static_cast<QComboBox *>(t->cellWidget(r, 1))->setCurrentIndex(0);
+                }
+            }
+            QCOMPARE(d.current().uses, (QJsonObject{{"location", "needed"}}));
+        }
+        m.uses = QJsonObject{{"telepathy", "needed"}, {"nfc", "maybe"}};
+        const QString parts = m.problems().join("\n");
+        QVERIFY(parts.contains("\"telepathy\" in \"uses\" isn't"));
+        QVERIFY(parts.contains("neither \"needed\" nor \"optional\" for nfc"));
+        m.uses = QJsonObject();
         // Tags as the device reads them (os/lang.c).
         QCOMPARE(Manifest::normTag("DE_ch"), QString("de-CH"));
         QCOMPARE(Manifest::normTag("sr-latn"), QString("sr-Latn"));
@@ -250,6 +276,14 @@ class TestPackage : public QObject
         write(p.path("a/map.lua"), "local m = pda.documents('map')\n");
         v = checkPackage(p);
         QVERIFY(!has(v, PackageIssue::Warning, "a/map.lua", "tracks"));
+        // Where it is (revision 37): "uses" says so.
+        write(p.path("a/map.lua"), "return pda.location()\n");
+        v = checkPackage(p);
+        QVERIFY(has(v, PackageIssue::Warning, "a/map.lua", "\"location\""));
+        write(p.path("manifest.json"), R"({"name": "Check", "version": "1.0", "api": 1, "net": true,)"
+                                       R"( "records": true, "uses": {"location": "optional"}})");
+        v = checkPackage(p);
+        QVERIFY(!has(v, PackageIssue::Warning, "a/map.lua", "location"));
         QFile::remove(p.path("a/map.lua"));
 
         QFile::remove(p.path("icon.pbm"));
@@ -339,5 +373,5 @@ class TestPackage : public QObject
     }
 };
 
-QTEST_GUILESS_MAIN(TestPackage)
+QTEST_MAIN(TestPackage)
 #include "test_package.moc"

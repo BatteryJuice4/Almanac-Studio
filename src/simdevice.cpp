@@ -61,7 +61,7 @@ void SimDevice::startAway()
         a->server.close(); // only the one
         connect(a->sock, &QLocalSocket::readyRead, this, &SimDevice::readAway);
         tell(DeviceLink::pack(DeviceLink::Start, dataUtf8_, appUtf8_, panelUtf8_, color_, speed_.toUtf8(),
-                              !speed_.isEmpty()));
+                              !speed_.isEmpty(), builtin_, without_));
         tell(a->early);
         a->early.clear();
     });
@@ -261,6 +261,10 @@ void SimDevice::start(const QString &app, const QString &panel, bool color)
     }
     opt.device = speed_.isEmpty() ? nullptr : speedUtf8_.constData();
     opt.device_speed = !speed_.isEmpty();
+    runBuiltin_ = builtin_;
+    runWithout_ = without_;
+    opt.builtin = runBuiltin_.isEmpty() ? nullptr : runBuiltin_.constData();
+    opt.without = runWithout_.isEmpty() ? nullptr : runWithout_.constData();
     running_ = true;
     int run = ++runs_;
     emit runningChanged(true);

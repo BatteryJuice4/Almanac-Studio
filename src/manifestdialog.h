@@ -38,6 +38,7 @@ class ManifestDialog : public QDialog
     QCheckBox *net_;
     QCheckBox *records_;
     QCheckBox *tracks_;
+    QTableWidget *uses_; // a row per part, with a choice
     QLineEdit *langs_;
     QTableWidget *names_;
     QLabel *problems_;

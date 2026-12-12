@@ -3,6 +3,7 @@
 #include "theme.h"
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFileInfo>
 #include <QFormLayout>
@@ -18,6 +19,8 @@
 #include <QSpinBox>
 #include <QTableWidget>
 #include <QVBoxLayout>
+
+#include <algorithm>
 
 ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *parent)
     : QDialog(parent), path_(path)
@@ -106,6 +109,39 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
                            "the user has been, so the device asks the first time; without it "
                            "the calls answer \"not allowed\"."));
 
+    auto features = Manifest::features(); // those it uses first
+    std::stable_partition(features.begin(), features.end(),
+                          [this](const auto &f) { return base_.uses.contains(f.first); });
+    uses_ = new QTableWidget(int(features.size()), 2);
+    uses_->setObjectName("uses");
+    uses_->horizontalHeader()->hide();
+    uses_->verticalHeader()->hide();
+    uses_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    uses_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    uses_->setSelectionMode(QAbstractItemView::NoSelection);
+    uses_->setToolTip(tr("The device's parts the app needs or can use (revision 37), built in "
+                         "or from a module. The Store shows them, and the device says what is "
+                         "missing when the app opens. Ask with pda.feature(name)."));
+    for (int r = 0; r < features.size(); r++) {
+        auto *it = new QTableWidgetItem(features[r].second);
+        it->setData(Qt::UserRole, features[r].first);
+        it->setToolTip(QString("pda.feature(\"%1\")").arg(features[r].first));
+        it->setFlags(Qt::ItemIsEnabled);
+        uses_->setItem(r, 0, it);
+        auto *how = new QComboBox;
+        how->addItem(tr("Not used"), QString());
+        how->addItem(tr("Can use"), QString("optional"));
+        how->addItem(tr("Needs"), QString("needed"));
+        if (base_.uses.contains(features[r].first)) { // any other word is "optional" to the device
+            how->setCurrentIndex(base_.uses.value(features[r].first).toString() == "needed" ? 2 : 1);
+        }
+        how->setFocusPolicy(Qt::StrongFocus);
+        connect(how, &QComboBox::currentIndexChanged, this, &ManifestDialog::updateProblems);
+        uses_->setCellWidget(r, 1, how);
+    }
+    uses_->verticalHeader()->setDefaultSectionSize(QComboBox().sizeHint().height());
+    uses_->setMaximumHeight(150);
+
     langs_ = new QLineEdit(base_.languages.join(", "));
     langs_->setPlaceholderText(tr("en (when empty)"));
     langs_->setToolTip(tr("The languages the app's text comes in, the default first, as tags "
@@ -142,6 +178,7 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
     form->addRow(tr("Network:"), net_);
     form->addRow(tr("Records:"), records_);
     form->addRow(tr("Tracks:"), tracks_);
+    form->addRow(tr("Device parts:"), uses_);
     form->addRow(tr("Languages:"), langs_);
     form->addRow(tr("Names:"), names_);
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel);
@@ -181,6 +218,15 @@ Manifest ManifestDialog::current() const
     m.net = net_->isChecked();
     m.records = records_->isChecked();
     m.tracks = tracks_->isChecked();
+    for (int r = 0; r < uses_->rowCount(); r++) {
+        const QString key = uses_->item(r, 0)->data(Qt::UserRole).toString();
+        const QString how = static_cast<QComboBox *>(uses_->cellWidget(r, 1))->currentData().toString();
+        if (how.isEmpty()) {
+            m.uses.remove(key);
+        } else {
+            m.uses[key] = how;
+        }
+    }
     m.languages.clear();
     for (const QString &l : langs_->text().split(QRegularExpression("[,\\s]+"),
                                                  Qt::SkipEmptyParts)) {

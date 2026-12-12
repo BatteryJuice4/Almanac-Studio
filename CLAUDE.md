@@ -391,6 +391,11 @@ name in Studio's code; every AI, Claude included, is a provider plugin or an MCP
       Revision 34 (2026-12-10): word suggestions. The designer's fields have a "Word
       suggestions" box (on by default; off writes `words = false`); `pda.words` comes
       to the editor's completion from the OS's bindings.
+      Revision 37 (2026-12-12): the device's parts (`pda.feature`). App Details' Device
+      parts table edits the manifest's `"uses"`; Check Package warns about `pda.location`
+      without it; Device ▸ Module plugs a simulated module in; Device ▸ Parts... chooses
+      what the simulated device has built in or lacks (`SimDevice::setParts`,
+      `simlib_options_t.builtin/without`, from the next run).
 - [x] Icon editor (1-bit `icon.pbm`, read as the device reads it), App Details (manifest,
       with the device's limits and `pkg_category_ok()`), Check Package (the device's
       package rules; Run stops on errors), Install to Card (a mounted card, as a USB copy

@@ -8,6 +8,7 @@
 
 extern "C" {
 #include "os/lang.h"
+#include "os/part.h"
 #include "os/pkg.h"
 #include "pda.h"
 }
@@ -21,6 +22,15 @@ QStringList Manifest::standardCategories()
 int Manifest::currentApi()
 {
     return PDA_API_VERSION;
+}
+
+QList<QPair<QString, QString>> Manifest::features()
+{
+    QList<QPair<QString, QString>> out;
+    for (int f = 1; f < PDA_FEAT_COUNT; f++) {
+        out << qMakePair(QString(part_name(f)), QString(part_title(f)));
+    }
+    return out;
 }
 
 bool Manifest::load(const QString &path, Manifest *out, QString *error)
@@ -53,6 +63,7 @@ bool Manifest::load(const QString &path, Manifest *out, QString *error)
         m.languages << v.toString();
     }
     m.names = o.take("names").toObject();
+    m.uses = o.take("uses").toObject();
     m.extra = o;
     *out = m;
     return true;
@@ -87,6 +98,9 @@ QByteArray Manifest::toJson() const
     }
     if (!names.isEmpty()) {
         o["names"] = names;
+    }
+    if (!uses.isEmpty()) {
+        o["uses"] = uses;
     }
     return QJsonDocument(o).toJson(QJsonDocument::Indented);
 }
@@ -151,6 +165,15 @@ QStringList Manifest::problems() const
             out << QObject::tr("\"%1\" is listed twice.").arg(c);
         }
         seen << c;
+    }
+    // The device's parts, as pkg_read_uses() reads them.
+    for (auto it = uses.begin(); it != uses.end(); ++it) {
+        if (!part_by_name(it.key().toUtf8().constData())) {
+            out << QObject::tr("\"%1\" in \"uses\" isn't a part the system knows: it is left out.")
+                       .arg(it.key());
+        } else if (it.value().toString() != "needed" && it.value().toString() != "optional") {
+            out << QObject::tr("\"uses\" says neither \"needed\" nor \"optional\" for %1.").arg(it.key());
+        }
     }
     // Languages, as os/pkg.c reads them.
     QStringList tags;

@@ -66,7 +66,7 @@ class Link : public QObject
 
     std::atomic<qint64> waiting_{0}; // bytes on their way to the socket's thread
     std::atomic<bool> started_{false}, gone_{false};
-    QByteArray data_, app_, panel_, device_;
+    QByteArray data_, app_, panel_, device_, builtin_, without_;
     bool color_ = false, slow_ = false;
 
   private:
@@ -89,7 +89,7 @@ class Link : public QObject
             s >> type;
             switch (type) {
             case DeviceLink::Start:
-                s >> data_ >> app_ >> panel_ >> color_ >> device_ >> slow_;
+                s >> data_ >> app_ >> panel_ >> color_ >> device_ >> slow_ >> builtin_ >> without_;
                 started_ = true;
                 break;
             case DeviceLink::Pen: {
@@ -193,6 +193,8 @@ int main(int argc, char **argv)
     opt.color = link.color_;
     opt.device = link.device_.isEmpty() ? nullptr : link.device_.constData();
     opt.device_speed = link.slow_;
+    opt.builtin = link.builtin_.isEmpty() ? nullptr : link.builtin_.constData();
+    opt.without = link.without_.isEmpty() ? nullptr : link.without_.constData();
     simlib_host_t host = {};
     host.ctx = &link;
     host.frame = onFrame;

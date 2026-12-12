@@ -4,6 +4,7 @@
 
 #include <QJsonObject>
 #include <QString>
+#include <QPair>
 #include <QStringList>
 
 struct Manifest {
@@ -26,6 +27,10 @@ struct Manifest {
     // "languages" (revision 33): the tags the app's text comes in, its default first
     // (empty: the key is left out, English only); "names": its name in other languages.
     QStringList languages;
+    // "uses" (revision 37): the device's parts the app needs ("needed") or can use
+    // ("optional"), by pda.feature's names.
+    QJsonObject uses;
+    static QList<QPair<QString, QString>> features(); // "location", "GPS": all it knows
     QJsonObject names;
     QJsonObject extra;      // other keys, written back unchanged
 

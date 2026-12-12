@@ -908,6 +908,72 @@ void MainWindow::buildMenus()
     src->addAction(tr("Battery"), this, [this]() { runCommand("power source battery"); });
     src->addAction(tr("USB"), this, [this]() { runCommand("power source usb"); });
     src->addAction(tr("Charging Pad"), this, [this]() { runCommand("power source pad"); });
+    // Parts (os/docs/porting.md): the module that is in, and what the device itself has.
+    QMenu *mod = dev->addMenu(tr("&Module"));
+    mod->addAction(tr("Take Out"), this, [this]() { runCommand("exp remove"); });
+    mod->addSeparator();
+    const QList<QPair<QString, QString>> modules = {
+        {"gps", tr("GPS")},
+        {"camera", tr("Camera")},
+        {"audio", tr("Audio")},
+        {"mesh", tr("Meshtastic Radio")},
+        {"cellular", tr("Cellular")},
+        {"env", tr("Environment Sensor")},
+        {"thermal", tr("Thermal Camera")},
+        {"fingerprint", tr("Fingerprint Reader")},
+        {"keyboard", tr("Keyboard")},
+        {"maker", tr("Maker")},
+    };
+    for (const auto &m : modules) {
+        mod->addAction(m.second, this, [this, m]() { runCommand("exp insert " + m.first); });
+    }
+    device_->setParts(QSettings().value("device/builtin").toStringList(),
+                      QSettings().value("device/without").toStringList());
+    dev->addAction(tr("&Parts..."), this, [this, modules]() {
+        QDialog d(this);
+        d.setWindowTitle(tr("The Simulated Device's Parts"));
+        auto list = [&d](const QList<QPair<QString, QString>> &items, const QStringList &on) {
+            auto *l = new QListWidget(&d);
+            for (const auto &i : items) {
+                auto *w = new QListWidgetItem(i.second, l);
+                w->setData(Qt::UserRole, i.first);
+                w->setCheckState(on.contains(i.first) ? Qt::Checked : Qt::Unchecked);
+            }
+            return l;
+        };
+        auto ticked = [](const QListWidget *l) {
+            QStringList out;
+            for (int i = 0; i < l->count(); i++) {
+                if (l->item(i)->checkState() == Qt::Checked) {
+                    out << l->item(i)->data(Qt::UserRole).toString();
+                }
+            }
+            return out;
+        };
+        auto kinds = modules;
+        kinds.removeLast(); // the Maker is only ever a module
+        auto *has = list(kinds, QSettings().value("device/builtin").toStringList());
+        auto *hasNot = list(Manifest::features(), QSettings().value("device/without").toStringList());
+        auto *grid = new QGridLayout(&d);
+        grid->addWidget(new QLabel(tr("Built into it:")), 0, 0);
+        grid->addWidget(new QLabel(tr("It does not have:")), 0, 1);
+        grid->addWidget(has, 1, 0);
+        grid->addWidget(hasNot, 1, 1);
+        auto *note = new QLabel(tr("Try your app on other devices: one may have a GPS of its own, another no "
+                                   "NFC. Used from the next run."));
+        note->setWordWrap(true);
+        grid->addWidget(note, 2, 0, 1, 2);
+        auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+        connect(bb, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+        connect(bb, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+        grid->addWidget(bb, 3, 0, 1, 2);
+        if (d.exec() == QDialog::Accepted) {
+            QSettings().setValue("device/builtin", ticked(has));
+            QSettings().setValue("device/without", ticked(hasNot));
+            device_->setParts(ticked(has), ticked(hasNot));
+            console_->addNote(tr("The device's parts change with the next run."));
+        }
+    });
     // Speed: as fast as this computer, or as slow as a device (os/docs/speed.md).
     QMenu *speed = dev->addMenu(tr("Speed"));
     auto *speeds = new QActionGroup(this);

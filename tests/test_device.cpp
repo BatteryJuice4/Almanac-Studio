@@ -69,6 +69,34 @@ class TestDevice : public QObject
         QVERIFY(dev.setSpeed(QString()));
     }
 
+    void parts()
+    {
+        // Built-in parts and missing features (os/docs/porting.md), from the next start.
+        QTemporaryDir tmp;
+        SimDevice dev(tmp.path() + "/device");
+        connect(&dev, &SimDevice::logLine, this,
+                [this](int, const QString &tag, const QString &m) { log_ << tag + ": " + m; });
+        Project app;
+        QString err;
+        QVERIFY2(Project::open(ALMANAC_OS_DIR "/tests/ui/parts/parttest.pda", &app, &err), qPrintable(err));
+        QVERIFY(QDir().mkpath(dev.cardRoot() + "/PDA/apps/parttest.pda"));
+        for (const char *f : {"main.lua", "manifest.json"}) {
+            QVERIFY(QFile::copy(app.path(f), dev.cardRoot() + "/PDA/apps/parttest.pda/" + f));
+        }
+        QImage shots[2];
+        for (int i = 0; i < 2; i++) {
+            log_.clear();
+            dev.setParts(i ? QStringList{"gps"} : QStringList(), i ? QStringList{"nfc"} : QStringList());
+            dev.start("parttest");
+            QVERIFY(waitLog("os: starting app 'parttest'"));
+            QTest::qWait(700);
+            shots[i] = dev.frame();
+            dev.stop();
+            QVERIFY2(log_.filter("unknown part").isEmpty(), qPrintable(log_.join('\n')));
+        }
+        QVERIFY(shots[0] != shots[1]); // "needs GPS" over the app, then not
+    }
+
     void runsAnApp()
     {
         QTemporaryDir tmp;
