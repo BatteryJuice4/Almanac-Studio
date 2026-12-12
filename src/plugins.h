@@ -28,11 +28,16 @@ struct PluginInfo {
     QStringList permissions;
     QJsonObject helpers; // its programs: name -> what to run (pluginhelper.h)
     QString error;       // why it can't run, or empty
+    bool trial = false;  // the one being made (Plugins::tryOut), not an installed one
 
     static PluginInfo read(const QString &dir);
+    static bool validId(const QString &id);
 };
 // What a permission allows, in plain words; empty: there is no such permission.
 QString pluginPermissionText(const QString &permission);
+
+// Every studio.* and (in its tests) test.* name, for the editor's completion.
+QStringList pluginApiNames();
 
 struct PluginCommand {
     QString id, title, menu, key;
@@ -58,6 +63,10 @@ class PluginHost : public QObject
     {
         return info_;
     }
+    lua_State *state() const
+    {
+        return L_;
+    }
     const QVector<PluginCommand> &commands() const
     {
         return commands_;
@@ -75,7 +84,7 @@ class PluginHost : public QObject
     void commandsChanged();
     void gaveUp(); // failed kMaxFails times in a row: to be turned off
 
-  private:
+  protected: // plugintest.h adds to it
     static constexpr int kMaxFails = 3;
     static PluginHost *self(lua_State *L);
     static void *alloc(void *ud, void *p, size_t osize, size_t nsize);
@@ -185,10 +194,7 @@ class Plugins : public QObject
         return list_;
     }
     const PluginInfo *find(const QString &id) const;
-    bool isOn(const QString &id) const // the user turned it on (it may wait for approval)
-    {
-        return on_.contains(id);
-    }
+    bool isOn(const QString &id) const; // the user turned it on (it may wait for approval)
     bool isRunning(const QString &id) const
     {
         return hosts_.contains(id);
@@ -202,6 +208,16 @@ class Plugins : public QObject
     // Copies a plugin's folder in, replacing the same plugin. An empty return: done.
     QString install(const QString &dir, QString *id = nullptr);
     QString remove(const QString &id); // its folder goes to the trash
+    // Runs the plugin being made from its own folder, in place of an installed one with the
+    // same id, and again whenever its files change, until endTrial(). `agreed`: what the user
+    // lets it do, kept for that folder.
+    void tryOut(const QString &dir, const QStringList &agreed);
+    void endTrial();
+    QStringList triedWith(const QString &dir) const; // what was agreed to for that folder
+    const QString &trialDir() const // empty: none
+    {
+        return trialDir_;
+    }
     PluginHost *host(const QString &id) const
     {
         return hosts_.value(id);
@@ -214,11 +230,14 @@ class Plugins : public QObject
     void changed(); // the list, or what is on or runs
     void log(const QString &plugin, int level, const QString &text);
     void notify(const QString &plugin, const QString &text);
+    void trying();        // the plugin being made is about to start, the first time or again
+    void tried(bool ran); // it did, or failed
 
   private:
     void run(const PluginInfo &p);
     void stop(const QString &id);
     void save() const;
+    QString version(const PluginInfo &p) const; // changes when it must be started again
 
     QString root_;
     QVector<PluginInfo> list_;
@@ -229,4 +248,6 @@ class Plugins : public QObject
     QFileSystemWatcher watcher_;
     QTimer soon_;
     PluginWorld *world_ = nullptr;
+    QString trialDir_;
+    QJsonObject tried_; // a plugin project's folder -> the permissions agreed to
 };

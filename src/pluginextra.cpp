@@ -326,6 +326,19 @@ int PluginHost::lHttp(lua_State *L)
             if (!h->net_) {
                 h->net_ = new QNetworkAccessManager(h);
             }
+            if (h->world_->web(str(L, 1), [h, ref](int status, const QByteArray &answer) {
+                    h->answer(ref, [status, answer](lua_State *l) {
+                        if (status > 0) {
+                            lua_pushinteger(l, status);
+                        } else {
+                            lua_pushnil(l);
+                        }
+                        push(l, answer);
+                        return 2;
+                    });
+                })) {
+                return 0;
+            }
             h->requests_++;
             QNetworkReply *reply = h->net_->sendCustomRequest(
                 r,

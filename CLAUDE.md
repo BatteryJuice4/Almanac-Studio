@@ -234,8 +234,11 @@ Problems, templates, control groups, hooks, project, editor and device calls, qu
 web, helpers): plugins reach Studio only through `PluginWorld`; their device commands are
 an allow-list in `PluginWindow::command` (some simulator commands open files on this
 computer: never add one of those). moc can't read long raw strings in a test: plugin code
-lives in `tests/plugins/`. Next: phase 3 (making plugins: the project kind, tests, the
-guide chapter, three examples).
+lives in `tests/plugins/`. **Phase 3 done 2026-12-11**: a plugin is a
+project (`Project::plugin`, no `.pda`), Run is `Plugins::tryOut` (agreed to once a folder,
+loaded again on any change), tests by `--run-plugin-tests` (`plugintest.cpp`), template and
+examples in `plugins/`, the guide's chapter in the OS repo. A new `studio.*` call joins
+`pluginApiNames()`, that chapter and `checkPlugin`. Next: phase 4 (sharing).
 
 Plan in `docs/plugins.md`. Plugins in sandboxed Lua plus helper programs (JSON over
 stdin/stdout, with permission); first kinds: commands and panels, linters, templates and

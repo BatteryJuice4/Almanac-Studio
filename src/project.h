@@ -2,6 +2,7 @@
 // device installs it (os/sdk/README.md, "Packages"). A Lua app has main.lua; a native app
 // (os/sdk/include/pda_native.h) has its sources (C: CMakeLists.txt + src/, Rust:
 // Cargo.toml + src/) and is built into app.so (simulator) and app.bin (device).
+// A plugin for Studio is a project too: a folder with plugin.json (plugins.h) and Lua code.
 #pragma once
 
 #include <QString>
@@ -15,6 +16,7 @@ struct Project {
     QString name; // the manifest's "name" (or the id)
     Lang lang = Lang::Lua;
     QString native; // the manifest's "native" (app.bin) for C and Rust apps
+    bool plugin = false; // a plugin for Studio, not an app (its language is Lua)
 
     bool isOpen() const
     {
@@ -38,7 +40,13 @@ struct Project {
     // dot files.
     QStringList packageFiles(bool forDevice) const;
 
-    // Opens a package folder; false and *error if it is not one.
+    // The folder's name: "<id>.pda", a plugin's "<id>".
+    QString folderName() const
+    {
+        return plugin ? id : id + ".pda";
+    }
+
+    // Opens a package folder or a plugin's; false and *error if it is neither.
     static bool open(const QString &dir, Project *out, QString *error);
     // Makes a new package <parent>/<id>.pda from the template; false and *error on
     // failure (bad id, folder exists, cannot write).
@@ -49,9 +57,12 @@ struct Project {
     // in its text files filled in.
     static bool createFrom(const QString &templateDir, const QString &parent, const QString &id, const QString &name,
                            Project *out, QString *error);
+    // A new plugin <parent>/<id>, from plugins/template.
+    static bool createPlugin(const QString &parent, const QString &id, const QString &name, Project *out,
+                             QString *error);
     // A template file's text with %NAME% and %ID% filled in; data that isn't text as it is.
     static QByteArray fillTemplate(const QByteArray &data, const QString &id, const QString &name);
-    // A copy of the whole project (sources too, not build output) as <parent>/<id>.pda.
+    // A copy of the whole project (sources too, not build output) as <parent>/<folderName()>.
     bool copyTo(const QString &parent, QString *error) const;
     // The device's rule: 1-24 characters of a-z, 0-9, '-', '_'.
     static bool validId(const QString &id);
@@ -81,3 +92,5 @@ SourceLocation findLocation(const QString &text, const QString &id);
 // A place in a compiler's message: "src/main.c:12:5: error: ..." (GCC, Clang, with an
 // absolute or package-relative path) or "  --> src/lib.rs:12:5" (rustc).
 SourceLocation findBuildLocation(const QString &line, const QString &projectDir);
+// A place in a plugin's error: "main.lua:12: ...", for a file the plugin's folder has.
+SourceLocation findPluginLocation(const QString &text, const QString &pluginDir);

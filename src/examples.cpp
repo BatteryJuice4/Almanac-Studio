@@ -1,5 +1,6 @@
 // examples.cpp — see examples.h.
 #include "examples.h"
+#include "plugins.h"
 
 #include <QDir>
 #include <QDirIterator>
@@ -130,7 +131,8 @@ bool exampleAt(const QString &dir, Example *out)
     e.dir = p.dir;
     e.name = p.name;
     e.lang = p.lang;
-    e.about = describeSource(readText(p.path(p.mainFile())));
+    e.plugin = p.plugin;
+    e.about = p.plugin ? PluginInfo::read(p.dir).description.section(". ", 0, 0) : describeSource(readText(p.path(p.mainFile())));
     e.copyId = p.id;
     // A Rust example of the same name as a Lua or C one ("birds") gets its own copy.
     if (p.lang == Project::Lang::Rust && QFileInfo::exists(osExamples() + "/" + p.id + ".pda") &&
@@ -154,6 +156,10 @@ QList<Example> listExamples()
     if (!sdk.isEmpty()) {
         dirs << folders(sdk + "/examples") << folders(sdk + "/tests");
     }
+    QDirIterator plugins(QStringLiteral(ALMANAC_STUDIO_DIR "/plugins/examples"), QDir::Dirs | QDir::NoDotAndDotDot);
+    while (plugins.hasNext()) {
+        dirs << plugins.next();
+    }
     QList<Example> out;
     for (const QString &d : dirs) {
         Example e;
@@ -162,6 +168,9 @@ QList<Example> listExamples()
         }
     }
     std::stable_sort(out.begin(), out.end(), [](const Example &a, const Example &b) {
+        if (a.plugin != b.plugin) {
+            return b.plugin;
+        }
         if (a.lang != b.lang) {
             return langOrder(a.lang) < langOrder(b.lang);
         }
@@ -230,7 +239,7 @@ QString standaloneCargoToml(const QString &text, const QString &srcDir, const QS
 
 bool exampleCopied(const Example &e, const QString &parent)
 {
-    return QFileInfo::exists(parent + "/" + e.copyId + ".pda");
+    return QFileInfo::exists(parent + "/" + e.folderName(e.copyId));
 }
 
 bool copyExample(const Example &e, const QString &parent, QString *target, QString *error, bool fresh)
@@ -241,12 +250,12 @@ bool copyExample(const Example &e, const QString &parent, QString *target, QStri
         for (number = 2;; number++) {
             QString suffix = QString("-%1").arg(number);
             id = e.copyId.left(24 - int(suffix.size())) + suffix;
-            if (!QFileInfo::exists(parent + "/" + id + ".pda")) {
+            if (!QFileInfo::exists(parent + "/" + e.folderName(id))) {
                 break;
             }
         }
     }
-    *target = parent + "/" + id + ".pda";
+    *target = parent + "/" + e.folderName(id);
     if (QFileInfo::exists(*target)) {
         return true; // made before: the user's copy, maybe changed
     }
@@ -259,7 +268,7 @@ bool copyExample(const Example &e, const QString &parent, QString *target, QStri
         return false;
     }
     if (number > 0) { // "Tally 2": told apart in the lists (the manifest's own text kept)
-        QFile m(*target + "/manifest.json");
+        QFile m(*target + (e.plugin ? "/plugin.json" : "/manifest.json"));
         if (m.open(QIODevice::ReadOnly)) {
             QString text = QString::fromUtf8(m.readAll());
             m.close();

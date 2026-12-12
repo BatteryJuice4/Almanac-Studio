@@ -86,6 +86,8 @@ class CodeEditor : public QPlainTextEdit
 
     // The API names offered after "pda." (from the OS's Lua bindings).
     static void setApiNames(const QStringList &names);
+    // A plugin's code: studio.* and test.* instead of pda.*.
+    static void setPluginCode(bool on);
 
     int lineNumberWidth() const;
     void paintLineNumbers(QPaintEvent *e);

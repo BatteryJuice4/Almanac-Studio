@@ -1,0 +1,9 @@
+{
+  "id": "%ID%",
+  "name": "%NAME%",
+  "version": "0.1.0",
+  "author": "",
+  "description": "",
+  "studio_api": 1,
+  "permissions": []
+}

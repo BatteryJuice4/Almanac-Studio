@@ -1,0 +1,10 @@
+{
+  "id": "game-template",
+  "name": "Game Template",
+  "version": "1.0.0",
+  "author": "Almanac examples",
+  "description": "Adds Game to New Project: a small game with levels drawn as text and a player moved with the keys or the stylus. Project > New Level adds a level.",
+  "studio_api": 1,
+  "permissions": ["project.read", "project.write"],
+  "licence": "MIT"
+}

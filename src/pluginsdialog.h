@@ -19,6 +19,8 @@ class PluginsDialog : public QDialog
 
     // Asks whether a plugin may do what it wants to, and turns it on if so.
     static bool askAndTurnOn(Plugins *plugins, const QString &id, QWidget *parent);
+    // The same for the one being made (Plugins::tryOut). True: it runs.
+    static bool askAndTry(Plugins *plugins, const QString &dir, QWidget *parent);
     // Installs a folder and offers to turn it on; says what went wrong.
     static bool installFolder(Plugins *plugins, const QString &dir, QWidget *parent);
     // What the question says (rich text).

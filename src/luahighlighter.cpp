@@ -32,7 +32,7 @@ LuaHighlighter::LuaHighlighter(QTextDocument *doc) : QSyntaxHighlighter(doc)
     }
     rules_.append(
         {QRegularExpression("\\b(0[xX][0-9a-fA-F]+|\\d+\\.?\\d*([eE][-+]?\\d+)?)\\b"), num});
-    rules_.append({QRegularExpression("\\b(pda|app)\\.[A-Za-z_][A-Za-z0-9_]*"), api});
+    rules_.append({QRegularExpression("\\b(pda|app|studio)\\.[A-Za-z_][A-Za-z0-9_]*"), api});
     rules_.append({QRegularExpression("\\b(print|pairs|ipairs|tostring|tonumber|type|require|"
                                       "pcall|error|assert|select|setmetatable|getmetatable|"
                                       "string|table|math|utf8|coroutine|os)\\b"),

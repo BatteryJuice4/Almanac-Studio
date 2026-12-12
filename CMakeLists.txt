@@ -100,9 +100,10 @@ add_library(studio_core STATIC
     src/textdiff.cpp
     src/screencheck.cpp
     src/plugins.cpp
+    src/plugintest.cpp
 )
 target_include_directories(studio_core PUBLIC src PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/gen)
-target_compile_definitions(studio_core PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")
+target_compile_definitions(studio_core PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}" ALMANAC_STUDIO_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(studio_core PUBLIC almanac_device Qt6::Core Qt6::Gui Qt6::Network)
 target_compile_options(studio_core PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
 
@@ -176,6 +177,8 @@ if(Qt6Test_FOUND)
     add_dependencies(test_apptests almanac-studio)
     target_compile_definitions(test_mcp PRIVATE STUDIO_BIN="$<TARGET_FILE:almanac-studio>")
     add_dependencies(test_mcp almanac-studio)
+    target_compile_definitions(test_plugins PRIVATE STUDIO_BIN="$<TARGET_FILE:almanac-studio>")
+    add_dependencies(test_plugins almanac-studio)
     target_compile_definitions(test_screens PRIVATE STUDIO_BIN="$<TARGET_FILE:almanac-studio>")
     add_dependencies(test_screens almanac-studio)
     foreach(t test_native test_perf test_gdb test_window)

@@ -1,0 +1,11 @@
+{
+  "id": "image-converter",
+  "name": "Image Converter",
+  "version": "1.0.0",
+  "author": "Almanac examples",
+  "description": "Turns a PNG file into black-and-white art for pda.bitmap, dithered, as a Lua module in the app's art folder. Needs Python 3.",
+  "studio_api": 1,
+  "permissions": ["helpers", "project.write"],
+  "helpers": {"convert": {"script": "helpers/convert.py", "interpreter": "python3"}},
+  "licence": "MIT"
+}

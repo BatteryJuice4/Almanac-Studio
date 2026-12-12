@@ -6,6 +6,7 @@
 //                  [--workspace design|script|device|guide]
 //
 //   almanac-studio --run-test SCRIPT --project DIR [--work DIR] [--update-refs] [--panel NAME]
+//   almanac-studio --run-plugin-tests DIR
 //   almanac-studio --mcp
 //
 // --mcp is for AI programs: MCP on stdin/stdout, passed to the running Studio when
@@ -13,6 +14,8 @@
 //
 // --run-test runs one app test with no window (apptests.h: the Tests panel runs each in
 // its own process this way) and exits with the failed checks, or 100.
+//
+// --run-plugin-tests runs a plugin's tests (plugintest.h) and exits with how many failed, or 100.
 //
 // --screenshot saves the window after --wait milliseconds (default 1500) and quits: with
 // QT_QPA_PLATFORM=offscreen it checks the window without a screen.
@@ -36,6 +39,7 @@
 #include "formdesigner.h"
 #include "mainwindow.h"
 #include "mcplink.h"
+#include "plugintest.h"
 #include "screencheck.h"
 #include "screensdialog.h"
 #include "simdevice.h"
@@ -93,6 +97,10 @@ int main(int argc, char **argv)
         }
         if (std::strcmp(argv[i], "--run-test") == 0) {
             return runTest(argc, argv);
+        }
+        if (std::strcmp(argv[i], "--run-plugin-tests") == 0) {
+            QCoreApplication app(argc, argv);
+            return runPluginTestsCommand(QString::fromLocal8Bit(i + 1 < argc ? argv[i + 1] : "."));
         }
         if (std::strcmp(argv[i], "--draw-screen") == 0) {
             return drawScreen(argc, argv);

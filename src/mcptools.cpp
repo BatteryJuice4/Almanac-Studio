@@ -21,6 +21,7 @@
 #include "mainwindow.h"
 #include "mcpschema.h"
 #include "mcpserver.h"
+#include "plugins.h"
 #include "project.h"
 #include "search.h"
 #include "simdevice.h"
@@ -187,6 +188,7 @@ void StudioTools::addProjectTools()
              const Project &p = w->project_;
              QJsonObject o{{"id", p.id},
                            {"name", p.name},
+                           {"kind", p.plugin ? "plugin for Almanac Studio" : "app"},
                            {"language", langName(p.lang)},
                            {"folder", QDir::toNativeSeparators(p.dir)},
                            {"panel", w->panel_->currentData().toString()},
@@ -517,6 +519,15 @@ void StudioTools::addDeviceTools()
              }
              output_.clear();
              outputSeen_ = 0;
+             if (w->project_.plugin) { // into this Studio, not onto the device
+                 const bool ok = w->run();
+                 const QString text =
+                     (ok ? QStringLiteral("The plugin runs in this Studio, and loads again after each change.")
+                         : QStringLiteral("The plugin doesn't run.")) +
+                     "\n\nOutput:\n" + recentOutput(60);
+                 reply(ok ? McpServer::text(text) : McpServer::error(text));
+                 return;
+             }
              struct State {
                  QMetaObject::Connection running, build;
                  QTimer timeout;
@@ -578,6 +589,9 @@ void StudioTools::addDeviceTools()
 
     server_->addTool({"stop", tr("Stop the app"), "Stops the app on the simulated device.",
                       schema(), false, false, [w](const QJsonObject &, McpReply reply) {
+                          if (w->project_.plugin) {
+                              w->plugins_->endTrial();
+                          }
                           w->stopDevice();
                           reply(McpServer::text(QStringLiteral("Stopped.")));
                       }});

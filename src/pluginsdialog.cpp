@@ -148,7 +148,8 @@ void PluginsDialog::fill()
     list_->clear();
     int row = 0;
     for (const PluginInfo &p : plugins_->list()) {
-        const QString state = !p.error.isEmpty()                  ? tr("can't run")
+        const QString state = p.trial && plugins_->isRunning(p.id) ? tr("being made, runs until you stop it")
+                              : !p.error.isEmpty()                  ? tr("can't run")
                               : plugins_->isRunning(p.id)         ? tr("on")
                               : !plugins_->isOn(p.id)             ? tr("off")
                               : !plugins_->toApprove(p).isEmpty() ? tr("asks for more")
@@ -173,7 +174,7 @@ void PluginsDialog::showPlugin(int)
     remove_->setVisible(p);
     onOff_->setEnabled(good);
     reload_->setEnabled(good && plugins_->isOn(p->id));
-    remove_->setEnabled(good);
+    remove_->setEnabled(good && !p->trial);
     if (!p) {
         title_->setText(tr("No Plugins Yet"));
         text_->setText(
@@ -255,6 +256,36 @@ bool PluginsDialog::askAndTurnOn(Plugins *plugins, const QString &id, QWidget *p
     }
     plugins->turnOn(id);
     return true;
+}
+
+bool PluginsDialog::askAndTry(Plugins *plugins, const QString &dir, QWidget *parent)
+{
+    const PluginInfo p = PluginInfo::read(dir);
+    const QStringList had = plugins->triedWith(p.dir);
+    QStringList wants;
+    for (const QString &perm : p.permissions) {
+        if (!had.contains(perm)) {
+            wants << perm;
+        }
+    }
+    if (!wants.isEmpty()) {
+        QMessageBox q(QMessageBox::Question, tr("Run Plugin"),
+                      "<p><b>" + tr("Run %1 in this Studio?").arg(p.name.toHtmlEscaped()) + "</b></p><p>" +
+                          tr("It asks to:") + "</p>" + permissionList(p.permissions) + "<p>" +
+                          tr("It runs until you stop it, and again after each change. Studio asks once for this "
+                             "folder, and again if the plugin asks for more.") +
+                          "</p>",
+                      QMessageBox::Cancel, parent);
+        q.setTextFormat(Qt::RichText);
+        QPushButton *yes = q.addButton(tr("Run"), QMessageBox::AcceptRole);
+        q.setDefaultButton(QMessageBox::Cancel);
+        q.exec();
+        if (q.clickedButton() != yes) {
+            return false;
+        }
+    }
+    plugins->tryOut(dir, p.permissions);
+    return plugins->isRunning(p.id);
 }
 
 bool PluginsDialog::installFolder(Plugins *plugins, const QString &dir, QWidget *parent)

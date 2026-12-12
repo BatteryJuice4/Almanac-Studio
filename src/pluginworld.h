@@ -34,8 +34,13 @@ struct PluginValue {
 };
 
 struct PluginProject {
-    QString id, name, language; // "lua", "c", "rust"; an empty id: none open
+    QString id, name, language; // "lua", "c", "rust", "plugin"; an empty id: none open
 };
+
+// A simulator command plugins may give: one that touches nothing but the simulated device.
+bool pluginMayCommand(const QString &text);
+// The device's keys by name, in simlib_key_t's order.
+const QStringList &pluginKeys();
 
 class PluginWorld
 {
@@ -72,5 +77,10 @@ class PluginWorld
         PluginHost *host, const QString &title, const QString &filter,
         std::function<void(const QString &, const QByteArray &, const QString &error)> done) = 0;
     virtual bool saveScreen(const QString &rel, QString *error) = 0;
+    // A plugin's test answers web requests itself (plugintest.h). False: ask the web.
+    virtual bool web(const QString &, std::function<void(int status, const QByteArray &body)>)
+    {
+        return false;
+    }
     virtual void gone(PluginHost *host) = 0; // it stopped: its panels and problems go
 };

@@ -1179,6 +1179,16 @@ void StudioTools::addTestTools()
                  reply(McpServer::error(tr("No project is open in Almanac Studio.")));
                  return;
              }
+             if (w_->project_.plugin) {
+                 auto once = std::make_shared<QMetaObject::Connection>();
+                 *once = connect(w_, &MainWindow::pluginTestsDone, this,
+                                 [once, reply](int failed, const QString &output) {
+                                     QObject::disconnect(*once);
+                                     reply(failed ? McpServer::error(output) : McpServer::text(output));
+                                 });
+                 w_->runPluginTests();
+                 return;
+             }
              const QStringList all = listTests(w_->project_);
              QStringList names;
              for (const QJsonValue &v : a.value("names").toArray()) {

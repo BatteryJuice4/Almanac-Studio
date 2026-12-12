@@ -4,6 +4,7 @@
 
 #include "codeeditor.h"
 #include "guide.h"
+#include "plugins.h"
 #include "guideview.h"
 
 #include <QScrollBar>
@@ -57,6 +58,12 @@ class TestGuide : public QObject
         QCOMPARE(g.pageFor("app.control"), QString("reference.md"));
         QCOMPARE(g.pageFor("pda.no_such_call"), QString());
         QCOMPARE(g.pageFor("os.execute"), QString());
+        QCOMPARE(g.pageFor("studio.nothing"), QString());
+        for (const QString &call : pluginApiNames()) { // a plugin's calls: all in their chapter
+            if (call != "studio.api" && !call.startsWith("studio.plugin.")) {
+                QVERIFY2(g.pageFor(call) == "studio-plugins.md", qPrintable(call));
+            }
+        }
     }
 
     void callAtCursor()

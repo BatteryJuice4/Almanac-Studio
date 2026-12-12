@@ -16,12 +16,18 @@ struct Example {
     QString about;  // the first sentence of its main source's opening comment
     QString copyId; // the id its copy gets ("birds-rs" when a Lua example is "birds")
     Project::Lang lang = Project::Lang::Lua;
+    bool plugin = false; // a plugin for Studio (plugins/examples)
+
+    QString folderName(const QString &id) const // its copy's
+    {
+        return plugin ? id : id + ".pda";
+    }
 };
 
 // The Rust SDK's folder: $ALMANAC_RUST_SDK, else what `cargo pda sdk` prints (asked once).
 // Empty when there is no SDK (or its cargo-pda is too old to say).
 QString rustSdkDir();
-// Every example: Lua, then C, then Rust, each sorted by name.
+// Every example: Lua, then C, then Rust, each sorted by name; then Studio's plugins.
 QList<Example> listExamples();
 // The example in a folder (as listExamples() describes it); false if it is not one.
 bool exampleAt(const QString &dir, Example *out);

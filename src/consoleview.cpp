@@ -71,6 +71,9 @@ void ConsoleView::mouseReleaseEvent(QMouseEvent *e)
     SourceLocation loc = findLocation(line, appId_);
     if (loc.line == 0 && !projectDir_.isEmpty()) {
         loc = findBuildLocation(line, projectDir_);
+        if (loc.line == 0) {
+            loc = findPluginLocation(line, projectDir_);
+        }
     }
     if (loc.line > 0) {
         emit locationClicked(loc.file, loc.line);

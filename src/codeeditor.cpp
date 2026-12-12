@@ -1,5 +1,6 @@
 // codeeditor.cpp — the editor Studio shows for each file of a project.
 #include "codeeditor.h"
+#include "plugins.h"
 
 #include <QAbstractItemView>
 #include <QCompleter>
@@ -72,6 +73,13 @@ void CodeEditor::makeHighlighter()
     }
 }
 
+static bool g_pluginCode = false;
+
+void CodeEditor::setPluginCode(bool on)
+{
+    g_pluginCode = on;
+}
+
 void CodeEditor::setApiNames(const QStringList &names)
 {
     g_api = names;
@@ -94,7 +102,7 @@ CodeEditor::CodeEditor(const QString &path, QWidget *parent)
         gutter_->update();
     });
     if (path.endsWith(".lua")) {
-        QStringList words = g_api;
+        QStringList words = g_pluginCode ? pluginApiNames() : g_api;
         completer_ = new QCompleter(new QStringListModel(words, this), this);
         completer_->setWidget(this);
         completer_->setCaseSensitivity(Qt::CaseSensitive);
@@ -200,6 +208,13 @@ QString CodeEditor::callAtCursor() const
         QRegularExpressionMatch m = it.next();
         if (at >= m.capturedStart() && at <= m.capturedEnd()) {
             return m.captured(1) + "." + m.captured(2);
+        }
+    }
+    static const QRegularExpression plugin(R"(\b(studio|test)(\.[a-z_]+)+)");
+    for (auto it = plugin.globalMatch(line); g_pluginCode && it.hasNext();) {
+        const QRegularExpressionMatch m = it.next();
+        if (at >= m.capturedStart() && at <= m.capturedEnd()) {
+            return m.captured(0);
         }
     }
     return QString();
@@ -745,7 +760,9 @@ void CodeEditor::keyPressEvent(QKeyEvent *e)
         return;
     }
     QString word = wordBeforeCursor();
-    if (!word.startsWith("pda.") || e->text().isEmpty()) {
+    const bool known =
+        g_pluginCode ? word.startsWith("studio.") || word.startsWith("test.") : word.startsWith("pda.");
+    if (!known || e->text().isEmpty()) {
         completer_->popup()->hide();
         return;
     }

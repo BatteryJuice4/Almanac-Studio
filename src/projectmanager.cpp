@@ -319,17 +319,21 @@ void ProjectManager::fill()
             examplesRead_ = true;
         }
         const bool haveRust = !rustSdkDir().isEmpty();
-        for (Project::Lang l : {Project::Lang::Lua, Project::Lang::C, Project::Lang::Rust}) {
+        for (int g = 0; g < 4; g++) { // the languages' apps, then plugins for Studio
+            const bool plugins = g == 3;
+            const Project::Lang l = plugins ? Project::Lang::Lua : Project::Lang(g);
             if (lang >= 0 && lang != int(l)) {
                 continue;
             }
             QList<const Example *> group;
             for (const Example &e : examples_) {
-                if (e.lang == l && matches(e.name, e.about, QFileInfo(e.dir).fileName())) {
+                if (e.lang == l && e.plugin == plugins && matches(e.name, e.about, QFileInfo(e.dir).fileName())) {
                     group << &e;
                 }
             }
-            if (lang < 0 &&
+            if (plugins && !group.isEmpty()) {
+                header(tr("Plugins for Studio (%1)").arg(group.size()));
+            } else if (lang < 0 &&
                 (!group.isEmpty() || (l == Project::Lang::Rust && !haveRust && needle.isEmpty()))) {
                 header(l == Project::Lang::Rust && !haveRust
                            ? tr("Rust: install the Almanac Rust SDK to see its examples")
@@ -367,9 +371,9 @@ void ProjectManager::fill()
                         .toDateTime();
                 second = when.isValid()
                              ? tr("%1 · %2 · opened %3")
-                                   .arg(langName(p.lang), QDir::toNativeSeparators(d),
+                                   .arg(p.plugin ? tr("Plugin") : langName(p.lang), QDir::toNativeSeparators(d),
                                         QLocale().toString(when, QLocale::ShortFormat))
-                             : tr("%1 · %2").arg(langName(p.lang), QDir::toNativeSeparators(d));
+                             : tr("%1 · %2").arg(p.plugin ? tr("Plugin") : langName(p.lang), QDir::toNativeSeparators(d));
             }
             if (!matches(name, d, QString())) {
                 continue;

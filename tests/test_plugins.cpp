@@ -29,7 +29,10 @@
 #include "consoleview.h"
 #include "form.h"
 #include "formdesigner.h"
+#include "examples.h"
 #include "mainwindow.h"
+#include "packagecheck.h"
+#include "plugintest.h"
 #include "plugins.h"
 #include "pluginsdialog.h"
 #include "simdevice.h"
@@ -695,6 +698,254 @@ class TestPlugins : public QObject
             QVERIFY(palette->findItems("Score Row", Qt::MatchExactly).isEmpty());
             w.plugins()->turnOn("words");
             QVERIFY(act("Help")); // and closing Studio must too
+        }
+        QDir(root + "/plugins").removeRecursively();
+        QFile::remove(root + "/plugins.json");
+    }
+
+    static QString example(const QString &name)
+    {
+        return QDir::cleanPath(QFileInfo(__FILE__).path() + "/../plugins/examples/" + name);
+    }
+
+    // Tests of a plugin: what fails them, and what the pretend Studio does.
+    void pluginTests()
+    {
+        QTemporaryDir t;
+        const QString dir = make(t.path(), "p", script("subject.lua"),
+                                 "\"permissions\": [\"project.read\", \"project.write\", \"problems\", "
+                                 "\"device\", \"build\", \"net\"], ");
+        QString error;
+        const auto quiet = [](const QString &) {};
+        const auto fails = [&](const QByteArray &lua) {
+            put(dir + "/tests/x.lua", lua);
+            return runPluginTest(dir, "tests/x.lua", &error, quiet) ? QString("passed") : error;
+        };
+        QCOMPARE(fails("test.equal({a = {1, 2}}, {a = {1, 2}})"), QString("passed"));
+        QCOMPARE(fails("\ntest.equal({1, b = 'x'}, {1, b = 'y'}, 'it')"),
+                 QString("tests/x.lua:2: it: got {1, b = \"x\"}, wanted {1, b = \"y\"}"));
+        QCOMPARE(fails("test.ok(false)"), QString("tests/x.lua:1: this should be true"));
+        QVERIFY(fails("test.start(").startsWith("tests/x.lua:1:"));
+        QCOMPARE(fails("test.start()\ntest.command('none')"),
+                 QString("tests/x.lua:2: the plugin has no command \"none\""));
+        // the plugin's own error, at both places
+        const QString both = fails("test.start()\ntest.command('fail')");
+        QVERIFY2(both.startsWith("tests/x.lua:2: the plugin failed: main.lua:"), qPrintable(both));
+        // a test may expect one, and goes on after it
+        QCOMPARE(fails("test.start() test.ok(not pcall(test.command, 'fail')) test.command('write')\n"
+                       "test.equal(test.file('a/b.txt'), 'hi')"),
+                 QString("passed"));
+        QVERIFY(fails("while true do end").contains("stopped"));
+        QVERIFY(fails("print(io.open)").contains("io"));
+        put(dir + "/tests/x.lua", script("subject-test.lua"));
+        QVERIFY2(runPluginTest(dir, "tests/x.lua", &error, quiet), qPrintable(error));
+        QCOMPARE(listPluginTests(dir), QStringList("tests/x.lua"));
+
+        // every name offered while typing is there, and every call there is offered
+        put(dir + "/tests/x.lua", "local function walk(t, at)\n  for k, v in pairs(t) do\n"
+                                  "    if type(v) == 'table' then walk(v, at .. '.' .. k) else print(at .. '.' .. k) end\n"
+                                  "  end\nend\nwalk(studio, 'studio') walk(test, 'test')");
+        QStringList names;
+        QVERIFY(runPluginTest(dir, "tests/x.lua", &error, [&names](const QString &l) { names << l; }));
+        names.sort();
+        QCOMPARE(names, pluginApiNames());
+    }
+
+    void examples()
+    {
+        const QString python = QStandardPaths::findExecutable("python3");
+        int seen = 0;
+        for (const Example &e : listExamples()) {
+            if (!e.plugin) {
+                continue;
+            }
+            seen++;
+            QVERIFY2(!e.about.isEmpty(), qPrintable(e.dir));
+            Project p;
+            QString error;
+            QVERIFY(Project::open(e.dir, &p, &error) && p.plugin);
+            for (const PackageIssue &i : checkPackage(p)) {
+                QFAIL(qPrintable(i.file + ": " + i.message));
+            }
+            QVERIFY(!listPluginTests(e.dir).isEmpty());
+            for (const QString &test : listPluginTests(e.dir)) {
+                if (p.id == "image-converter" && python.isEmpty()) {
+                    continue;
+                }
+                QVERIFY2(runPluginTest(e.dir, test, &error, [](const QString &) {}),
+                         qPrintable(p.id + " " + test + ": " + error));
+            }
+        }
+        QCOMPARE(seen, 3);
+    }
+
+    // The package check of a plugin, and making one.
+    void project()
+    {
+        QTemporaryDir t;
+        Project p;
+        QString error;
+        QVERIFY(!Project::createPlugin(t.path(), "9lives", "Nine", &p, &error));
+        QVERIFY2(Project::createPlugin(t.path(), "lines", "Line \"Count\"", &p, &error), qPrintable(error));
+        QVERIFY(p.plugin);
+        QCOMPARE(p.dir, t.path() + "/lines");
+        QCOMPARE(p.name, QString("Line Count"));
+        QVERIFY(checkPackage(p).isEmpty());
+        QVERIFY2(runPluginTest(p.dir, "tests/hello.lua", &error, [](const QString &) {}), qPrintable(error));
+        QVERIFY(!Project::createPlugin(t.path(), "lines", "Again", &p, &error)); // never over another
+        QVERIFY(QFile::exists(t.path() + "/lines/main.lua"));
+
+        put(p.dir + "/plugin.json", "{\"id\": \"lines\", \"studio_api\": 1, \"permissions\": [\"device\"], "
+                                    "\"helpers\": {\"go\": {\"script\": \"go.py\", \"interpreter\": \"python3\"}}}");
+        put(p.dir + "/main.lua", "studio.on('saved', print)\nstudio.device.tap(1, 1)\nstudio.http('x', {}, print)");
+        QStringList said;
+        for (const PackageIssue &i : checkPackage(p)) {
+            said << i.file + ": " + i.message;
+        }
+        QCOMPARE(said.size(), 3);
+        QVERIFY(said[0].contains("\"project.read\"") && said[1].contains("\"net\"") && said[2].contains("go.py"));
+    }
+
+    // Run, Stop, loading again on a change, errors at their line, agreeing, and an app opened
+    // meanwhile.
+    void making()
+    {
+        const QString root = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        const QString shots = qEnvironmentVariable("STUDIO_SHOT_DIR");
+        QDir(root).removeRecursively();
+        QTemporaryDir t;
+        Project p, app;
+        QString error;
+        QVERIFY(Project::createPlugin(t.path(), "greeter", "Greeter", &p, &error));
+        QVERIFY(Project::create(t.path(), "myapp", "My App", &app, &error));
+        put(p.dir + "/lib.lua", "return 1");
+        {
+            MainWindow w;
+            w.setStudioProgram(STUDIO_BIN);
+            w.resize(1300, 800);
+            w.show();
+            QVERIFY(w.openProject(p.dir));
+            QStringList out;
+            connect(w.plugins(), &Plugins::log, this,
+                    [&out](const QString &, int l, const QString &s) { out << (l >= 3 ? "E:" + s : s); });
+            const auto action = [&w](const QString &text) {
+                for (QAction *a : w.findChildren<QAction *>()) {
+                    if (QString(a->text()).remove('&') == text && a->isVisible()) {
+                        return a;
+                    }
+                }
+                return static_cast<QAction *>(nullptr);
+            };
+            QVERIFY(!action("App Details")->isEnabled());
+            QVERIFY(!action("Stop")->isEnabled());
+            QVERIFY(w.run()); // it asks for nothing, so there is no question
+            QVERIFY(w.plugins()->isRunning("greeter"));
+            QVERIFY(!w.plugins()->toApprove(*w.plugins()->find("greeter")).size());
+            QVERIFY(action("Stop")->isEnabled());
+            QVERIFY(action("Say Hello"));
+            QSignalSpy told(w.plugins(), &Plugins::notify);
+            action("Say Hello")->trigger();
+            QCOMPARE(told.size(), 1);
+            QVERIFY(told[0][1].toString().contains("in Greeter"));
+            if (!shots.isEmpty()) {
+                QTest::qWait(300);
+                w.grab().save(shots + "/plugin-making.png");
+            }
+
+            // a change loads it again; one to its tests doesn't
+            put(p.dir + "/lib.lua", "print('lib again') return 2");
+            put(p.dir + "/main.lua", "require('lib')\nprint('again')");
+            QTRY_VERIFY(out.contains("again") && out.contains("lib again"));
+            out.clear();
+            put(p.dir + "/tests/hello.lua", "test.start()");
+            QTest::qWait(1200);
+            QCOMPARE(out, QStringList());
+            // an error is in Problems at its line, once, and the next good version runs
+            put(p.dir + "/main.lua", "print('so far')\nlocal x = nil\nx.y = 1");
+            QTRY_VERIFY(!w.plugins()->isRunning("greeter"));
+            QTest::qWait(800);
+            QCOMPARE(out.size(), 2);
+            QVERIFY2(out[1].startsWith("E:main.lua:3:"), qPrintable(out[1]));
+            auto *problems = w.findChild<QDockWidget *>("problems")->findChild<QTreeWidget *>();
+            if (!problems) {
+                problems = qobject_cast<QTreeWidget *>(w.findChild<QDockWidget *>("problems")->widget());
+            }
+            QVERIFY(problems);
+            QTRY_COMPARE(problems->topLevelItem(0)->text(1), QString("main.lua:3"));
+            QVERIFY(w.plugins()->isOn("greeter"));
+            put(p.dir + "/main.lua", "print('fine')\nstudio.command{id = 'a', title = 'Fine', run = print}");
+            QTRY_VERIFY(w.plugins()->isRunning("greeter"));
+            QTRY_COMPARE(problems->topLevelItem(0)->text(0), QString("No problems found."));
+
+            // it asks for more: it waits until Run agrees
+            put(p.dir + "/plugin.json", "{\"id\": \"greeter\", \"name\": \"Greeter\", \"version\": \"0.2\", "
+                                        "\"studio_api\": 1, \"permissions\": [\"project.read\"]}");
+            QTRY_VERIFY(!w.plugins()->isRunning("greeter"));
+            const auto answer = [&w](const QString &button) {
+                QTimer::singleShot(200, &w, [button]() {
+                    auto *q = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                    QVERIFY(q);
+                    for (QAbstractButton *b : q->buttons()) {
+                        if (QString(b->text()).remove('&') == button) {
+                            b->click();
+                            return;
+                        }
+                    }
+                    q->reject();
+                    QFAIL("no such button");
+                });
+            };
+            answer("Cancel");
+            QVERIFY(!w.run());
+            QVERIFY(!w.plugins()->isRunning("greeter"));
+            answer("Run");
+            QVERIFY(w.run());
+            QVERIFY(w.plugins()->isRunning("greeter"));
+            QVERIFY(w.run()); // agreed to already
+
+            // its tests, in a process of their own
+            QSignalSpy done(&w, &MainWindow::pluginTestsDone);
+            put(p.dir + "/tests/hello.lua", "test.start()\ntest.equal(1, 2)");
+            action("Run Tests")->trigger();
+            QTRY_COMPARE_WITH_TIMEOUT(done.size(), 1, 20000);
+            QCOMPARE(done[0][0].toInt(), 1);
+            QVERIFY2(done[0][1].toString().contains("tests/hello.lua:2: got 1, wanted 2"),
+                     qPrintable(done[0][1].toString()));
+
+            // an app is opened: it goes on, and knows the app; Run is the app's again
+            QVERIFY(w.openProject(app.dir));
+            QVERIFY(w.plugins()->isRunning("greeter"));
+            QVERIFY(action("App Details")->isEnabled());
+            QVERIFY(!action("Restart"));
+            put(p.dir + "/main.lua", "print(studio.project.info().name)\n"
+                                     "studio.command{id = 'a', title = 'Fine', run = print}");
+            out.clear();
+            QTRY_VERIFY(out.contains("My App"));
+            QVERIFY(action("Stop This Plugin"));
+            action("Stop This Plugin")->trigger();
+            QTRY_VERIFY(!w.plugins()->isRunning("greeter"));
+            QVERIFY(!w.plugins()->find("greeter"));
+            QVERIFY(!action("Fine"));
+
+            // in place of the installed one, which comes back; removing never touches the project
+            QVERIFY(w.plugins()->install(p.dir).isEmpty());
+            w.plugins()->turnOn("greeter");
+            QCOMPARE(w.plugins()->host("greeter")->info().trial, false);
+            w.plugins()->tryOut(p.dir, {"project.read"});
+            QCOMPARE(w.plugins()->host("greeter")->info().dir, p.dir);
+            QVERIFY(w.plugins()->remove("greeter").isEmpty());
+            QVERIFY(QFile::exists(p.dir + "/main.lua"));
+            QVERIFY(w.plugins()->isRunning("greeter"));
+            QCOMPARE(w.plugins()->host("greeter")->info().dir, root + "/plugins/greeter");
+            w.plugins()->tryOut(p.dir, {"project.read"});
+        }
+        {
+            Plugins again; // the one being made doesn't start with Studio
+            again.refresh();
+            QVERIFY(again.isOn("greeter"));
+            QVERIFY(again.trialDir().isEmpty());
+            QVERIFY(!again.find("greeter")->trial);
+            QCOMPARE(again.triedWith(p.dir), QStringList("project.read"));
         }
         QDir(root + "/plugins").removeRecursively();
         QFile::remove(root + "/plugins.json");

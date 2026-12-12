@@ -47,6 +47,7 @@
 #include <QLineEdit>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QProcess>
 #include <QPushButton>
 #include <QSettings>
 #include <QStandardItemModel>
@@ -83,6 +84,7 @@
 #include "perfpanel.h"
 #include "plugins.h"
 #include "pluginsdialog.h"
+#include "plugintest.h"
 #include "pluginwindow.h"
 #include "luacheck.h"
 #include "manifest.h"
@@ -599,8 +601,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             onResumed();
         }
         updateDebugActions();
-        runAct_->setText(on ? tr("Restart") : tr("Run"));
-        stopAct_->setEnabled(on);
+        updateRunActions();
         state_->setText(!on           ? tr("Not running")
                         : previewing_ ? tr("Showing the form preview")
                                       : tr("Running %1").arg(project_.name));
@@ -761,8 +762,8 @@ void MainWindow::buildMenus()
     formatAct_->setToolTip(tr("Lay the file out evenly: indentation and spaces (Lua, C and Rust)"));
 
     QMenu *proj = menuBar()->addMenu(tr("&Project"));
-    proj->addAction(tr("New &Form..."), this, &MainWindow::newForm);
-    proj->addAction(tr("Form's &Code"), this, [this]() { // the code Studio writes from it
+    appOnly_ << proj->addAction(tr("New &Form..."), this, &MainWindow::newForm);
+    appOnly_ << proj->addAction(tr("Form's &Code"), this, [this]() { // the code Studio writes from it
         if (auto *d = qobject_cast<FormDesigner *>(tabs_->currentWidget())) {
             saveAll();
             openFile(formCodeFiles(project_.lang, d->formName()).first(), true);
@@ -770,9 +771,9 @@ void MainWindow::buildMenus()
     });
     proj->addSeparator();
     proj->addAction(Theme::icon(Theme::Settings), tr("Project &Settings"), this, [this]() { showSettings(); });
-    proj->addAction(tr("App &Details"), this, &MainWindow::editDetails);
-    proj->addAction(tr("App &Icon"), this, &MainWindow::editIcon);
-    proj->addAction(tr("Add &String Files"), this, &MainWindow::addStringFiles);
+    appOnly_ << proj->addAction(tr("App &Details"), this, &MainWindow::editDetails);
+    appOnly_ << proj->addAction(tr("App &Icon"), this, &MainWindow::editIcon);
+    appOnly_ << proj->addAction(tr("Add &String Files"), this, &MainWindow::addStringFiles);
     proj->addSeparator();
     proj->addAction(tr("&Check Package"), this, [this]() {
         saveAll();
@@ -780,13 +781,19 @@ void MainWindow::buildMenus()
         docks_["problems"]->show();
         docks_["problems"]->raise();
     });
-    proj->addAction(tr("Install to &Card..."), this, &MainWindow::installToCard);
-    proj->addAction(tr("Make Package &File..."), this, &MainWindow::makePackageFile);
-    proj->addAction(tr("&Publish to Store..."), this, &MainWindow::publishToStore);
+    installPluginAct_ = proj->addAction(tr("I&nstall Plugin"), this, &MainWindow::installPlugin);
+    installPluginAct_->setToolTip(tr("Copy the plugin into Studio's plugins folder, where it stays on"));
+    installPluginAct_->setVisible(false);
+    appOnly_ << proj->addAction(tr("Install to &Card..."), this, &MainWindow::installToCard);
+    appOnly_ << proj->addAction(tr("Make Package &File..."), this, &MainWindow::makePackageFile);
+    appOnly_ << proj->addAction(tr("&Publish to Store..."), this, &MainWindow::publishToStore);
 
     QMenu *runMenu = menuBar()->addMenu(tr("&Run"));
     runAct_ = runMenu->addAction(tr("Run"), QKeySequence(Qt::Key_F5), this, [this]() { run(); });
     stopAct_ = runMenu->addAction(tr("Stop"), QKeySequence(Qt::SHIFT | Qt::Key_F5), this, [this]() {
+        if (project_.plugin) {
+            plugins_->endTrial();
+        }
         stopDevice();
         endPreview();
     });
@@ -797,7 +804,7 @@ void MainWindow::buildMenus()
         tests_->refresh();
         runTests(listTests(project_), false);
     });
-    runMenu->addAction(tr("&Record a Test..."), this, [this]() {
+    appOnly_ << runMenu->addAction(tr("&Record a Test..."), this, [this]() {
         showDock("tests");
         if (tests_->recorder()->isRecording()) {
             tests_->stopRecording();
@@ -805,7 +812,7 @@ void MainWindow::buildMenus()
             tests_->askRecord();
         }
     });
-    runMenu->addAction(tr("Check the &Screen (while recording)"), QKeySequence(Qt::CTRL | Qt::Key_K), this, [this]() {
+    appOnly_ << runMenu->addAction(tr("Check the &Screen (while recording)"), QKeySequence(Qt::CTRL | Qt::Key_K), this, [this]() {
         if (tests_->recorder()->isRecording()) {
             QString n = tests_->recorder()->check();
             statusBar()->showMessage(tr("The test checks the screen here (%1).").arg(n), 3000);
@@ -871,8 +878,9 @@ void MainWindow::buildMenus()
     });
 
     QMenu *dev = menuBar()->addMenu(tr("&Device"));
-    dev->addAction(tr("On &Every Screen..."), QKeySequence(Qt::CTRL | Qt::Key_E), this, [this]() { showScreens(); })
-        ->setToolTip(tr("The open form, or the app's first screen, on every screen an Almanac may have"));
+    appOnly_ << dev->addAction(tr("On &Every Screen..."), QKeySequence(Qt::CTRL | Qt::Key_E), this,
+                               [this]() { showScreens(); });
+    appOnly_.last()->setToolTip(tr("The open form, or the app's first screen, on every screen an Almanac may have"));
     dev->addAction(tr("Save a &Screenshot"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S), this,
                    [this]() { saveDeviceScreenshot(); });
     dev->addSeparator();
@@ -1961,6 +1969,7 @@ void MainWindow::newProject()
     lang->addItem(tr("Lua (the simplest)"), int(Project::Lang::Lua));
     lang->addItem(tr("C (native)"), int(Project::Lang::C));
     lang->addItem(tr("Rust (native)"), int(Project::Lang::Rust));
+    lang->addItem(tr("A plugin for Almanac Studio"), -1);
     lang->setToolTip(tr("Lua apps run as they are. C and Rust apps are compiled: Studio builds "
                         "them when you run them (the guide's \"Native apps\" chapter)."));
     if (cargoPdaPath().isEmpty()) {
@@ -2006,6 +2015,8 @@ void MainWindow::newProject()
     const QVariant from = lang->currentData(); // a language, or a template's folder
     const bool made = from.typeId() == QMetaType::QString
                           ? Project::createFrom(from.toString(), where->text(), id->text(), name->text(), &p, &err)
+                      : from.toInt() < 0
+                          ? Project::createPlugin(where->text(), id->text(), name->text(), &p, &err)
                           : Project::create(where->text(), id->text(), name->text(), &p, &err,
                                             Project::Lang(from.toInt()));
     QApplication::restoreOverrideCursor();
@@ -2019,7 +2030,7 @@ void MainWindow::newProject()
 void MainWindow::chooseProject()
 {
     QString d = QFileDialog::getExistingDirectory(
-        this, tr("Open Project (a folder named <id>.pda)"), projectsFolder());
+        this, tr("Open Project (an app's <id>.pda folder, or a plugin's)"), projectsFolder());
     if (!d.isEmpty() && confirmUnsaved()) {
         openProject(d);
     }
@@ -2110,6 +2121,12 @@ bool MainWindow::openProject(const QString &dir)
     if (screens_) {
         screens_->close();
     }
+    CodeEditor::setPluginCode(p.plugin);
+    for (QAction *a : std::as_const(appOnly_)) {
+        a->setEnabled(!p.plugin);
+    }
+    installPluginAct_->setVisible(p.plugin);
+    updateRunActions();
     tests_->setProject(p);
     search_->setRoot(p.dir);
     recordName_.clear();
@@ -2144,7 +2161,8 @@ bool MainWindow::openProject(const QString &dir)
     tellPlugins("project", p.id);
     QSettings().setValue("lastProject", p.dir);
     updateTitle();
-    statusBar()->showMessage(tr("Press F5 to run %1 on the simulated device.").arg(p.name));
+    statusBar()->showMessage(p.plugin ? tr("Press F5 to run %1 in this Studio.").arg(p.name)
+                                      : tr("Press F5 to run %1 on the simulated device.").arg(p.name));
     return true;
 }
 
@@ -2961,6 +2979,9 @@ bool MainWindow::run()
         statusBar()->showMessage(tr("Open or make a project first."), 4000);
         return false;
     }
+    if (project_.plugin) {
+        return runPlugin();
+    }
     if (!saveAll() || !pluginsAllow("before_run")) {
         return false;
     }
@@ -3129,7 +3150,23 @@ void MainWindow::setUpPlugins()
     plugins_->setWorld(pluginWindow_);
     connect(plugins_, &Plugins::log, this, [this](const QString &name, int level, const QString &text) {
         console_->addLine(level, name, text);
+        if (level >= 3 && project_.plugin && project_.dir == plugins_->trialDir() && name == project_.name) {
+            pluginFailed(text);
+        }
     });
+    connect(plugins_, &Plugins::trying, this, [this]() {
+        if (project_.plugin) {
+            runIssues_.clear();
+            clearErrors();
+            problemsTimer_->start();
+        }
+    });
+    connect(plugins_, &Plugins::tried, this, [this](bool ran) {
+        if (ran && !startingPlugin_) {
+            console_->addNote(tr("The plugin changed: it was loaded again."));
+        }
+    });
+    connect(plugins_, &Plugins::changed, this, &MainWindow::updateRunActions);
     connect(plugins_, &Plugins::notify, this, [this](const QString &name, const QString &text) {
         statusBar()->showMessage(name + ": " + text, 10000);
         console_->addLine(1, name, text);
@@ -3141,6 +3178,12 @@ void MainWindow::setUpPlugins()
             const QString key = p.id + '\n' + p.version;
             if ((waits || (p.error.isEmpty() && plugins_->isNew(p.id))) && !pluginsSeen_.contains(key)) {
                 pluginsSeen_ << key;
+                if (p.trial) {
+                    if (waits) {
+                        console_->addNote(tr("%1 asks for more now: press Run to agree.").arg(p.name));
+                    }
+                    continue;
+                }
                 console_->addNote(waits ? tr("The plugin %1 asks for more than before: see Plugins > Manage Plugins.")
                                               .arg(p.name)
                                         : tr("A new plugin, %1: turn it on in Plugins > Manage Plugins.").arg(p.name));
@@ -3149,6 +3192,107 @@ void MainWindow::setUpPlugins()
     });
     qApp->installEventFilter(this);
     plugins_->refresh();
+}
+
+// ---- Making a plugin (docs/plugins.md) ----------------------------------------------------
+
+void MainWindow::updateRunActions()
+{
+    const bool device = device_->isRunning();
+    const bool plugin = project_.plugin && plugins_ && plugins_->trialDir() == project_.dir;
+    runAct_->setText(device || plugin ? tr("Restart") : tr("Run"));
+    runAct_->setToolTip(project_.plugin ? tr("Run the plugin in this Studio (F5)")
+                                        : tr("Run the app on the simulated device (F5)"));
+    stopAct_->setEnabled(device || plugin);
+    stopAct_->setToolTip(project_.plugin ? tr("Stop the plugin (Shift+F5)") : tr("Stop the app (Shift+F5)"));
+}
+
+bool MainWindow::runPlugin()
+{
+    if (!saveAll() || !checkSyntax() || !checkPackageNow(true)) {
+        return false;
+    }
+    startingPlugin_ = true;
+    const bool runs = PluginsDialog::askAndTry(plugins_, project_.dir, this);
+    startingPlugin_ = false;
+    if (runs) {
+        const QString text = tr("%1 runs in this Studio, and loads again when you save. Open an app to try it there.")
+                                 .arg(project_.name);
+        console_->addNote(text);
+        statusBar()->showMessage(text, 10000);
+    }
+    return runs;
+}
+
+void MainWindow::pluginFailed(const QString &text)
+{
+    const SourceLocation loc = findPluginLocation(text, project_.dir);
+    runIssues_ << Issue{3, tr("Run"), loc.file, loc.line, loc.line > 0 ? loc.message : text.section('\n', 0, 0)};
+    problemsTimer_->start();
+    if (loc.line == 0) {
+        statusBar()->showMessage(tr("%1: %2").arg(project_.name, text.section('\n', 0, 0)));
+    } else if (startingPlugin_) {
+        showError(loc.file, loc.line, loc.message);
+    } else { // the user may be typing: marked, and the cursor stays
+        if (auto *ed = qobject_cast<CodeEditor *>(tabOf(project_.path(loc.file)))) {
+            ed->markError(loc.line, loc.message);
+        }
+        statusBar()->showMessage(tr("%1, line %2: %3").arg(loc.file).arg(loc.line).arg(loc.message));
+    }
+}
+
+void MainWindow::installPlugin()
+{
+    if (!project_.plugin || !saveAll() || !checkSyntax() || !checkPackageNow(true)) {
+        return;
+    }
+    plugins_->endTrial();
+    if (PluginsDialog::installFolder(plugins_, project_.dir, this)) {
+        console_->addNote(tr("%1 is installed (Plugins > Manage Plugins).").arg(project_.name));
+    }
+}
+
+void MainWindow::runPluginTests()
+{
+    if (!saveAll() || !checkSyntax()) {
+        emit pluginTestsDone(100, tr("A file can't be saved or has a syntax error."));
+        return;
+    }
+    if (listPluginTests(project_.dir).isEmpty()) {
+        statusBar()->showMessage(tr("No tests yet: they are Lua files in the plugin's tests folder."), 5000);
+        emit pluginTestsDone(100, tr("The plugin has no tests (tests/*.lua)."));
+        return;
+    }
+    if (pluginTests_) {
+        pluginTests_->disconnect(this);
+        pluginTests_->kill();
+        pluginTests_->deleteLater();
+    }
+    showDock("output");
+    console_->addNote(tr("Running the plugin's tests..."));
+    auto *p = new QProcess(this);
+    pluginTests_ = p;
+    p->setProcessChannelMode(QProcess::MergedChannels);
+    connect(p, &QProcess::finished, this, [this, p](int code, QProcess::ExitStatus how) {
+        const int failed = how == QProcess::NormalExit ? code : 100;
+        const QString out = QString::fromUtf8(p->readAll()).trimmed();
+        for (const QString &line : out.split('\n')) {
+            console_->addLine(failed && !line.startsWith("passed") ? 3 : 1, "test", line);
+        }
+        statusBar()->showMessage(failed ? tr("The plugin's tests failed: see the Output tab.")
+                                        : tr("The plugin's tests passed."),
+                                 6000);
+        p->deleteLater();
+        emit pluginTestsDone(failed, out);
+    });
+    connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart) {
+            console_->addLine(3, "test", p->errorString());
+            p->deleteLater();
+            emit pluginTestsDone(100, p->errorString());
+        }
+    });
+    p->start(studioProgram_, {"--run-plugin-tests", project_.dir});
 }
 
 void MainWindow::addPluginDock(QDockWidget *d, const QString &area)
@@ -3248,6 +3392,11 @@ void MainWindow::showPluginCommands()
             }
             return own;
         };
+        if (p.trial) { // also when an app is open by now
+            QAction *end = ownMenu()->addAction(tr("Stop This Plugin"));
+            connect(end, &QAction::triggered, plugins_, &Plugins::endTrial, Qt::QueuedConnection);
+            ownMenu()->addSeparator();
+        }
         for (QDockWidget *d : pluginWindow_->docks(h)) {
             ownMenu()->addAction(d->toggleViewAction());
         }
@@ -3343,6 +3492,10 @@ void MainWindow::showDock(const char *name)
 
 void MainWindow::runTests(const QStringList &names, bool updateRefs)
 {
+    if (project_.plugin) {
+        runPluginTests();
+        return;
+    }
     if (!project_.isOpen() || names.isEmpty()) {
         if (project_.isOpen()) {
             statusBar()->showMessage(tr("No tests yet: Record one in the Tests panel."), 5000);
@@ -3508,6 +3661,10 @@ void MainWindow::editIcon()
 ProjectSettings *MainWindow::showSettings()
 {
     if (!project_.isOpen()) {
+        return nullptr;
+    }
+    if (project_.plugin) { // its settings are one small file
+        openFile("plugin.json", true);
         return nullptr;
     }
     for (int i = 0; i < tabs_->count(); i++) {
@@ -4103,6 +4260,7 @@ void MainWindow::showManager()
             delete guide_;
         }
         project_ = Project();
+        updateRunActions();
         repo_->setFolder(QString());
         if (screens_) {
             screens_->close();

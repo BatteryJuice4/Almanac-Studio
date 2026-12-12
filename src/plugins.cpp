@@ -14,8 +14,11 @@
 #include <QJsonDocument>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QSet>
 #include <QStandardPaths>
 #include <QVersionNumber>
+
+#include <algorithm>
 
 #include <cstdlib>
 
@@ -73,6 +76,66 @@ QString pluginPermissionText(const QString &p)
     return t ? Plugins::tr(t) : QString();
 }
 
+QStringList pluginApiNames()
+{
+    return {"studio.api",
+            "studio.ask",
+            "studio.choose_file",
+            "studio.command",
+            "studio.device.command",
+            "studio.device.key",
+            "studio.device.running",
+            "studio.device.screen",
+            "studio.device.tap",
+            "studio.editor.file",
+            "studio.editor.insert",
+            "studio.editor.selection",
+            "studio.helper",
+            "studio.http",
+            "studio.json.decode",
+            "studio.json.encode",
+            "studio.later",
+            "studio.log",
+            "studio.notify",
+            "studio.on",
+            "studio.panel",
+            "studio.plugin.id",
+            "studio.plugin.name",
+            "studio.plugin.version",
+            "studio.problems.set",
+            "studio.project.files",
+            "studio.project.info",
+            "studio.project.open",
+            "studio.project.read",
+            "studio.project.write",
+            "studio.set_setting",
+            "studio.setting",
+            "test.answer",
+            "test.choose_file",
+            "test.command",
+            "test.device",
+            "test.editor",
+            "test.equal",
+            "test.event",
+            "test.file",
+            "test.ok",
+            "test.output",
+            "test.problems",
+            "test.project",
+            "test.question",
+            "test.shown",
+            "test.start",
+            "test.use",
+            "test.wait",
+            "test.web"};
+}
+
+bool PluginInfo::validId(const QString &id)
+{
+    static const QRegularExpression re("^[a-z][a-z0-9_-]{0,39}$");
+    return re.match(id).hasMatch();
+}
+
 PluginInfo PluginInfo::read(const QString &dir)
 {
     PluginInfo p;
@@ -89,7 +152,6 @@ PluginInfo PluginInfo::read(const QString &dir)
         p.error = Plugins::tr("Its plugin.json can't be read: %1.").arg(je.errorString());
         return p;
     }
-    static const QRegularExpression idRe("^[a-z][a-z0-9_-]{0,39}$");
     p.id = o["id"].toString();
     p.name = o["name"].toString(p.id);
     p.version = o["version"].toString("0");
@@ -104,7 +166,7 @@ PluginInfo PluginInfo::read(const QString &dir)
         }
     }
     p.permissions.sort();
-    if (!idRe.match(p.id).hasMatch()) {
+    if (!validId(p.id)) {
         p.id.clear();
         p.error = Plugins::tr(
             "Its \"id\" must be 1 to 40 small letters, digits, - or _, starting with a letter.");
@@ -125,6 +187,33 @@ PluginInfo PluginInfo::read(const QString &dir)
         }
     }
     return p;
+}
+
+// ---- The device commands -------------------------------------------------------------------
+
+// Only commands that touch nothing but the simulated device. Others take a path on this
+// computer (screenshot, copydir, camera, web, dav, speed) or write the device's files.
+bool pluginMayCommand(const QString &text)
+{
+    static const QSet<QString> fine{
+        "app",     "audio",   "backlight", "bt",     "cell",  "down",    "env",    "exp",
+        "fprint",  "gps",     "ir",        "irda",   "kbd",   "key",     "light",  "mail",
+        "maker",   "mesh",    "move",      "nfc",    "phone", "power",   "reboot", "serial",
+        "setting", "settime", "sleep",     "stroke", "tap",   "thermal", "type",   "tz",
+        "up",      "usb",     "weather",   "wheel",  "wifi"};
+    for (const QChar c : text) {
+        if (c < ' ') {
+            return false; // one line, one command
+        }
+    }
+    return fine.contains(text.section(' ', 0, 0));
+}
+
+const QStringList &pluginKeys()
+{
+    static const QStringList keys{"power", "app1",  "app2", "app3", "app4", "up",  "down",
+                                  "left",  "right", "home", "menu", "calc", "find"};
+    return keys;
 }
 
 // ---- A running plugin ------------------------------------------------------------------------
@@ -1019,11 +1108,13 @@ Plugins::Plugins(const QString &root, QObject *parent)
             on_ << v.toString();
         }
         agreed_ = o["agreed"].toObject();
+        tried_ = o["tried"].toObject();
     }
     soon_.setSingleShot(true);
     soon_.setInterval(500); // a folder being copied in changes many times
     connect(&soon_, &QTimer::timeout, this, &Plugins::refresh);
     connect(&watcher_, &QFileSystemWatcher::directoryChanged, this, [this]() { soon_.start(); });
+    connect(&watcher_, &QFileSystemWatcher::fileChanged, this, [this]() { soon_.start(); });
 }
 
 Plugins::~Plugins()
@@ -1041,7 +1132,7 @@ void Plugins::save() const
     QSaveFile f(root_ + "/plugins.json");
     if (f.open(QIODevice::WriteOnly)) {
         f.write(
-            QJsonDocument(QJsonObject{{"on", QJsonArray::fromStringList(on_)}, {"agreed", agreed_}})
+            QJsonDocument(QJsonObject{{"on", QJsonArray::fromStringList(on_)}, {"agreed", agreed_}, {"tried", tried_}})
                 .toJson());
         f.commit();
     }
@@ -1060,13 +1151,19 @@ const PluginInfo *Plugins::find(const QString &id) const
 QStringList Plugins::toApprove(const PluginInfo &p) const
 {
     QStringList left;
-    const QJsonArray have = agreed_[p.id].toArray();
+    const QJsonArray have = p.trial ? tried_[p.dir].toArray() : agreed_[p.id].toArray();
     for (const QString &perm : p.permissions) {
         if (!have.contains(perm)) {
             left << perm;
         }
     }
     return left;
+}
+
+bool Plugins::isOn(const QString &id) const
+{
+    const PluginInfo *p = find(id);
+    return on_.contains(id) || (p && p->trial);
 }
 
 bool Plugins::isNew(const QString &id) const
@@ -1094,7 +1191,7 @@ QVector<Plugins::Offer> Plugins::offers(const QString &kind) const
 {
     QVector<Offer> out;
     for (const PluginInfo &p : list_) {
-        if (!hosts_.contains(p.id)) {
+        if (!hosts_.contains(p.id) || !p.error.isEmpty()) {
             continue;
         }
         const QDir d(p.dir + "/" + kind);
@@ -1114,17 +1211,66 @@ QVector<Plugins::Offer> Plugins::offers(const QString &kind) const
     return out;
 }
 
+// The files whose change matters to a plugin being made: not its tests, nor what its helpers
+// leave behind.
+static QFileInfoList trialFiles(const QString &dir)
+{
+    static const QRegularExpression skip(R"((^|/)(\..*|__pycache__|node_modules|target|build)/|^tests/)");
+    QFileInfoList out;
+    QDirIterator it(dir, QDir::Files, QDirIterator::Subdirectories);
+    while (it.hasNext() && out.size() < 400) {
+        const QString f = it.next();
+        if (!skip.match(QDir(dir).relativeFilePath(f)).hasMatch()) {
+            out << it.fileInfo();
+        }
+    }
+    std::sort(out.begin(), out.end(), [](const QFileInfo &a, const QFileInfo &b) { return a.filePath() < b.filePath(); });
+    return out;
+}
+
+QString Plugins::version(const PluginInfo &p) const
+{
+    QString v = p.dir + '\n' + p.version;
+    if (p.trial) {
+        for (const QFileInfo &f : trialFiles(p.dir)) {
+            v += QString("\n%1 %2 %3").arg(f.filePath()).arg(f.size()).arg(f.lastModified().toMSecsSinceEpoch());
+        }
+    }
+    return v;
+}
+
 void Plugins::refresh()
 {
     list_.clear();
     QStringList dirs{folder()};
+    PluginInfo trial;
+    if (!trialDir_.isEmpty() && QFileInfo(trialDir_).isDir()) {
+        trial = PluginInfo::read(trialDir_);
+        trial.trial = true;
+        for (const QFileInfo &f : trialFiles(trialDir_)) {
+            for (const QString &w : {f.path(), f.filePath()}) {
+                if (!dirs.contains(w)) {
+                    dirs << w;
+                }
+            }
+        }
+        list_ << trial;
+    } else {
+        trialDir_.clear();
+    }
     for (const QFileInfo &d :
          QDir(folder()).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
         if (d.fileName().startsWith('.')) {
             continue;
         }
+        if (trial.trial && d.canonicalFilePath() == QFileInfo(trialDir_).canonicalFilePath()) {
+            continue; // it is made in the plugins folder itself
+        }
         dirs << d.filePath();
         PluginInfo p = PluginInfo::read(d.filePath());
+        if (trial.trial && !p.id.isEmpty() && p.id == trial.id) {
+            p.error = tr("The one you are making runs in its place, until you stop it.");
+        }
         for (PluginInfo &other : list_) {
             if (!p.id.isEmpty() && p.error.isEmpty() && other.id == p.id && other.error.isEmpty()) {
                 // twice: the newer one counts
@@ -1136,7 +1282,7 @@ void Plugins::refresh()
         }
         list_ << p;
     }
-    const QStringList gone = watcher_.directories();
+    const QStringList gone = watcher_.directories() + watcher_.files();
     for (const QString &d : gone) {
         if (!dirs.contains(d)) {
             watcher_.removePath(d);
@@ -1150,15 +1296,14 @@ void Plugins::refresh()
     const QStringList running = hosts_.keys();
     for (const QString &id : running) {
         const PluginInfo *p = find(id);
-        if (!p || !on_.contains(id) || !toApprove(*p).isEmpty() ||
-            ran_[id] != p->dir + '\n' + p->version) {
+        if (!p || !isOn(id) || !toApprove(*p).isEmpty() || ran_[id] != version(*p)) {
             stop(id);
         }
     }
     const auto all = list_;
     for (const PluginInfo &p : all) {
-        if (p.error.isEmpty() && on_.contains(p.id) && !hosts_.contains(p.id) &&
-            toApprove(p).isEmpty()) {
+        if (p.error.isEmpty() && isOn(p.id) && !hosts_.contains(p.id) && toApprove(p).isEmpty() &&
+            !(p.trial && ran_.value(p.id) == version(p))) { // failed, and not changed since
             run(p);
         }
     }
@@ -1167,7 +1312,8 @@ void Plugins::refresh()
 
 void Plugins::run(const PluginInfo &p)
 {
-    auto *h = new PluginHost(p, root_ + "/plugin-data/" + p.id, this, world_);
+    // the plugin being made keeps its own settings
+    auto *h = new PluginHost(p, root_ + (p.trial ? "/plugin-data/.trial/" : "/plugin-data/") + p.id, this, world_);
     const QString id = p.id, name = p.name;
     connect(h, &PluginHost::log, this,
             [this, name](int level, const QString &t) { emit log(name, level, t); });
@@ -1183,11 +1329,18 @@ void Plugins::run(const PluginInfo &p)
             tr("It failed three times in a row and was turned off (Plugins > Manage Plugins)."));
         turnOff(id);
     });
-    if (h->start()) {
+    ran_[id] = version(p);
+    if (p.trial) {
+        emit trying();
+    }
+    const bool started = h->start();
+    if (started) {
         hosts_.insert(id, h);
-        ran_[id] = p.dir + '\n' + p.version;
     } else {
         h->deleteLater(); // it stays on, and is tried again when it changes or is reloaded
+    }
+    if (p.trial) {
+        emit tried(started);
     }
 }
 
@@ -1209,6 +1362,10 @@ void Plugins::turnOn(const QString &id)
     if (!p) {
         return;
     }
+    if (p->trial) {
+        tryOut(p->dir, p->permissions);
+        return;
+    }
     if (!on_.contains(id)) {
         on_ << id;
     }
@@ -1219,6 +1376,10 @@ void Plugins::turnOn(const QString &id)
 
 void Plugins::turnOff(const QString &id)
 {
+    if (const PluginInfo *p = find(id); p && p->trial) {
+        endTrial();
+        return;
+    }
     on_.removeAll(id);
     if (!agreed_.contains(id)) {
         agreed_[id] = QJsonArray(); // asked about, and refused
@@ -1226,6 +1387,41 @@ void Plugins::turnOff(const QString &id)
     save();
     stop(id);
     emit changed();
+}
+
+void Plugins::tryOut(const QString &dir, const QStringList &agreed)
+{
+    endTrial();
+    const PluginInfo p = PluginInfo::read(dir);
+    trialDir_ = p.dir;
+    tried_[p.dir] = QJsonArray::fromStringList(agreed);
+    save();
+    stop(p.id); // an installed one with the same id, or its last try
+    refresh();
+}
+
+void Plugins::endTrial()
+{
+    if (trialDir_.isEmpty()) {
+        return;
+    }
+    for (const PluginInfo &p : std::as_const(list_)) {
+        if (p.trial) {
+            stop(QString(p.id));
+            break;
+        }
+    }
+    trialDir_.clear();
+    refresh();
+}
+
+QStringList Plugins::triedWith(const QString &dir) const
+{
+    QStringList out;
+    for (const QJsonValue &v : tried_[QDir::cleanPath(dir)].toArray()) {
+        out << v.toString();
+    }
+    return out;
 }
 
 void Plugins::reload(const QString &id)
@@ -1279,6 +1475,10 @@ QString Plugins::remove(const QString &id)
     const PluginInfo *p = find(id);
     if (!p) {
         return tr("There is no such plugin.");
+    }
+    if (p->trial) {
+        endTrial(); // its folder is the author's project
+        return QString();
     }
     const QString dir = p->dir;
     stop(id);

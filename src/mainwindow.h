@@ -7,7 +7,9 @@
 
 #include <QMainWindow>
 #include <QMap>
+#include <QCoreApplication>
 #include <QPointer>
+#include <QProcess>
 
 #include "simdevice.h"
 
@@ -41,6 +43,10 @@ class MainWindow : public QMainWindow
     // Files, with `text`; the command palette with `typed`.
     void findText(const QString &text);
     void showBuildTools(bool modal = true); // Help > Build Tools (buildtoolsdialog.h)
+    void setStudioProgram(const QString &program) // Studio itself, for plugins' tests (tests set it)
+    {
+        studioProgram_ = program;
+    }
     void showScreens(); // Device > On Every Screen (screensdialog.h)
     // The device's screen as <project>/screenshots/<id>-<time>.png, also copied; its path
     // (empty if nothing is shown yet). The Device dock's picture button, Device > Screenshot.
@@ -110,6 +116,7 @@ class MainWindow : public QMainWindow
   signals:
     void outputLine(int level, const QString &tag, const QString &message); // the app's and builds'
     void buildFinished(bool ok);
+    void pluginTestsDone(int failed, const QString &output); // 100: they didn't run
 
   protected:
     void closeEvent(QCloseEvent *e) override;
@@ -251,6 +258,12 @@ class MainWindow : public QMainWindow
     void tellPlugins(const QString &event, const QString &text = QString()); // soon
     bool pluginsAllow(const QString &event, const QString &text = QString()); // or says why not
     void showPluginCommands(); // in the menus
+    // Making a plugin: Run loads it into this Studio (Plugins::tryOut).
+    bool runPlugin();
+    void pluginFailed(const QString &text); // an error of the one being made
+    void installPlugin();
+    void runPluginTests(); // in a process of their own, as the app's tests
+    void updateRunActions();
     void newFromTemplate(const QString &folder, const QString &from);
     void showPluginControls(FormDesigner *d); // in its palette
     void managePlugins(const QString &id = QString());
@@ -293,6 +306,11 @@ class MainWindow : public QMainWindow
     QList<QObject *> pluginItems_; // their actions and menus
     QStringList pluginsSeen_;      // new ones spoken of
     QAction *runAct_, *stopAct_;
+    QAction *installPluginAct_ = nullptr;
+    QList<QAction *> appOnly_; // not for a plugin's project
+    bool startingPlugin_ = false;
+    QPointer<QProcess> pluginTests_;
+    QString studioProgram_ = QCoreApplication::applicationFilePath();
     QTimer *previewTimer_;
     bool previewing_ = false, previewAny_ = false;
     QMap<QString, QList<int>> breaks_;

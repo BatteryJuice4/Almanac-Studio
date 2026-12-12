@@ -1,5 +1,6 @@
 // project.cpp — app projects: open, create from the template, install into a card.
 #include "project.h"
+#include "plugins.h"
 
 #include <algorithm>
 #include "pdafile.h"
@@ -219,8 +220,18 @@ bool Project::open(const QString &path, Project *out, QString *error)
 {
     QFileInfo fi(path);
     QString base = fi.fileName();
+    if (fi.isDir() && !base.endsWith(".pda") && QFileInfo::exists(fi.absoluteFilePath() + "/plugin.json")) {
+        const PluginInfo info = PluginInfo::read(fi.absoluteFilePath());
+        Project p;
+        p.dir = fi.absoluteFilePath();
+        p.id = info.id.isEmpty() ? base : info.id; // a bad plugin.json is said in Problems
+        p.name = info.name.isEmpty() ? p.id : info.name;
+        p.plugin = true;
+        *out = p;
+        return true;
+    }
     if (!fi.isDir() || !base.endsWith(".pda")) {
-        *error = QObject::tr("An app project is a folder named <id>.pda.");
+        *error = QObject::tr("An app project is a folder named <id>.pda; a plugin's has a plugin.json.");
         return false;
     }
     QString id = base.left(base.size() - 4);
@@ -271,21 +282,16 @@ QByteArray Project::fillTemplate(const QByteArray &data, const QString &id, cons
     return QByteArray(data).replace("%NAME%", safe.toUtf8()).replace("%ID%", id.toUtf8());
 }
 
-bool Project::createFrom(const QString &templateDir, const QString &parent, const QString &id, const QString &name,
-                         Project *out, QString *error)
+// Every file of a template into a new folder, its names filled in.
+static bool copyTemplate(const QString &from, const QString &dir, const QString &id, const QString &shown,
+                         QString *error)
 {
-    if (!validId(id)) {
-        *error = QObject::tr("Use 1 to 24 characters of a-z, 0-9, - and _ for the id.");
-        return false;
-    }
-    const QString dir = QDir(parent).absoluteFilePath(id + ".pda");
     if (QFileInfo::exists(dir)) {
         *error = QObject::tr("%1 already exists.").arg(dir);
         return false;
     }
-    const QString shown = name.trimmed().isEmpty() ? id : name.trimmed();
-    for (const QString &rel : treeFiles(templateDir, kBuildDirs)) {
-        QFile f(templateDir + "/" + rel);
+    for (const QString &rel : treeFiles(from, kBuildDirs)) {
+        QFile f(from + "/" + rel);
         if (QFileInfo(f).isSymLink()) {
             continue; // it could point anywhere
         }
@@ -295,12 +301,38 @@ bool Project::createFrom(const QString &templateDir, const QString &parent, cons
         }
         const QString to = dir + "/" + rel;
         QDir().mkpath(QFileInfo(to).path());
-        if (!writeFile(to, fillTemplate(f.readAll(), id, shown), error)) {
+        if (!writeFile(to, Project::fillTemplate(f.readAll(), id, shown), error)) {
             return false;
         }
         QFile::setPermissions(to, QFile::permissions(to) | (f.permissions() & (QFile::ExeOwner | QFile::ExeUser)));
     }
-    return setManifestName(dir + "/manifest.json", shown, error) && open(dir, out, error);
+    return true;
+}
+
+bool Project::createFrom(const QString &templateDir, const QString &parent, const QString &id, const QString &name,
+                         Project *out, QString *error)
+{
+    if (!validId(id)) {
+        *error = QObject::tr("Use 1 to 24 characters of a-z, 0-9, - and _ for the id.");
+        return false;
+    }
+    const QString dir = QDir(parent).absoluteFilePath(id + ".pda");
+    const QString shown = name.trimmed().isEmpty() ? id : name.trimmed();
+    return copyTemplate(templateDir, dir, id, shown, error) &&
+           setManifestName(dir + "/manifest.json", shown, error) && open(dir, out, error);
+}
+
+bool Project::createPlugin(const QString &parent, const QString &id, const QString &name, Project *out,
+                           QString *error)
+{
+    if (!PluginInfo::validId(id)) {
+        *error = QObject::tr("Use 1 to 40 characters of a-z, 0-9, - and _ for the id, starting with a letter.");
+        return false;
+    }
+    const QString dir = QDir(parent).absoluteFilePath(id);
+    const QString shown = name.trimmed().isEmpty() ? id : name.trimmed();
+    return copyTemplate(QStringLiteral(ALMANAC_STUDIO_DIR "/plugins/template"), dir, id, shown, error) &&
+           open(dir, out, error);
 }
 
 bool Project::create(const QString &parent, const QString &id, const QString &name, Project *out,
@@ -396,7 +428,7 @@ bool Project::copyTo(const QString &parent, QString *error) const
     QStringList files = treeFiles(dir, kBuildDirs);
     files.removeAll(bin);
     files.removeAll(hostBinary());
-    return copyFiles(dir, files, parent + "/" + id + ".pda", error);
+    return copyFiles(dir, files, parent + "/" + folderName(), error);
 }
 
 bool Project::installTo(const QString &cardRoot, QString *error, bool forDevice) const
@@ -445,6 +477,20 @@ SourceLocation findLocation(const QString &text, const QString &id)
     SourceLocation loc;
     QRegularExpressionMatch m = re.match(text);
     if (m.hasMatch()) {
+        loc.file = m.captured(1);
+        loc.line = m.captured(2).toInt();
+        loc.message = m.captured(3).section('\n', 0, 0);
+    }
+    return loc;
+}
+
+SourceLocation findPluginLocation(const QString &text, const QString &pluginDir)
+{
+    static const QRegularExpression re("(?:^|[\\s:])([A-Za-z0-9_][A-Za-z0-9_./-]*\\.lua):(\\d+):\\s*(.*)");
+    SourceLocation loc;
+    const QRegularExpressionMatch m = re.match(text);
+    if (m.hasMatch() && QFileInfo::exists(pluginDir + "/plugin.json") &&
+        QFileInfo(pluginDir + "/" + m.captured(1)).isFile()) {
         loc.file = m.captured(1);
         loc.line = m.captured(2).toInt();
         loc.message = m.captured(3).section('\n', 0, 0);

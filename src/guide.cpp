@@ -149,6 +149,10 @@ QImage Guide::image(const QString &name, int scale) const
 QString Guide::pageFor(const QString &api) const
 {
     static const QRegularExpression ok(R"(^(pda|app)\.[A-Za-z_][A-Za-z0-9_]*$)");
+    if (api.startsWith("studio.") || api.startsWith("test.")) { // a plugin's calls
+        const QRegularExpression call("\\b" + QRegularExpression::escape(api) + "[({]");
+        return call.match(markdown("studio-plugins.md")).hasMatch() ? "studio-plugins.md" : QString();
+    }
     if (!ok.match(api).hasMatch()) {
         return QString();
     }

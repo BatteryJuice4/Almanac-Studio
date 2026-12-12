@@ -104,24 +104,38 @@ class TestExamples : public QObject
     {
         QCOMPARE(rustSdkDir(), QDir::cleanPath(sdk_.path()));
         const QList<Example> all = listExamples();
-        int lua = 0, c = 0, rust = 0;
+        int lua = 0, c = 0, rust = 0, plugins = 0;
         int last = 0;
         for (const Example &e : all) {
-            int order = e.lang == Project::Lang::Lua ? 0 : e.lang == Project::Lang::C ? 1 : 2;
-            QVERIFY(order >= last); // Lua, then C, then Rust
+            int order = e.plugin ? 3 : e.lang == Project::Lang::Lua ? 0 : e.lang == Project::Lang::C ? 1 : 2;
+            QVERIFY(order >= last); // Lua, then C, then Rust, then plugins
             last = order;
+            if (e.plugin) {
+                plugins++;
+                continue;
+            }
             (e.lang == Project::Lang::Lua ? lua : e.lang == Project::Lang::C ? c : rust)++;
             QVERIFY(!e.dir.endsWith("crash.pda"));
         }
         QVERIFY(lua >= 5);
         QVERIFY(c >= 1);
         QCOMPARE(rust, 2);
+        QCOMPARE(plugins, 3);
         Example birds, hedge;
         QVERIFY(exampleAt(sdk_.path() + "/tests/birds.pda", &birds));
         QVERIFY(exampleAt(sdk_.path() + "/examples/hedge.pda", &hedge));
         QCOMPARE(birds.copyId, QString("birds-rs")); // the OS has a Lua Birds
         QCOMPARE(hedge.copyId, QString("hedge"));
         QCOMPARE(birds.about, QString("A test app for two sides (pda.h revision 27)."));
+        Example words; // a plugin's copy: its folder has no ".pda"
+        QVERIFY(exampleAt(QFileInfo(__FILE__).path() + "/../plugins/examples/wordcount", &words));
+        QTemporaryDir made;
+        QString target, why;
+        for (int i = 0; i < 2; i++) {
+            QVERIFY2(copyExample(words, made.path(), &target, &why, i == 1), qPrintable(why));
+            QCOMPARE(target, made.path() + (i ? "/wordcount-2" : "/wordcount"));
+        }
+        QVERIFY(exampleCopied(words, made.path()));
         Example luaBirds;
         QVERIFY(exampleAt(QStringLiteral(ALMANAC_OS_DIR "/sdk/examples/birds.pda"), &luaBirds));
         QCOMPARE(luaBirds.copyId, QString("birds"));
@@ -168,7 +182,7 @@ class TestExamples : public QObject
         QCOMPARE(m.language(), -1);
         QVERIFY(!(list->item(0)->flags() & Qt::ItemIsSelectable)); // the "Lua (n)" heading
         int every = selectable();
-        QCOMPARE(list->count(), every + 3); // three headings
+        QCOMPARE(list->count(), every + 4); // four headings: the languages and plugins
         m.setLanguage(int(Project::Lang::Rust));
         QCOMPARE(list->count(), 2); // no headings when one language is shown
         QCOMPARE(list->currentItem()->data(Qt::UserRole).toString(),

@@ -15,7 +15,6 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
-#include <QSet>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -37,7 +36,8 @@ PluginProject PluginWindow::project() const
         return {};
     }
     return {p.id, p.name,
-            p.lang == Project::Lang::C      ? QStringLiteral("c")
+            p.plugin                        ? QStringLiteral("plugin")
+            : p.lang == Project::Lang::C    ? QStringLiteral("c")
             : p.lang == Project::Lang::Rust ? QStringLiteral("rust")
                                             : QStringLiteral("lua")};
 }
@@ -157,22 +157,9 @@ bool PluginWindow::deviceRuns() const
     return w_->device_->isRunning();
 }
 
-// Only commands that touch nothing but the simulated device. Others take a path on this
-// computer (screenshot, copydir, camera, web, dav, speed) or write the device's files.
 bool PluginWindow::command(const QString &text)
 {
-    static const QSet<QString> fine{
-        "app",     "audio",   "backlight", "bt",     "cell",  "down",    "env",    "exp",
-        "fprint",  "gps",     "ir",        "irda",   "kbd",   "key",     "light",  "mail",
-        "maker",   "mesh",    "move",      "nfc",    "phone", "power",   "reboot", "serial",
-        "setting", "settime", "sleep",     "stroke", "tap",   "thermal", "type",   "tz",
-        "up",      "usb",     "weather",   "wheel",  "wifi"};
-    for (const QChar c : text) {
-        if (c < ' ') {
-            return false; // one line, one command
-        }
-    }
-    if (!fine.contains(text.section(' ', 0, 0))) {
+    if (!pluginMayCommand(text)) {
         return false;
     }
     w_->device_->command(text);
@@ -187,10 +174,7 @@ void PluginWindow::tap(int x, int y)
 
 bool PluginWindow::key(const QString &name)
 {
-    static const QStringList keys{
-        "power", "app1",  "app2", "app3", "app4", "up",  "down",
-        "left",  "right", "home", "menu", "calc", "find"}; // simlib_key_t's order
-    const int k = int(keys.indexOf(name));
+    const int k = int(pluginKeys().indexOf(name));
     if (k < 0) {
         return false;
     }

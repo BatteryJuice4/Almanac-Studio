@@ -1,6 +1,8 @@
 // packagecheck.cpp — the device's package rules, in one place for Studio.
 #include "packagecheck.h"
 
+#include <functional>
+
 #include <cstring>
 
 #include <QDir>
@@ -17,6 +19,7 @@ extern "C" {
 #include "luacheck.h"
 #include "manifest.h"
 #include "pbmicon.h"
+#include "plugins.h"
 #include "project.h"
 #include "langfiles.h"
 
@@ -24,18 +27,74 @@ namespace
 {
 constexpr int kMaxDepth = 3;            // folders inside a package (pkg.c MAX_DEPTH)
 constexpr qint64 kBigPackage = 4 << 20; // a hint, not a limit: the card is big, RAM isn't
+
+// A plugin for Studio: what would stop it, and calls it has no permission for.
+template <typename F> void checkPlugin(const Project &p, F err, F warn)
+{
+    const PluginInfo info = PluginInfo::read(p.dir);
+    if (!info.error.isEmpty()) {
+        err("plugin.json", info.error);
+    }
+    static const struct {
+        const char *permission, *call;
+    } needs[] = {
+        {"project.read", R"(studio\.(project\.(files|read|open)|editor\.(file|selection))\b)"},
+        {"project.read", R"(studio\.on\(\s*["'](opened|saved)["'])"},
+        {"project.write", R"(studio\.(project\.write|editor\.insert|device\.screen)\b)"},
+        {"problems", R"(studio\.problems\b)"},
+        {"device", R"(studio\.device\b)"},
+        {"build", R"(studio\.on\(\s*["'](before_run|after_build|before_install)["'])"},
+        {"net", R"(studio\.http\b)"},
+        {"helpers", R"(studio\.helper\b)"},
+    };
+    for (const QString &rel : p.luaFiles()) {
+        QFile f(p.path(rel));
+        if (!f.open(QIODevice::ReadOnly)) {
+            continue;
+        }
+        const QByteArray text = f.readAll();
+        const QString se = luaSyntaxError(text, p.id + "/" + rel);
+        if (!se.isEmpty()) {
+            err(rel, se);
+        }
+        if (rel.startsWith("tests/")) {
+            continue;
+        }
+        for (const auto &n : needs) {
+            const QString permission = QString::fromLatin1(n.permission);
+            const auto m = QRegularExpression(n.call).match(QString::fromUtf8(text));
+            if (info.error.isEmpty() && m.hasMatch() && !info.permissions.contains(permission)) {
+                warn(rel, QObject::tr("It uses %1, but plugin.json's \"permissions\" has no \"%2\": the call will fail.")
+                              .arg(m.captured(0).section('(', 0, 0), permission));
+            }
+        }
+    }
+    for (auto h = info.helpers.constBegin(); h != info.helpers.constEnd(); ++h) {
+        const QJsonObject files = h.value().toObject();
+        for (auto f = files.constBegin(); f != files.constEnd(); ++f) {
+            if (f.key() != "interpreter" && !QFileInfo(p.path(f.value().toString())).isFile()) {
+                err("plugin.json", QObject::tr("The helper \"%1\" has no file %2.").arg(h.key(), f.value().toString()));
+            }
+        }
+    }
+}
 } // namespace
 
 QVector<PackageIssue> checkPackage(const Project &p, bool forDevice)
 {
     QVector<PackageIssue> out;
-    auto err = [&out](const QString &f, const QString &m) {
+    using Say = std::function<void(const QString &, const QString &)>;
+    const Say err = [&out](const QString &f, const QString &m) {
         out.append({PackageIssue::Error, f, m});
     };
-    auto warn = [&out](const QString &f, const QString &m) {
+    const Say warn = [&out](const QString &f, const QString &m) {
         out.append({PackageIssue::Warning, f, m});
     };
 
+    if (p.plugin) {
+        checkPlugin(p, err, warn);
+        return out;
+    }
     if (p.isNative()) {
         QString bin = forDevice ? p.native : p.hostBinary();
         if (!QFileInfo::exists(p.path(bin))) {

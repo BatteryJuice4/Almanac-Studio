@@ -1,6 +1,6 @@
 # Plugins for Almanac Studio (plan)
 
-Status: **phases 1 and 2 done 2026-12-11**, the rest is a plan. This page holds the choices
+Status: **phases 1 to 3 done 2026-12-11**, sharing and selling are a plan. This page holds the choices
 made and the steps to build them. Change it as decisions are made.
 
 ## What plugins are for
@@ -187,25 +187,44 @@ template's text become the app's.
 
 **What holds a plugin back.** Project paths go through the same checks as the AI tools':
 nothing outside the project, hidden, built, or written from a form. Device commands are an
-allow-list (`PluginWindow::command`), because some simulator commands take paths on this
+allow-list (`pluginMayCommand`), because some simulator commands take paths on this
 computer (`screenshot`, `copydir`, `web serve`...): **a new simulator command that opens files
 must never join it.** One thing to know: a plugin that may change a C or Rust app's
-files can put code there that runs on the computer when the user presses Run.
+files can put code there that runs on the computer when the user presses Run. The same
+goes for a plugin being made: it is loaded again when its files change, so whoever may change
+them (another program, an AI allowed to edit without asking) decides what its helpers do.
 
 The code: `src/pluginworld.h` (what plugins reach, an interface), `src/pluginwindow.{h,cpp}`
 (Studio's side), `src/pluginextra.cpp` (the calls that answer later), `src/pluginhelper.{h,cpp}`,
 `src/pluginlua.h`; `tests/plugins/` holds the tests' plugins.
 
-## Making a plugin
+## Making a plugin (phase 3, done 2026-12-11)
 
-- File ▸ New Project ▸ **Plugin** makes a plugin folder from a template. **Run** loads
-  it into this Studio for testing, and reloads it after each save. Errors are shown at
-  their line, as for apps.
-- Plugin tests: Lua test files run by `almanac-studio --run-plugin-tests DIR`, with a
-  pretend project and device.
-- A chapter in the guide (`sdk/docs`, "Plugins for Almanac Studio") and three example
-  plugins: a string-file word counter (linter), a "Game" project template, and a
-  helper-based asset converter.
+The app makers' guide is `sdk/docs/src/studio-plugins.md` in the OS repository ("Plugins for
+Almanac Studio"; F1 on a `studio.*` name opens it). How it is built:
+
+- **A plugin is a project** (`Project::plugin`): a folder with `plugin.json`, its name the
+  id. File ▸ New Project ▸ A plugin for Almanac Studio copies `plugins/template`. Menu items
+  that only make sense for apps are off (`MainWindow::appOnly_`), Project ▸ Install Plugin is
+  there instead, and the package check looks for missing permissions and helper files.
+- **Run** (`Plugins::tryOut`) runs it from its own folder, in place of an installed one with
+  the same id. It keeps its own settings (`plugin-data/.trial/<id>/`). Studio asks once for
+  each folder what it may do (`"tried"` in `plugins.json`), and again when it asks for more.
+  The plugin's files are watched, so any editor's save loads it again. A version that fails
+  is not tried again until a file changes. It goes on when an app is opened, and ends with
+  Stop, its menu's Stop This Plugin, or Studio.
+- **Tests** (`src/plugintest.{h,cpp}`): `tests/*.lua`, by `almanac-studio --run-plugin-tests
+  DIR` or Run Tests. Each file runs in the plugin's own sandbox (`TestHost`, a `PluginHost`)
+  with a pretend Studio (`PretendStudio`, a `PluginWorld`) and the table `test`. The plugin's
+  functions run as from outside (`TestHost::outside`), and any error it logs fails the test.
+  The web is always pretended (`PluginWorld::web`); helper programs really run.
+- **Examples** in `plugins/examples/`, in File ▸ Open Example too: `wordcount` (a linter with
+  a panel), `game-template` (a project template), `image-converter` (a helper in Python).
+  `tests/test_plugins.cpp` runs their tests.
+- A new `studio.*` or `test.*` call must join `pluginApiNames()` (a test compares them), the
+  guide's chapter and, if it needs a permission, `checkPlugin` in `packagecheck.cpp`.
+
+Not there yet: the `tree` and `picture` widgets, and breakpoints in a plugin.
 
 ## Sharing (phase 4)
 

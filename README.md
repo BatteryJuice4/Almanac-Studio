@@ -89,7 +89,11 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   Problems, project and file templates, groups of controls for the designer, and steps
   before Run or Install; with your permission they change project files, use the web or start
   helper programs. **Plugins ▸ Manage Plugins...** turns them on and off, installs and
-  removes them. How to write one: [docs/plugins.md](docs/plugins.md).
+  removes them. Make your own with **File ▸ New
+  Project ▸ A plugin for Almanac Studio**: Run loads it into the Studio you work in and again
+  after each save, and its tests run with a pretend project and device. Three examples are in
+  **File ▸ Open Example**. The guide's "Plugins for Almanac Studio" has every call;
+  [docs/plugins.md](docs/plugins.md) says how plugins are built.
 - **AI programs** (2026-12-11, `docs/ai.md`): File ▸ Preferences ▸ AI ▸ **Let AI
   programs use Studio**. Any AI program that speaks MCP (the Model Context Protocol) can
   then use Studio's tools: read and search the open project, Problems, the SDK guide,
