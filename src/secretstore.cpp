@@ -63,7 +63,7 @@ Answer read(const QString &owner, const QString &name)
 
 Answer write(const QString &owner, const QString &name, const QByteArray &value)
 {
-    if (value.size() > CRED_MAX_CREDENTIAL_BLOB_SIZE) {
+    if (value.size() > 5 * 512) { // CRED_MAX_CREDENTIAL_BLOB_SIZE, which MinGW still has as 512
         return {{}, QObject::tr("it is too long for the password store")};
     }
     std::wstring where = target(owner, name), user = name.toStdWString();
