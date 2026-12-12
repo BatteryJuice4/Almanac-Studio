@@ -5,6 +5,7 @@
 // raise it after the block.
 #include "plugins.h"
 #include "pluginworld.h"
+#include "secretstore.h"
 
 #include <QDir>
 #include <QDirIterator>
@@ -68,6 +69,10 @@ QString pluginPermissionText(const QString &p)
         {"device", QT_TRANSLATE_NOOP("Plugins", "Control the simulated device and see its screen")},
         {"build", QT_TRANSLATE_NOOP("Plugins", "Take part in building and running")},
         {"net", QT_TRANSLATE_NOOP("Plugins", "Use the internet")},
+        {"net.local", QT_TRANSLATE_NOOP("Plugins", "Talk to other programs on this computer "
+                                                   "(http://localhost)")},
+        {"ai", QT_TRANSLATE_NOOP("Plugins", "Be an AI in the AI panel. It gets what you write there, and "
+                                            "the project's files and screens the AI asks for")},
         {"helpers",
          QT_TRANSLATE_NOOP("Plugins", "Start its own programs on this computer. They are not held "
                                       "back: they can do anything you can")},
@@ -78,7 +83,8 @@ QString pluginPermissionText(const QString &p)
 
 QStringList pluginApiNames()
 {
-    return {"studio.api",
+    return {"studio.ai_provider",
+            "studio.api",
             "studio.ask",
             "studio.choose_file",
             "studio.command",
@@ -108,8 +114,12 @@ QStringList pluginApiNames()
             "studio.project.open",
             "studio.project.read",
             "studio.project.write",
+            "studio.secret.get",
+            "studio.secret.set",
             "studio.set_setting",
             "studio.setting",
+            "test.ai",
+            "test.ai_said",
             "test.answer",
             "test.choose_file",
             "test.command",
@@ -123,6 +133,8 @@ QStringList pluginApiNames()
             "test.problems",
             "test.project",
             "test.question",
+            "test.requests",
+            "test.secret",
             "test.shown",
             "test.start",
             "test.use",
@@ -222,6 +234,9 @@ PluginHost::PluginHost(const PluginInfo &info, const QString &dataDir, QObject *
                        PluginWorld *world)
     : QObject(parent), info_(info), dataDir_(dataDir), world_(world)
 {
+    if (info.permissions.contains("ai")) {
+        memLimit_ *= 4; // whole conversations, with pictures
+    }
     QFile f(settingsFile());
     if (f.open(QIODevice::ReadOnly)) {
         settings_ = QJsonDocument::fromJson(f.readAll()).object();
@@ -381,16 +396,19 @@ void PluginHost::openLibs()
                                      {"helper", lHelper},
                                      {nullptr, nullptr}};
     luaL_setfuncs(L_, later, 0);
+    openAiLibs();
     lua_setglobal(L_, "studio");
     // What studio.panel() and studio.helper() return: their methods.
     static const luaL_Reg panel[] = {
-        {"show", lPanelShow}, {"get", lPanelGet}, {"set", lPanelSet}, {nullptr, nullptr}};
+        {"show", lPanelShow}, {"get", lPanelGet}, {"set", lPanelSet}, {"open", lPanelOpen},
+        {nullptr, nullptr}};
+    static const luaL_Reg request[] = {{"stop", lHttpStop}, {nullptr, nullptr}};
     static const luaL_Reg helper[] = {
         {"call", lHelperCall}, {"on", lHelperOn}, {"stop", lHelperStop}, {nullptr, nullptr}};
     const struct {
         const char *name;
         const luaL_Reg *calls;
-    } objects[] = {{"studio.panel", panel}, {"studio.helper", helper}};
+    } objects[] = {{"studio.panel", panel}, {"studio.helper", helper}, {"studio.request", request}};
     for (const auto &o : objects) {
         luaL_newmetatable(L_, o.name);
         lua_newtable(L_);
@@ -413,7 +431,8 @@ bool PluginHost::call(int args, int results)
     if (!ok) {
         const QString what = str(L_, -1);
         lua_pop(L_, 1);
-        emit log(3, what.isEmpty() ? tr("an error without a message") : what);
+        lastError_ = what.isEmpty() ? tr("an error without a message") : what;
+        emit log(3, lastError_);
     }
     if (outer) {
         lua_sethook(L_, nullptr, 0, 0);
@@ -425,6 +444,11 @@ bool PluginHost::call(int args, int results)
 void PluginHost::ran(bool ok)
 {
     fails_ = ok ? 0 : fails_ + 1;
+    if (!ok) { // its answers won't come: the AI panel mustn't wait for them
+        for (int request : aiOpen_.keys()) {
+            aiEnd(request, {{"type", "failed"}, {"message", lastError_}});
+        }
+    }
     if (fails_ == kMaxFails) {
         emit gaveUp(); // (the owner deletes this later)
     }
@@ -954,8 +978,8 @@ int PluginHost::lPanelShow(lua_State *L)
     panelId(L); // at 3
     const char *bad = nullptr;
     {
-        static const QStringList kinds{"label", "button", "field", "text",
-                                       "check", "list",   "choice"};
+        static const QStringList kinds{"label", "button", "field", "password",
+                                       "text",  "check",  "list",  "choice"};
         PluginHost *h = self(L);
         PluginRows rows;
         QVector<int> refs;
@@ -980,7 +1004,8 @@ int PluginHost::lPanelShow(lua_State *L)
                 it.id = field(L, 5, "id");
                 it.text = field(L, 5, "text");
                 if (!kinds.contains(it.kind)) {
-                    bad = "panel:show: 'kind' is label, button, field, text, check, list or choice";
+                    bad = "panel:show: 'kind' is label, button, field, password, text, check, "
+                          "list or choice";
                     break;
                 }
                 lua_pushliteral(L, "checked");
@@ -1081,6 +1106,17 @@ int PluginHost::lPanelSet(lua_State *L)
         ok = h->world_->setValue(h, str(L, 4), str(L, 2), v);
     }
     return ok ? 0 : luaL_error(L, "panel:set: there is no widget \"%s\"", lua_tostring(L, 2));
+}
+
+// p:open(): shows the panel, in front.
+int PluginHost::lPanelOpen(lua_State *L)
+{
+    need(L, nullptr);
+    lua_settop(L, 1);
+    panelId(L);
+    PluginHost *h = self(L);
+    h->world_->openPanel(h, str(L, 2));
+    return 0;
 }
 
 void PluginHost::panelUsed(int function, const PluginValue &v)
@@ -1496,6 +1532,12 @@ QString Plugins::remove(const QString &id)
     on_.removeAll(id);
     agreed_.remove(id);
     from_.remove(id);
+    // its keys go with it: another plugin could come with the same id
+    const QString mark = root_ + "/plugin-data/" + id + "/.has-secrets";
+    if (QFile::exists(mark)) {
+        SecretStore::clear(id);
+        QFile::remove(mark);
+    }
     save();
     refresh();
     return QString();

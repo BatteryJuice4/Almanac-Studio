@@ -32,8 +32,13 @@ class StudioTools : public QObject
     void decide(int id, bool accept, const QString &comment = QString());
     void acceptAll();
     bool undoChange(int id);
+    // How many changes wait for the user.
+    int waiting() const;
     // Makes a project file's text `text` at once, for a plugin (pluginwindow.h).
     bool writeNow(const QString &rel, const QString &text, QString *error);
+
+  signals:
+    void changesChanged(); // one more, or one decided
 
   private:
     friend class PluginWindow;
@@ -46,6 +51,11 @@ class StudioTools : public QObject
     void addFormTools();
     void addTestTools();
 
+    // True: the user keeps this file from AIs (aiignore.h): hidden, or in .aiignore. Plugins
+    // have their own permission for the project and aren't asked here.
+    bool keptFromAi(const QString &rel) const;
+    // The same, or outside the project: why an AI can't have it, or empty (and *abs).
+    QString aiRefusal(const QString &rel, QString *abs) const;
     // Why this file isn't a program's to write, or empty (and *abs).
     QString refusal(const QString &rel, QString *abs) const;
     // Asks for the file's new text; the reply comes once it is decided, or after a while

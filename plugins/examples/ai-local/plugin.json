@@ -1,0 +1,10 @@
+{
+  "id": "ai-local",
+  "name": "AI on This Computer",
+  "version": "1.0.0",
+  "author": "Almanac examples",
+  "description": "Brings a model that runs on your own computer to the AI panel. It needs a program that runs models and offers \"chat completions\" on this computer. Nothing leaves it.",
+  "studio_api": 1,
+  "permissions": ["ai", "net.local"],
+  "licence": "GPL-3.0-or-later"
+}

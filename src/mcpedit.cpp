@@ -120,17 +120,23 @@ AiChange *StudioTools::findChange(int id)
     return nullptr;
 }
 
+int StudioTools::waiting() const
+{
+    int n = 0;
+    for (const AiChange &c : changes_) {
+        n += c.state == AiChange::Waiting;
+    }
+    return n;
+}
+
 void StudioTools::refreshReview(int select)
 {
+    emit changesChanged();
     if (review_) {
         review_->setAsk(asksFirst());
         review_->setChanges(changes_, select);
-        int waiting = 0;
-        for (const AiChange &c : changes_) {
-            waiting += c.state == AiChange::Waiting;
-        }
         w_->tabs_->setTabText(w_->tabs_->indexOf(review_),
-                              waiting ? tr("AI Changes (%1)").arg(waiting) : tr("AI Changes"));
+                              waiting() ? tr("AI Changes (%1)").arg(waiting()) : tr("AI Changes"));
     }
 }
 
@@ -234,6 +240,9 @@ void StudioTools::propose(const QString &rel, const QString &text, const QString
                           const QString &extra, McpReply reply)
 {
     QString abs, no = refusal(rel, &abs);
+    if (no.isEmpty()) {
+        no = aiRefusal(rel, &abs);
+    }
     if (no.isEmpty() && text.size() > kMaxText) {
         no = tr("That is too long for one file here (1 MB at most).");
     }
@@ -321,6 +330,9 @@ void StudioTools::propose(const QString &rel, const QString &text, const QString
     }
     w_->statusBar()->showMessage(tr("%1 wants to change %2: see AI Changes.").arg(who, rel), 10000);
     QApplication::alert(w_);
+    if (server_->callingIsPatient()) {
+        return;
+    }
     QTimer::singleShot(kWaitMs, this, [this, id, reply]() {
         AiChange *c = findChange(id);
         if (c && c->state == AiChange::Waiting) {
@@ -576,6 +588,9 @@ void StudioTools::addEditTools()
              QString rel = QDir::cleanPath(QDir::fromNativeSeparators(a.value("path").toString())),
                      abs;
              QString no = refusal(rel, &abs);
+             if (no.isEmpty()) {
+                 no = aiRefusal(rel, &abs);
+             }
              if (!no.isEmpty()) {
                  reply(McpServer::error(no));
                  return;
@@ -858,7 +873,7 @@ void StudioTools::addFormTools()
              QString name = a.value("form").toString(), rel = "forms/" + name + ".form", abs;
              bool exists = false, ok = false;
              QString text;
-             if (Form::validFormName(name) && insideProject(rel, &abs)) {
+             if (Form::validFormName(name) && aiRefusal(rel, &abs).isEmpty()) {
                  text = latestText(rel, abs, &exists, &ok);
              }
              if (text.isEmpty()) {
@@ -915,6 +930,9 @@ void StudioTools::addFormTools()
              QString name = a.value("form").toString(), rel = "forms/" + name + ".form", abs;
              QString no = !Form::validFormName(name) ? tr("A form's name uses a-z, 0-9 and _.")
                                                      : refusal(rel, &abs);
+             if (no.isEmpty()) {
+                 no = aiRefusal(rel, &abs);
+             }
              if (!no.isEmpty()) {
                  reply(McpServer::error(no));
                  return;
@@ -1053,7 +1071,7 @@ void StudioTools::addFormTools()
              if (!name.isEmpty()) {
                  QString rel = "forms/" + name + ".form", err;
                  bool unsaved, ok = false;
-                 if (Form::validFormName(name) && insideProject(rel, &abs) &&
+                 if (Form::validFormName(name) && aiRefusal(rel, &abs).isEmpty() &&
                      QFileInfo::exists(abs)) {
                      text = currentText(rel, abs, &unsaved, &ok);
                  }

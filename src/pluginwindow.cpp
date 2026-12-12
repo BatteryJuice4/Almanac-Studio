@@ -1,6 +1,8 @@
 // pluginwindow.cpp — see pluginwindow.h.
 #include "pluginwindow.h"
 
+#include "aichat.h"
+
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
@@ -23,6 +25,7 @@
 #include "mcptools.h"
 #include "plugins.h"
 #include "search.h"
+#include "secretstore.h"
 #include "simlib.h"
 
 PluginWindow::PluginWindow(MainWindow *w) : QObject(w), w_(w) {}
@@ -227,8 +230,11 @@ void PluginWindow::showRows(PluginHost *host, const QString &id, const PluginRow
                 auto *b = new QPushButton(QString(it.text).replace('&', "&&"));
                 connect(b, &QPushButton::clicked, b, [tell, b]() { tell(b); });
                 w = b;
-            } else if (it.kind == "field") {
+            } else if (it.kind == "field" || it.kind == "password") {
                 auto *f = new QLineEdit(it.text);
+                if (it.kind == "password") {
+                    f->setEchoMode(QLineEdit::Password);
+                }
                 connect(f, &QLineEdit::editingFinished, f, [tell, f]() {
                     if (f->isModified()) { // also comes when it loses the focus
                         f->setModified(false);
@@ -454,8 +460,51 @@ bool PluginWindow::saveScreen(const QString &rel, QString *error)
     return true;
 }
 
+void PluginWindow::openPanel(PluginHost *host, const QString &id)
+{
+    if (QDockWidget *d = panels_.value(host).value(id)) {
+        d->show();
+        d->raise();
+    }
+}
+
+void PluginWindow::secretGet(PluginHost *host, const QString &owner, const QString &name,
+                             std::function<void(const QString &, const QString &)> done)
+{
+    SecretStore::get(owner, name, host, std::move(done));
+}
+
+void PluginWindow::secretSet(PluginHost *host, const QString &owner, const QString &name,
+                             const QString &value, std::function<void(const QString &)> done)
+{
+    SecretStore::set(owner, name, value, host, std::move(done));
+}
+
+// ---- The AI panel -----------------------------------------------------------------------------
+
+void PluginWindow::aiProvider(PluginHost *host, const AiProviderInfo &p)
+{
+    w_->aiChat_->addProvider(host, p);
+}
+
+void PluginWindow::aiModels(PluginHost *host, const QString &id, const QVector<AiModel> &models)
+{
+    w_->aiChat_->setModels(host, id, models);
+}
+
+void PluginWindow::aiStatus(PluginHost *host, const QString &id, const QString &text)
+{
+    w_->aiChat_->setStatus(host, id, text);
+}
+
+void PluginWindow::aiSaid(PluginHost *host, int request, const QJsonObject &event)
+{
+    w_->aiChat_->said(host, request, event);
+}
+
 void PluginWindow::gone(PluginHost *host)
 {
+    w_->aiChat_->gone(host);
     for (const QPointer<QDialog> &d : dialogs_.take(host)) {
         if (d) {
             d->disconnect(this); // no answer

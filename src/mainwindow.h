@@ -5,6 +5,7 @@
 #include <QScopedPointer>
 #include <QTemporaryDir>
 
+#include <QImage>
 #include <QMainWindow>
 #include <QMap>
 #include <QCoreApplication>
@@ -127,6 +128,12 @@ class MainWindow : public QMainWindow
     friend class StudioTools; // mcptools.h: AI programs' tools act on the window
     class McpServer *mcp_ = nullptr;
     class StudioTools *mcpTools_ = nullptr;
+    class AiChat *aiChat_ = nullptr;   // the AI panel (aichat.h, aipanel.h)
+    class AiPanel *aiPanel_ = nullptr;
+    QString aiDir_; // the project its conversation is about
+    void makeAiPanel();
+    void askAi(const QString &text, const QVector<QImage> &pictures = {});
+    friend class TestAi;
     class McpListener *mcpListen_ = nullptr;
     class QLabel *aiLabel_ = nullptr;
     void updateAiLabel();
@@ -233,7 +240,7 @@ class MainWindow : public QMainWindow
     void applyDefaultLayout(Workspace w);
     static QString workspaceName(Workspace w);
     static bool inWorkspace(QWidget *tab, Workspace w);
-    static constexpr int kLayoutVersion = 8;
+    static constexpr int kLayoutVersion = 9;
     Workspace ws_ = Script;
     bool wsSet_ = false;
     QMap<QString, QByteArray> states_; // workspace -> its docks (saveState)

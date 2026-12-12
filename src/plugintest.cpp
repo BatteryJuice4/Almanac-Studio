@@ -5,6 +5,7 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
+#include <QJsonArray>
 #include <QMap>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -74,6 +75,15 @@ class PretendStudio : public PluginWorld
     std::function<void(int)> answerTo;
     std::function<void(const QString &, const QByteArray &, const QString &)> fileFor;
     QMap<QString, QPair<int, QByteArray>> pages;
+    QVector<PluginRequest> asked; // what it asked the web for
+    QMap<QString, QString> secrets;
+    struct Ai {
+        AiProviderInfo info;
+        QStringList models;
+        QString status;
+    };
+    QMap<QString, Ai> ais;
+    QJsonArray aiEvents; // what its provider said since test.ai
 
     static QString refusal(const QString &rel)
     {
@@ -232,14 +242,47 @@ class PretendStudio : public PluginWorld
         }
         return write(rel, QStringLiteral("(a picture of the screen)"), error);
     }
-    bool web(const QString &url, std::function<void(int, const QByteArray &)> done) override
+    bool web(const PluginRequest &r, std::function<void(int, const QByteArray &)> done) override
     {
+        const QString url = r.url;
+        asked << r;
         if (pages.contains(url)) {
             done(pages[url].first, pages[url].second);
         } else { // a test never reaches the real web
             done(0, "the test has no answer for " + url.toUtf8() + " (test.web)");
         }
         return true;
+    }
+    void openPanel(PluginHost *, const QString &) override {}
+    void secretGet(PluginHost *, const QString &, const QString &name,
+                   std::function<void(const QString &, const QString &)> done) override
+    {
+        done(secrets.value(name), QString());
+    }
+    void secretSet(PluginHost *, const QString &, const QString &name, const QString &value,
+                   std::function<void(const QString &)> done) override
+    {
+        value.isEmpty() ? void(secrets.remove(name)) : void(secrets.insert(name, value));
+        done(QString());
+    }
+    void aiProvider(PluginHost *, const AiProviderInfo &p) override
+    {
+        ais[p.id].info = p;
+    }
+    void aiModels(PluginHost *, const QString &id, const QVector<AiModel> &models) override
+    {
+        ais[id].models.clear();
+        for (const AiModel &m : models) {
+            ais[id].models << m.id;
+        }
+    }
+    void aiStatus(PluginHost *, const QString &id, const QString &text) override
+    {
+        ais[id].status = text;
+    }
+    void aiSaid(PluginHost *, int, const QJsonObject &event) override
+    {
+        aiEvents << event;
     }
     void gone(PluginHost *) override
     {
@@ -490,6 +533,78 @@ class TestHost : public PluginHost
                                             lua_isnoneornil(L, 3) ? QByteArray() : bytes(L, 3)};
         return 0;
     }
+    static int tRequests(lua_State *L) // what it asked the web for: {url=, method=, ...}
+    {
+        luaL_checkstack(L, 10, nullptr);
+        lua_newtable(L);
+        int n = 0;
+        for (const PluginRequest &r : std::as_const(me(L)->studio_->asked)) {
+            lua_newtable(L);
+            push(L, r.url);
+            lua_setfield(L, -2, "url");
+            push(L, r.method);
+            lua_setfield(L, -2, "method");
+            push(L, r.body);
+            lua_setfield(L, -2, "body");
+            lua_newtable(L);
+            for (const auto &h : r.headers) {
+                push(L, h.first);
+                push(L, h.second);
+                lua_rawset(L, -3);
+            }
+            lua_setfield(L, -2, "headers");
+            lua_rawseti(L, -2, ++n);
+        }
+        return 1;
+    }
+    static int tSecret(lua_State *L) // (name, value) keeps one; returns it
+    {
+        luaL_checkstring(L, 1);
+        luaL_optstring(L, 2, "");
+        auto &all = me(L)->studio_->secrets;
+        if (!lua_isnone(L, 2)) {
+            all[str(L, 1)] = lua_isnil(L, 2) ? QString() : str(L, 2);
+        }
+        const QString v = all.value(str(L, 1));
+        v.isEmpty() ? lua_pushnil(L) : push(L, v);
+        return 1;
+    }
+    // (id): its provider as the AI panel has it, {title=, sends_to=, models=, status=}; or
+    // (id, request): sends it that.
+    static int tAi(lua_State *L)
+    {
+        luaL_checkstring(L, 1);
+        lua_settop(L, 2);
+        onlyMain(L);
+        const char *why = nullptr;
+        bool bad = false;
+        {
+            TestHost *h = me(L);
+            const QString id = str(L, 1);
+            const auto it = h->studio_->ais.constFind(id);
+            QJsonValue request;
+            if (it == h->studio_->ais.constEnd()) {
+                why = "the plugin has no such AI provider";
+            } else if (lua_isnil(L, 2)) {
+                pushJson(L, QJsonObject{{"title", it->info.title},
+                                        {"sends_to", it->info.sendsTo},
+                                        {"models", QJsonArray::fromStringList(it->models)},
+                                        {"status", it->status}});
+            } else if (toJson(L, 2, &request, &why)) {
+                h->studio_->aiEvents = QJsonArray();
+                bad = h->outside([&]() { h->aiSend(id, ++h->lastAi_, request.toObject()); });
+                if (!bad) {
+                    lua_pushnil(L);
+                }
+            }
+        }
+        return why ? luaL_error(L, "test.ai: %s", why) : bad ? raise(L) : 1;
+    }
+    static int tAiSaid(lua_State *L) // what it said since: {{type = "text", text = ...}, ...}
+    {
+        pushJson(L, me(L)->studio_->aiEvents);
+        return 1;
+    }
     static int tShown(lua_State *L) // a panel widget's content, as panel:get
     {
         luaL_checkstring(L, 1);
@@ -633,7 +748,8 @@ class TestHost : public PluginHost
             {"question", tQuestion}, {"answer", tAnswer},   {"choose_file", tChoose},
             {"web", tWeb},           {"shown", tShown},     {"use", tUse},
             {"problems", tProblems}, {"device", tDevice},   {"output", tOutput},
-            {"wait", tWait},         {nullptr, nullptr}};
+            {"wait", tWait},         {"requests", tRequests}, {"secret", tSecret},
+            {"ai", tAi},             {"ai_said", tAiSaid},    {nullptr, nullptr}};
         lua_newtable(L_);
         luaL_setfuncs(L_, calls, 0);
         lua_pushvalue(L_, -1);
@@ -649,6 +765,7 @@ class TestHost : public PluginHost
     QString error_;
     QStringList output_;
     bool started_ = false;
+    int lastAi_ = 0;
 };
 } // namespace
 

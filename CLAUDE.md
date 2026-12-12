@@ -242,8 +242,11 @@ examples in `plugins/`, the guide's chapter in the OS repo. A new `studio.*` cal
 through Almanac stores (`docs/plugins.md` "Sharing"): `pluginstore`, `pluginbrowse`,
 `pluginpackage`, `zipfile` (also writes the `.pda` files). What a store sends is checked
 against its signed list before anything is unpacked; the package rules are also in
-`../Almanac-Store/core/src/plugin.rs`. Next: the AI panel (`docs/ai.md`); selling waits for
-the real store.
+`../Almanac-Store/core/src/plugin.rs`. Selling waits for the real store. **The AI
+panel done 2026-12-12** (`docs/ai.md` "How the panel is built"): `aichat`, `aipanel`, `pluginai.cpp`,
+`secretstore`, `aiignore`, the examples `ai-local` and `ai-service`, `tests/test_ai.cpp`. A new AI tool must
+go through `keptFromAi` for any path, and what an AI writes must never load anything. Not tried
+with a real AI yet.
 
 Plan in `docs/plugins.md`. Plugins in sandboxed Lua plus helper programs (JSON over
 stdin/stdout, with permission); first kinds: commands and panels, linters, templates and

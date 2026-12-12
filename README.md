@@ -92,7 +92,7 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   removes them; under **Browse** it gets them, and their updates, from the Almanac stores you
   add. Make your own with **File ▸ New
   Project ▸ A plugin for Almanac Studio**: Run loads it into the Studio you work in and again
-  after each save, and its tests run with a pretend project and device. Three examples are in
+  after each save, and its tests run with a pretend project and device. Five examples are in
   **File ▸ Open Example**. The guide's "Plugins for Almanac Studio" has every call;
   [docs/plugins.md](docs/plugins.md) says how plugins are built.
 - **AI programs** (2026-12-11, `docs/ai.md`): File ▸ Preferences ▸ AI ▸ **Let AI
@@ -106,6 +106,14 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   each change, old against new, to Accept, Decline (with a word to the AI) or Undo; for a
   project you can turn the asking off. They run the app's tests too. No AI program is
   favoured. The guide's page "Using an AI with Almanac Studio" has the details.
+- **The AI panel** (2026-12-12, `docs/ai.md`): the **AI** tab beside Output, a chat about the
+  open project with the same tools. Studio has no AI of its own: a plugin brings one. Two
+  come as examples (File ▸ Open Example): **AI on This Computer** for a model you run
+  yourself, **AI Service** for any service that offers "chat completions", with your own
+  key. Changes wait for your Accept; the panel shows what was used, with a monthly limit;
+  `.aiignore` keeps files from every AI. **Ask AI...** is in the menus of Problems, failed
+  checks and forms. Keys are kept in the password store (Linux, needs `secret-tool`;
+  elsewhere only until Studio closes). The guide's page is "AIs for Studio's AI panel".
 - **Small things** (2026-12-11): opening an example you copied before asks **Open My
   Copy** or **Copy Again**. Copy Again makes a fresh copy beside the first
   (`tally-2.pda`, named "Tally 2"). The form designer **zooms**: Fit, or 100-400% with

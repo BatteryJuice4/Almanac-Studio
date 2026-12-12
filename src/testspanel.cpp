@@ -151,6 +151,23 @@ TestsPanel::TestsPanel(SimDevice *device, QWidget *parent)
         if (!it->data(0, ActualRole).toString().isEmpty()) {
             m.addAction(tr("Compare Pictures..."), this, [this, it]() { compare(it); });
         }
+        if (it->parent() && aiThere_ && aiThere_()) { // a failed check
+            m.addAction(tr("Ask AI..."), this, [this, name, it]() {
+                const QImage ref(it->data(0, RefRole).toString()),
+                    actual(it->data(0, ActualRole).toString());
+                const int line = it->data(0, LineRole).toInt();
+                QString text = tr("The test tests/%1.txt fails at line %2: %3").arg(name).arg(line).arg(it->text(0));
+                QVector<QImage> pictures;
+                if (!ref.isNull() && !actual.isNull()) {
+                    pictures = {ref, actual};
+                    text += "\n" + tr("The first picture is how the screen should look, the second is how "
+                                      "it looked. Is the app wrong, or the saved picture?");
+                } else {
+                    text += "\n" + tr("Why, and how do I fix it?");
+                }
+                emit askAi(text, pictures);
+            });
+        }
         if (!it->parent()) {
             m.addAction(tr("Run"), this, [this, name]() { emit runRequested({name}, false); });
             m.addSeparator();

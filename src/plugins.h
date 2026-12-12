@@ -59,6 +59,11 @@ class PluginHost : public QObject
     bool event(const QString &name, const QString &text = QString(), QString *why = nullptr);
     // A panel's widget was used: its function, with its new content.
     void panelUsed(int function, const struct PluginValue &v);
+    // The AI panel's: a request for one of its providers (its answers come as
+    // PluginWorld::aiSaid), the end of one, and the provider's settings page.
+    void aiSend(const QString &provider, int request, const QJsonObject &message);
+    void aiStop(int request);
+    void aiSettings(const QString &provider);
     const PluginInfo &info() const
     {
         return info_;
@@ -123,6 +128,27 @@ class PluginHost : public QObject
     static int lChooseFile(lua_State *L);
     static int lScreen(lua_State *L);
     static int lHttp(lua_State *L);
+    static int lHttpStop(lua_State *L);
+    static int lPanelOpen(lua_State *L);
+    static int lSecretGet(lua_State *L);
+    static int lSecretSet(lua_State *L);
+    static int lAiProvider(lua_State *L);
+    static int lAiModels(lua_State *L);
+    static int lAiStatus(lua_State *L);
+    static int lAiSendsTo(lua_State *L);
+    static int lAiText(lua_State *L);
+    static int lAiToolCall(lua_State *L);
+    static int lAiKeep(lua_State *L);
+    static int lAiUsage(lua_State *L);
+    static int lAiDone(lua_State *L);
+    static int lAiFail(lua_State *L);
+    void aiTell(lua_State *L, const QJsonObject &event);
+    void aiEnd(int request, const QJsonObject &event);
+    QString secretOwner() const;
+    void openAiLibs(); // pluginai.cpp: adds to the table `studio`, on the stack's top
+    void webMore(int id);
+    void webDone(int id);
+    void webStreamed(int id, const QByteArray &part);
     static int lHelper(lua_State *L);
     static int lHelperCall(lua_State *L);
     static int lHelperOn(lua_State *L);
@@ -153,7 +179,19 @@ class PluginHost : public QObject
     QJsonObject settings_;
     PluginWorld *world_;
     bool asking_ = false; // a question or file dialog is open
-    int requests_ = 0;
+    struct WebRequest {
+        class QNetworkReply *reply = nullptr;
+        int ref = -1, stream = -1; // the functions for the end and for each part
+    };
+    QHash<int, WebRequest> web_;
+    int lastWeb_ = 0;
+    struct AiProvider {
+        int send = -1, stop = -1, settings = -1;
+        QString title;
+    };
+    QHash<QString, AiProvider> ai_;
+    QHash<int, QString> aiOpen_; // a request being answered -> its provider
+    QString lastError_;
     class QNetworkAccessManager *net_ = nullptr;
     struct Helper {
         class PluginHelper *program = nullptr; // nullptr: it stopped

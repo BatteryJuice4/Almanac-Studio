@@ -6,6 +6,8 @@
 #include <QImage>
 #include <QJsonDocument>
 
+#include <utility>
+
 namespace
 {
 QByteArray line(const QJsonObject &o)
@@ -152,45 +154,65 @@ void McpServer::handle(Session &s, const QByteArray &bytes)
     s.send(line(failure(id, -32601, "Method not found: " + method)));
 }
 
-QJsonObject McpServer::callTool(Session &s, const QJsonValue &id, const QJsonObject &params,
-                                bool *later)
+const McpTool *McpServer::find(const QString &name) const
 {
-    QString name = params.value("name").toString();
-    const McpTool *tool = nullptr;
     for (const McpTool &t : tools_) {
         if (t.name == name) {
-            tool = &t;
+            return &t;
         }
     }
+    return nullptr;
+}
+
+void McpServer::run(const QString &client, const QString &name, const QJsonObject &args,
+                    bool patient, McpReply reply)
+{
+    const McpTool *tool = find(name);
     if (!tool) {
-        return failure(id, -32602, "Unknown tool: " + name);
+        reply(error("Unknown tool: " + name));
+        return;
     }
-    QJsonObject args = params.value("arguments").toObject();
     // required arguments, so tools needn't each check
     for (const QJsonValue &r : tool->inputSchema.value("required").toArray()) {
         if (!args.contains(r.toString())) {
-            return reply(id, error(QString("Missing argument \"%1\".").arg(r.toString())));
-        }
-    }
-    emit toolCalled(s.client, name);
-    // The tool may answer now (inside run) or later; either way, once.
-    auto done = std::make_shared<bool>(false);
-    auto answered = std::make_shared<QJsonObject>();
-    auto inside = std::make_shared<bool>(true);
-    auto send = s.send;
-    auto alive = s.alive;
-    calling_ = s.client;
-    tool->run(args, [=](const QJsonObject &result) {
-        if (*done) {
+            reply(error(QString("Missing argument \"%1\".").arg(r.toString())));
             return;
         }
-        *done = true;
-        if (*inside) {
-            *answered = result;
-        } else if (*alive) {
-            send(line(reply(id, result)));
+    }
+    emit toolCalled(client, name);
+    auto done = std::make_shared<bool>(false);
+    const QString was = std::exchange(calling_, client);
+    const bool wasPatient = std::exchange(patient_, patient);
+    tool->run(args, [done, reply](const QJsonObject &result) {
+        if (!std::exchange(*done, true)) {
+            reply(result);
         }
     });
+    calling_ = was;
+    patient_ = wasPatient;
+}
+
+QJsonObject McpServer::callTool(Session &s, const QJsonValue &id, const QJsonObject &params,
+                                bool *later)
+{
+    const QString name = params.value("name").toString();
+    if (!find(name)) {
+        return failure(id, -32602, "Unknown tool: " + name);
+    }
+    // The tool may answer now (inside run) or later.
+    auto answered = std::make_shared<QJsonObject>();
+    auto inside = std::make_shared<bool>(true), done = std::make_shared<bool>(false);
+    auto send = s.send;
+    auto alive = s.alive;
+    run(s.client, name, params.value("arguments").toObject(), false,
+        [=](const QJsonObject &result) {
+            *done = true;
+            if (*inside) {
+                *answered = result;
+            } else if (*alive) {
+                send(line(reply(id, result)));
+            }
+        });
     *inside = false;
     if (*done) {
         return reply(id, *answered);

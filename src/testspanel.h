@@ -8,7 +8,11 @@
 #pragma once
 
 #include <QDialog>
+#include <QImage>
+#include <QVector>
 #include <QWidget>
+
+#include <functional>
 
 #include "apptests.h"
 
@@ -45,7 +49,14 @@ class TestsPanel : public QWidget
     QStringList selectedTests() const;
     void askRecord(); // the name, then recordRequested()
 
+    // Whether there is an AI to ask (the AI panel).
+    void setAiThere(const std::function<bool()> &there)
+    {
+        aiThere_ = there;
+    }
+
   signals:
+    void askAi(const QString &text, const QVector<QImage> &pictures);
     void runRequested(const QStringList &names, bool updateRefs);
     void recordRequested(const QString &name);
     void openScript(const QString &rel, int line);
@@ -68,6 +79,7 @@ class TestsPanel : public QWidget
     QString recording_; // its name while recording
     int passed_ = 0, failed_ = 0;
     bool updating_ = false;
+    std::function<bool()> aiThere_;
 };
 
 // A failed check: the reference, what the run saw and where they differ.

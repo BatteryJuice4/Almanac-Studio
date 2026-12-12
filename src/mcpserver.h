@@ -35,11 +35,20 @@ class McpServer : public QObject
     {
         instructions_ = text;
     }
+    const QString &instructions() const
+    {
+        return instructions_;
+    }
     void addTool(const McpTool &tool);
     const QList<McpTool> &tools() const
     {
         return tools_;
     }
+
+    // Runs a tool; `reply` is called once, now or later. `patient`: the program waits as long
+    // as it takes (Studio's own AI panel), so a tool needn't answer before the user decides.
+    void run(const QString &client, const QString &name, const QJsonObject &args, bool patient,
+             McpReply reply);
 
     // One connection: `handle` takes a message line and calls `send` with each reply line
     // (now or later). `client` names the program, from its initialize request.
@@ -65,12 +74,18 @@ class McpServer : public QObject
     {
         return calling_;
     }
+    bool callingIsPatient() const // the same, for run()'s `patient`
+    {
+        return patient_;
+    }
 
   signals:
     void toolCalled(const QString &client, const QString &tool); // for the Output
 
   private:
     QJsonObject callTool(Session &s, const QJsonValue &id, const QJsonObject &params, bool *later);
+    const McpTool *find(const QString &name) const;
+    bool patient_ = false;
     QString instructions_, calling_;
     QList<McpTool> tools_;
 };

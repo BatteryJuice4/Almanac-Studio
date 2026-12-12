@@ -45,6 +45,15 @@ class PluginWindow : public QObject, public PluginWorld
         PluginHost *host, const QString &title, const QString &filter,
         std::function<void(const QString &, const QByteArray &, const QString &)> done) override;
     bool saveScreen(const QString &rel, QString *error) override;
+    void openPanel(PluginHost *host, const QString &id) override;
+    void secretGet(PluginHost *host, const QString &owner, const QString &name,
+                   std::function<void(const QString &, const QString &)> done) override;
+    void secretSet(PluginHost *host, const QString &owner, const QString &name,
+                   const QString &value, std::function<void(const QString &)> done) override;
+    void aiProvider(PluginHost *host, const AiProviderInfo &p) override;
+    void aiModels(PluginHost *host, const QString &id, const QVector<AiModel> &models) override;
+    void aiStatus(PluginHost *host, const QString &id, const QString &text) override;
+    void aiSaid(PluginHost *host, int request, const QJsonObject &event) override;
     void gone(PluginHost *host) override;
 
     struct Found {

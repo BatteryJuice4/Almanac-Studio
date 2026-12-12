@@ -1,5 +1,7 @@
 // mainwindow.cpp — Almanac Studio's main window.
 #include "mainwindow.h"
+#include "aichat.h"
+#include "aipanel.h"
 #include "mcptools.h"
 #include "mcpserver.h"
 #include "mcplink.h"
@@ -470,6 +472,27 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         }
     });
     connect(problems_, &QTreeWidget::itemClicked, problems_, &QTreeWidget::itemActivated);
+    problems_->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(problems_, &QTreeWidget::customContextMenuRequested, this, [this](const QPoint &pos) {
+        QTreeWidgetItem *it = problems_->itemAt(pos);
+        if (!it || !it->data(0, Qt::UserRole + 3).isValid()) {
+            return;
+        }
+        const QString text = it->toolTip(0).isEmpty() ? it->text(0) : it->toolTip(0);
+        const QString where = it->text(1);
+        QMenu m;
+        m.addAction(tr("Copy"), this, [text, where]() {
+            QApplication::clipboard()->setText(where.isEmpty() ? text : where + ": " + text);
+        });
+        if (aiChat_->current()) {
+            m.addAction(tr("Ask AI..."), this, [this, text, where]() {
+                askAi(where.isEmpty() ? tr("What does this problem mean, and how do I fix it?\n\n%1").arg(text)
+                                      : tr("What does this problem in %1 mean, and how do I fix it?\n\n%2")
+                                            .arg(where, text));
+            });
+        }
+        m.exec(problems_->viewport()->mapToGlobal(pos));
+    });
     dock("problems", tr("Problems"), problems_);
     makeTerminals();
     search_ = new SearchPanel(this);
@@ -538,6 +561,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             }
         }
     });
+    tests_->setAiThere([this]() { return aiChat_->current() != nullptr; });
+    connect(tests_, &TestsPanel::askAi, this, &MainWindow::askAi);
     connect(tests_, &TestsPanel::note, this, [this](const QString &t) { console_->addNote(t); });
     connect(tests_, &TestsPanel::finished, this, [this](int passed, int failed) {
         statusBar()->showMessage(failed ? tr("Tests: %1 passed, %2 failed.").arg(passed).arg(failed)
@@ -644,6 +669,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(mcp_, &McpServer::toolCalled, this, [this](const QString &client, const QString &tool) {
         console_->addNote(tr("AI (%1): %2").arg(client, tool));
     });
+    aiChat_ = new AiChat(mcp_, this);
+    makeAiPanel();
+    dock("ai", tr("AI"), aiPanel_);
     if (QSettings().value("ai/allow", false).toBool()) {
         QString err;
         if (!setAiAccess(true, &err)) {
@@ -1105,7 +1133,7 @@ void MainWindow::buildMenus()
         ->setToolTip(tr("Run any command by typing part of its name"));
     view->addSeparator();
     for (const char *k : {"files", "git", "scene", "controls", "inspector", "output", "problems", "search", "tests",
-                          "terminal",
+                          "terminal", "ai",
                           "deviceshell", "debugger", "perf", "device"}) {
         view->addAction(docks_[k]->toggleViewAction());
     }
@@ -1867,7 +1895,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
         withGit();
         put("device", Qt::RightDockWidgetArea);
         put("output", Qt::BottomDockWidgetArea);
-        for (const char *k : {"problems", "search", "tests", "terminal", "deviceshell", "debugger", "perf"}) {
+        for (const char *k : {"problems", "search", "tests", "terminal", "ai", "deviceshell", "debugger", "perf"}) {
             put(k, Qt::BottomDockWidgetArea);
             tabifyDockWidget(docks_["output"], docks_[k]);
         }
@@ -1887,7 +1915,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
         docks_["scene"]->raise();
         put("inspector", Qt::RightDockWidgetArea);
         put("output", Qt::BottomDockWidgetArea);
-        for (const char *k : {"problems", "terminal"}) {
+        for (const char *k : {"problems", "terminal", "ai"}) {
             put(k, Qt::BottomDockWidgetArea);
             tabifyDockWidget(docks_["output"], docks_[k]);
         }
@@ -1909,7 +1937,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
         put("files", Qt::LeftDockWidgetArea);
         withGit();
         put("output", Qt::RightDockWidgetArea);
-        for (const char *k : {"problems", "search", "tests", "deviceshell", "terminal", "debugger", "perf"}) {
+        for (const char *k : {"problems", "search", "tests", "deviceshell", "terminal", "ai", "debugger", "perf"}) {
             put(k, Qt::RightDockWidgetArea);
             tabifyDockWidget(docks_["output"], docks_[k]);
         }
@@ -1927,6 +1955,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
         hide("search");
         hide("output");
         hide("terminal");
+        hide("ai");
         hide("deviceshell");
         hide("debugger");
         hide("perf");
@@ -2224,6 +2253,10 @@ bool MainWindow::openProject(const QString &dir)
     if (pluginWindow_) {
         pluginWindow_->clearProblems();
     }
+    if (aiDir_ != p.dir) { // one project's files stay out of a conversation about another
+        aiDir_ = p.dir;
+        aiChat_->clear();
+    }
     refreshProblems();
     tellPlugins("project", p.id);
     QSettings().setValue("lastProject", p.dir);
@@ -2350,6 +2383,12 @@ FormDesigner *MainWindow::openForm(const QString &rel)
                 ed->load(&err);
             }
         }
+    });
+    d->setAiThere([this]() { return aiChat_->current() != nullptr; });
+    connect(d, &FormDesigner::askAi, this, [this, rel]() {
+        askAi(tr("Look at %1 on every screen, and lay it out so that it looks right on the large "
+                 "one too.")
+                  .arg(rel));
     });
     connect(d, &FormDesigner::handlerRequested, this, [this, d](int i) { goToHandler(d, i); });
     connect(d, &FormDesigner::formChanged, previewTimer_, qOverload<>(&QTimer::start));
@@ -3209,6 +3248,30 @@ CodeEditor *MainWindow::editorFor(const QString &rel) const
 
 // Every menu command ("Run ▸ Run Tests"), and the project's files.
 // ---- Plugins (plugins.h) -------------------------------------------------------------------
+
+void MainWindow::makeAiPanel()
+{
+    aiPanel_ = new AiPanel(aiChat_, this);
+    connect(aiPanel_, &AiPanel::screenWanted, this, [this]() {
+        if (device_->isRunning() && !device_->frame().isNull()) {
+            aiPanel_->attach(device_->frame());
+        } else {
+            statusBar()->showMessage(tr("The device is not running: press F5 first."), 5000);
+        }
+    });
+    connect(aiPanel_, &AiPanel::showChanges, this, [this]() { mcpTools_->showChanges(); });
+    connect(aiPanel_, &AiPanel::acceptAll, mcpTools_, &StudioTools::acceptAll);
+    connect(aiPanel_, &AiPanel::findPlugins, this, [this]() { managePlugins(); });
+    connect(aiPanel_, &AiPanel::showGuide, this, [this]() { showGuide("ai-providers.md"); });
+    connect(mcpTools_, &StudioTools::changesChanged, aiPanel_, [this]() { aiPanel_->setWaiting(mcpTools_->waiting()); });
+}
+
+// A question about something in Studio, in the AI panel's box: the user sends it.
+void MainWindow::askAi(const QString &text, const QVector<QImage> &pictures)
+{
+    showDock("ai");
+    aiPanel_->suggest(text, pictures);
+}
 
 void MainWindow::setUpPlugins()
 {

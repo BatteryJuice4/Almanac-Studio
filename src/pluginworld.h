@@ -2,6 +2,9 @@
 // does it). A plugin only gets here with the permission for the call.
 #pragma once
 
+#include <QByteArray>
+#include <QJsonObject>
+#include <QPair>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -17,7 +20,7 @@ struct PluginProblem {
 
 // A widget of a panel, in a row.
 struct PluginItem {
-    QString kind; // label, button, field, text, check, list, choice
+    QString kind; // label, button, field, password, text, check, list, choice
     QString id, text;
     QStringList items; // list, choice
     int chosen = 0;    // list, choice: from 1, 0 none; check: 1 on
@@ -35,6 +38,23 @@ struct PluginValue {
 
 struct PluginProject {
     QString id, name, language; // "lua", "c", "rust", "plugin"; an empty id: none open
+};
+
+// A web request, as a plugin's test sees it.
+struct PluginRequest {
+    QString url;
+    QByteArray method, body;
+    QVector<QPair<QByteArray, QByteArray>> headers;
+};
+
+// An AI a plugin brings (studio.ai_provider, docs/ai.md).
+struct AiProviderInfo {
+    QString id, title;
+    QString sendsTo;          // who gets what the user and the AI's tools send
+    bool hasSettings = false; // PluginHost::aiSettings works
+};
+struct AiModel {
+    QString id, title;
 };
 
 // A simulator command plugins may give: one that touches nothing but the simulated device.
@@ -78,9 +98,23 @@ class PluginWorld
         std::function<void(const QString &, const QByteArray &, const QString &error)> done) = 0;
     virtual bool saveScreen(const QString &rel, QString *error) = 0;
     // A plugin's test answers web requests itself (plugintest.h). False: ask the web.
-    virtual bool web(const QString &, std::function<void(int status, const QByteArray &body)>)
+    virtual bool web(const PluginRequest &,
+                     std::function<void(int status, const QByteArray &body)>)
     {
         return false;
     }
+    virtual void openPanel(PluginHost *host, const QString &id) = 0; // brings it to the front
+    // The plugin's own keys and passwords, in the system's password store (secretstore.h).
+    virtual void secretGet(PluginHost *host, const QString &owner, const QString &name,
+                           std::function<void(const QString &value, const QString &error)> done) = 0;
+    virtual void secretSet(PluginHost *host, const QString &owner, const QString &name,
+                           const QString &value, std::function<void(const QString &error)> done) = 0;
+    // The AI panel (aichat.h): a provider is there, what it can do, and what it says to a
+    // request it got through PluginHost::aiSend: {"type": "text" | "tool_call" | "kept" |
+    // "usage" | "done" | "failed", ...}.
+    virtual void aiProvider(PluginHost *host, const AiProviderInfo &p) = 0;
+    virtual void aiModels(PluginHost *host, const QString &id, const QVector<AiModel> &models) = 0;
+    virtual void aiStatus(PluginHost *host, const QString &id, const QString &text) = 0;
+    virtual void aiSaid(PluginHost *host, int request, const QJsonObject &event) = 0;
     virtual void gone(PluginHost *host) = 0; // it stopped: its panels and problems go
 };

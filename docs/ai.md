@@ -1,6 +1,7 @@
-# AI help in Almanac Studio (plan)
+# AI help in Almanac Studio
 
-Status: **phase 1, the tool server, done 2026-12-11**; the AI panel waits for plugins.
+Status: **the tool server (2026-12-11) and the AI panel (2026-12-12) are done**; what they left out
+is at the end. Tested with a pretend service only: no real AI has been tried yet.
 Plan agreed with the user 2026-12-11. AIs help people make apps
 inside Studio. **Studio favours no AI** (user, 2026-12-11): no provider is built in, and
 every AI, Claude included, connects the same way, through MCP or a plugin. Studio must
@@ -37,7 +38,7 @@ does this crash when I tap Save?", "write a test for the + button".
   tools, shows changes to accept and the cost a provider reports.
 - **Every AI is a provider plugin**, Claude the same as any other: a cloud service, or a
   model running on the user's own computer. A provider plugin
-  (`studio.ai_provider{...}`, usually a helper program) turns the panel's messages and
+  (`studio.ai_provider{...}`, plain Lua) turns the panel's messages and
   tools into its service's requests and back. Studio's code has no provider's name in
   it.
 - With no provider plugin installed, the panel says so and links to the guide page that
@@ -104,7 +105,37 @@ then the panel (it needs plugins for its providers).
 3. **Nice extras:** "Ask AI" on a Problems entry, on a failed test's picture, and on a
    form ("lay this out for the large panel").
 
-## Still to decide
+   Done 2026-12-12 with phase 2. It writes the question; the user sends it.
 
-- `docs/licensing.md` in the OS repo: the AI providers' terms for a commercial Studio,
-  and what users' data is sent where.
+## How the panel is built (2026-12-12)
+
+| File | |
+|---|---|
+| `src/aichat.{h,cpp}` | the conversation, without a window: rounds of asking and tools, Stop, Go On, usage and limits (`AiUsage`) |
+| `src/aipanel.{h,cpp}` | the AI dock. `AiTranscript` shows the conversation |
+| `src/pluginai.cpp` | `studio.ai_provider`, `reply:*`, `studio.secret` |
+| `src/secretstore.{h,cpp}` | the password store, through `secret-tool` (Linux only so far) |
+| `src/aiignore.{h,cpp}` | `.aiignore` |
+| `plugins/examples/ai-local`, `ai-service` | the two providers. Their `chat.lua` is the same file (a test compares them) |
+| `tests/test_ai.cpp` | whole conversations with a pretend service |
+
+The message format is in the guide (`os/sdk/docs/src/ai-providers.md`); it is what plugins rely on,
+so change it only by adding.
+
+- The panel uses the tool server's own tools (`McpServer::run`), so both do the same. A change
+  waits for the user as long as it takes here; an MCP program gets an answer after 45 s.
+- **What an AI writes can't load anything.** `AiTranscript` and the document its Markdown is read
+  in answer every picture address with an empty one (`blank()`); returning nothing would let Qt
+  read local files. Links open only when clicked.
+- Hidden files and those in `.aiignore` are kept from every tool (`keptFromAi`), MCP programs
+  included. Plugins with `project.read` are not AIs and still read them.
+- It stops after 30 rounds of tools in a row, and at the monthly limit. Opening another project
+  ends the conversation. Nothing of it is saved.
+- A plugin being made has its own keys (`trial:<folder>`), not the installed one's.
+
+## Left out so far
+
+- Windows' and macOS's password stores (a plugin is told there is none).
+- `record_test`, and tools that leave Studio (card, store, terminal).
+- Keeping conversations.
+- Trying it with real services and models.

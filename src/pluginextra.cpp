@@ -281,99 +281,217 @@ int PluginHost::lScreen(lua_State *L)
 
 bool PluginHost::plainHttp = false;
 
-// studio.http(url, {method=, headers={}, body=}, function(status, body)): https only.
-// status is nil and body says why when there was no answer.
+static bool isHere(const QUrl &url) // a program on this computer
+{
+    const QString h = url.host().toLower();
+    return h == "localhost" || h == "127.0.0.1" || h == "::1";
+}
+
+// A header that says who the user is: it must not follow a redirect to another address.
+static bool isPrivateHeader(const QByteArray &name)
+{
+    const QByteArray n = name.toLower();
+    return n.contains("auth") || n.contains("key") || n.contains("token") || n.contains("cookie") ||
+           n.contains("secret");
+}
+
+// studio.http(url, {method=, headers={}, body=, timeout=, stream=}, function(status, body)):
+// https, or http to this computer. status is nil and body says why when there was no answer.
+// stream(part) gets a good answer (2xx) as it comes; body is then empty. Returns the
+// request, for r:stop(): nothing more is called.
 int PluginHost::lHttp(lua_State *L)
 {
-    need(L, "net");
+    need(L, nullptr);
     luaL_checkstring(L, 1);
     luaL_checktype(L, 2, LUA_TTABLE);
     luaL_checktype(L, 3, LUA_TFUNCTION);
+    lua_settop(L, 3);
     const char *bad = nullptr;
+    int id = 0;
     {
         PluginHost *h = self(L);
         const QUrl url(str(L, 1), QUrl::StrictMode);
+        const bool here = isHere(url) && !plainHttp;
+        lua_pushliteral(L, "timeout");
+        lua_rawget(L, 2);
+        const double timeout = lua_isnil(L, 4) ? 30 : double(lua_tonumber(L, 4));
+        lua_settop(L, 3);
         if (!url.isValid() || url.host().isEmpty() ||
-            (url.scheme() != "https" && !(plainHttp && url.scheme() == "http"))) {
+            (url.scheme() != "https" && !((here || plainHttp) && url.scheme() == "http"))) {
             bad = "studio.http: the address must start with https://";
-        } else if (h->requests_ >= 8) {
+        } else if (here && !h->info_.permissions.contains("net.local")) {
+            bad = "studio.http: the address must start with https://; one on this computer needs the "
+                  "permission \"net.local\" in plugin.json";
+        } else if (!here && !h->info_.permissions.contains("net")) {
+            bad = "this needs the permission \"net\" in plugin.json";
+        } else if (h->web_.size() >= 8) {
             bad = "studio.http: at most 8 requests at once";
+        } else if (!(timeout >= 1 && timeout <= 600)) {
+            bad = "studio.http: timeout is 1 to 600 seconds";
         } else {
+            PluginRequest ask;
+            ask.url = str(L, 1);
             QNetworkRequest r(url);
-            r.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
-                           QNetworkRequest::NoLessSafeRedirectPolicy);
             r.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
             r.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
-            r.setTransferTimeout(30000);
+            r.setTransferTimeout(int(timeout * 1000)); // without a byte
             r.setHeader(QNetworkRequest::UserAgentHeader, "Almanac-Studio-Plugin");
-            const QString method = field(L, 2, "method").toUpper();
+            bool stay = here;
             lua_pushliteral(L, "headers");
             if (lua_rawget(L, 2) == LUA_TTABLE) {
                 lua_pushnil(L);
                 while (lua_next(L, 4)) {
                     if (lua_type(L, -2) == LUA_TSTRING && lua_type(L, -1) == LUA_TSTRING) {
+                        ask.headers << qMakePair(bytes(L, -2), bytes(L, -1));
                         r.setRawHeader(bytes(L, -2), bytes(L, -1));
+                        stay = stay || isPrivateHeader(bytes(L, -2));
                     }
                     lua_pop(L, 1);
                 }
             }
             lua_settop(L, 3);
+            r.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                           stay ? QNetworkRequest::SameOriginRedirectPolicy
+                                : QNetworkRequest::NoLessSafeRedirectPolicy);
             lua_pushliteral(L, "body");
             lua_rawget(L, 2);
-            const QByteArray body = lua_type(L, -1) == LUA_TSTRING ? bytes(L, -1) : QByteArray();
+            ask.body = lua_type(L, -1) == LUA_TSTRING ? bytes(L, -1) : QByteArray();
             lua_settop(L, 3);
-            const int ref = luaL_ref(L, LUA_REGISTRYINDEX);
-            if (!h->net_) {
-                h->net_ = new QNetworkAccessManager(h);
+            ask.method = field(L, 2, "method").toUpper().toLatin1();
+            if (ask.method.isEmpty()) {
+                ask.method = ask.body.isEmpty() ? "GET" : "POST";
             }
-            if (h->world_->web(str(L, 1), [h, ref](int status, const QByteArray &answer) {
-                    h->answer(ref, [status, answer](lua_State *l) {
-                        if (status > 0) {
-                            lua_pushinteger(l, status);
-                        } else {
-                            lua_pushnil(l);
+            id = ++h->lastWeb_;
+            WebRequest &w = h->web_[id];
+            lua_pushliteral(L, "stream");
+            if (lua_rawget(L, 2) == LUA_TFUNCTION) {
+                w.stream = luaL_ref(L, LUA_REGISTRYINDEX);
+            }
+            lua_settop(L, 3);
+            w.ref = luaL_ref(L, LUA_REGISTRYINDEX);
+            if (!h->world_->web(ask, [h, id](int status, const QByteArray &answer) {
+                    // a test's page; a streamed one comes in two parts, cut anywhere
+                    QTimer::singleShot(0, h, [h, id, status, answer]() {
+                        const bool streamed =
+                            h->web_.value(id).stream >= 0 && status >= 200 && status < 300;
+                        if (streamed) {
+                            h->webStreamed(id, answer.left(answer.size() / 2));
+                            h->webStreamed(id, answer.mid(answer.size() / 2));
                         }
-                        push(l, answer);
-                        return 2;
+                        if (!h->web_.contains(id)) {
+                            return; // stopped
+                        }
+                        const WebRequest w = h->web_.take(id);
+                        luaL_unref(h->L_, LUA_REGISTRYINDEX, w.stream);
+                        h->answer(w.ref, [status, streamed, answer](lua_State *l) {
+                            status > 0 ? lua_pushinteger(l, status) : lua_pushnil(l);
+                            push(l, streamed ? QByteArray() : answer);
+                            return 2;
+                        });
                     });
                 })) {
-                return 0;
-            }
-            h->requests_++;
-            QNetworkReply *reply = h->net_->sendCustomRequest(
-                r,
-                !method.isEmpty() ? method.toLatin1() : QByteArray(body.isEmpty() ? "GET" : "POST"),
-                body);
-            connect(reply, &QNetworkReply::downloadProgress, reply, [reply](qint64 got, qint64) {
-                if (got > (16 << 20)) {
-                    reply->setProperty("too-big", true);
-                    reply->abort();
+                if (!h->net_) {
+                    h->net_ = new QNetworkAccessManager(h);
                 }
-            });
-            connect(reply, &QNetworkReply::finished, h, [h, reply, ref]() {
-                reply->deleteLater();
-                h->requests_--;
-                const int status =
-                    reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-                const bool big = reply->property("too-big").toBool();
-                const QByteArray got = reply->isOpen() ? reply->readAll() : QByteArray();
-                const QString err = big ? tr("the answer is too big") : reply->errorString();
-                const bool ok =
-                    status && !big && (reply->error() == QNetworkReply::NoError || status >= 400);
-                h->answer(ref, [status, ok, got, err](lua_State *l) {
-                    if (ok) {
-                        lua_pushinteger(l, status);
-                        push(l, got);
-                    } else {
-                        lua_pushnil(l);
-                        push(l, err);
-                    }
-                    return 2;
-                });
-            });
+                QNetworkReply *reply = h->net_->sendCustomRequest(r, ask.method, ask.body);
+                h->web_[id].reply = reply;
+                connect(reply, &QNetworkReply::downloadProgress, reply,
+                        [reply](qint64 got, qint64) {
+                            if (got > (16 << 20)) {
+                                reply->setProperty("too-big", true);
+                                reply->abort();
+                            }
+                        });
+                connect(reply, &QNetworkReply::readyRead, h, [h, id]() { h->webMore(id); });
+                connect(reply, &QNetworkReply::finished, h, [h, id]() { h->webDone(id); });
+            }
         }
     }
-    return bad ? luaL_error(L, "%s", bad) : 0;
+    if (bad) {
+        return luaL_error(L, "%s", bad);
+    }
+    lua_newtable(L);
+    lua_pushinteger(L, id);
+    lua_rawseti(L, -2, 1);
+    luaL_setmetatable(L, "studio.request");
+    return 1;
+}
+
+static bool isGood(const QNetworkReply *r)
+{
+    return r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() / 100 == 2;
+}
+
+void PluginHost::webStreamed(int id, const QByteArray &part)
+{
+    const int ref = web_.value(id).stream;
+    if (ref >= 0 && !part.isEmpty()) {
+        lua_rawgeti(L_, LUA_REGISTRYINDEX, ref);
+        push(L_, part);
+        ran(call(1));
+    }
+}
+
+void PluginHost::webMore(int id)
+{
+    const WebRequest w = web_.value(id);
+    if (!w.reply || w.stream < 0 || !isGood(w.reply)) {
+        return; // it waits for the end
+    }
+    if (depth_ > 0) {
+        QTimer::singleShot(0, this, [this, id]() { webMore(id); });
+        return;
+    }
+    webStreamed(id, w.reply->readAll());
+}
+
+void PluginHost::webDone(int id)
+{
+    if (depth_ > 0) {
+        QTimer::singleShot(0, this, [this, id]() { webDone(id); });
+        return;
+    }
+    webMore(id); // what came since
+    const WebRequest w = web_.take(id);
+    if (!w.reply) {
+        return; // stopped by the last part
+    }
+    luaL_unref(L_, LUA_REGISTRYINDEX, w.stream); // (-1 is fine)
+    QNetworkReply *reply = w.reply;
+    reply->deleteLater();
+    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    const bool big = reply->property("too-big").toBool();
+    const QByteArray got = reply->isOpen() ? reply->readAll() : QByteArray();
+    const QString err = big ? tr("the answer is too big") : reply->errorString();
+    const bool ok = status && !big && (reply->error() == QNetworkReply::NoError || status >= 400);
+    answer(w.ref, [status, ok, got, err](lua_State *l) {
+        if (ok) {
+            lua_pushinteger(l, status);
+            push(l, got);
+        } else {
+            lua_pushnil(l);
+            push(l, err);
+        }
+        return 2;
+    });
+}
+
+// r:stop()
+int PluginHost::lHttpStop(lua_State *L)
+{
+    luaL_checktype(L, 1, LUA_TTABLE);
+    lua_rawgeti(L, 1, 1);
+    const int id = int(lua_tointeger(L, -1));
+    PluginHost *h = self(L);
+    const WebRequest w = h->web_.take(id);
+    luaL_unref(L, LUA_REGISTRYINDEX, w.ref);
+    luaL_unref(L, LUA_REGISTRYINDEX, w.stream);
+    if (w.reply) {
+        w.reply->disconnect(h);
+        w.reply->abort();
+        w.reply->deleteLater();
+    }
+    return 0;
 }
 
 // ---- Helper programs -----------------------------------------------------------------------

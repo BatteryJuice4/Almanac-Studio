@@ -490,6 +490,10 @@ void FormCanvas::contextMenuEvent(QContextMenuEvent *e)
         ->setEnabled(n > 0);
     menu.addAction(tr("Delete"), QKeySequence::Delete, [this]() { d_->removeSelected(); })
         ->setEnabled(n > 0);
+    if (d_->isAiThere()) {
+        menu.addSeparator();
+        menu.addAction(tr("Ask AI About This Form..."), [this]() { emit d_->askAi(); });
+    }
     menu.exec(e->globalPos());
 }
 

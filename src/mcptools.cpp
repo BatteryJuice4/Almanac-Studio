@@ -15,6 +15,7 @@
 #include <QTimer>
 #include <QTreeWidget>
 
+#include "aiignore.h"
 #include "codeeditor.h"
 #include "formdesigner.h"
 #include "guide.h"
@@ -121,6 +122,30 @@ bool StudioTools::insideProject(const QString &rel, QString *abs) const
     return true;
 }
 
+bool StudioTools::keptFromAi(const QString &rel) const
+{
+    const QDir root(w_->project_.dir);
+    const AiIgnore ignore = AiIgnore::read(root.path());
+    const QString path = QDir::cleanPath(QDir::fromNativeSeparators(rel));
+    if (path != "." && ignore.hides(path)) {
+        return true;
+    }
+    // a link in the project to a file that is kept
+    const QString real = QFileInfo(root.filePath(path)).canonicalFilePath();
+    const QString base = root.canonicalPath() + "/";
+    return real.startsWith(base) && ignore.hides(real.mid(base.size()));
+}
+
+QString StudioTools::aiRefusal(const QString &rel, QString *abs) const
+{
+    if (!insideProject(rel, abs)) {
+        return tr("\"%1\" is outside the project.").arg(rel);
+    }
+    return keptFromAi(rel) ? tr("The user keeps %1 from AI programs (.aiignore, or a hidden file).")
+                                 .arg(rel)
+                           : QString();
+}
+
 // A file's text: the open editor's (unsaved changes and all), else the file's.
 QString StudioTools::currentText(const QString &rel, const QString &abs, bool *unsaved,
                                  bool *ok) const
@@ -155,8 +180,9 @@ QString StudioTools::problemsText(const QString &rel) const
     for (int i = 0; i < w_->problems_->topLevelItemCount(); i++) {
         QTreeWidgetItem *it = w_->problems_->topLevelItem(i);
         if (!it->data(0, Qt::UserRole + 3).isValid() ||
-            (!rel.isEmpty() && it->data(0, Qt::UserRole).toString() != rel)) {
-            continue; // "No problems found.", or another file's
+            (!rel.isEmpty() && it->data(0, Qt::UserRole).toString() != rel) ||
+            keptFromAi(it->data(0, Qt::UserRole).toString())) {
+            continue; // "No problems found.", another file's, or one kept from AIs
         }
         QString where = it->text(1);
         out << QString("%1%2 [%3] %4")
@@ -169,7 +195,6 @@ QString StudioTools::problemsText(const QString &rel) const
 void StudioTools::addProjectTools()
 {
     MainWindow *w = w_;
-    auto inside = [this](const QString &rel, QString *abs) { return insideProject(rel, abs); };
     auto textOf = [this](const QString &rel, const QString &abs, bool *unsaved, bool *ok) {
         return currentText(rel, abs, unsaved, ok);
     };
@@ -211,7 +236,7 @@ void StudioTools::addProjectTools()
                  } else if (auto *d = qobject_cast<FormDesigner *>(w->tabs_->widget(i))) {
                      path = d->path();
                  }
-                 if (!path.isEmpty()) {
+                 if (!path.isEmpty() && !keptFromAi(QDir(p.dir).relativeFilePath(path))) {
                      open.append(QDir(p.dir).relativeFilePath(path));
                  }
              }
@@ -224,24 +249,25 @@ void StudioTools::addProjectTools()
          "The project's files with their sizes (relative paths), without build output "
          "(build/, target/) or hidden folders. Optionally only under one folder.",
          schema({{"folder", prop("string", "A folder in the project, e.g. \"src\" or \"forms\"")}}),
-         true, false, [w, noProject, inside](const QJsonObject &a, McpReply reply) {
+         true, false, [this, w, noProject](const QJsonObject &a, McpReply reply) {
              if (!w->project_.isOpen()) {
                  reply(McpServer::error(noProject));
                  return;
              }
              QString root = w->project_.dir, start = root;
-             if (!a.value("folder").toString().isEmpty() &&
-                 !inside(a.value("folder").toString(), &start)) {
-                 reply(McpServer::error(tr("That folder is outside the project.")));
+             const QString folder = a.value("folder").toString();
+             if (const QString no = folder.isEmpty() ? QString() : aiRefusal(folder, &start);
+                 !no.isEmpty()) {
+                 reply(McpServer::error(no));
                  return;
              }
+             const AiIgnore ignore = AiIgnore::read(root);
              QStringList lines;
              QDirIterator it(start, QDir::Files | QDir::NoDotAndDotDot,
                              QDirIterator::Subdirectories);
              while (it.hasNext() && lines.size() < 2000) {
                  QString rel = QDir(root).relativeFilePath(it.next());
-                 if (rel.startsWith("build/") || rel.startsWith("target/") || rel.startsWith('.') ||
-                     rel.contains("/.")) {
+                 if (rel.startsWith("build/") || rel.startsWith("target/") || ignore.hides(rel)) {
                      continue;
                  }
                  lines << QString("%1  (%2 bytes)").arg(rel).arg(it.fileInfo().size());
@@ -260,14 +286,14 @@ void StudioTools::addProjectTools()
                  {"start_line", prop("integer", "The first line to return, from 1 (default 1)")},
                  {"lines", prop("integer", "How many lines (default 2000)")}},
                 {"path"}),
-         true, false, [w, noProject, inside, textOf](const QJsonObject &a, McpReply reply) {
+         true, false, [this, w, noProject, textOf](const QJsonObject &a, McpReply reply) {
              if (!w->project_.isOpen()) {
                  reply(McpServer::error(noProject));
                  return;
              }
              QString rel = QDir::fromNativeSeparators(a.value("path").toString()), abs;
-             if (!inside(rel, &abs)) {
-                 reply(McpServer::error(tr("\"%1\" is outside the project.").arg(rel)));
+             if (const QString no = aiRefusal(rel, &abs); !no.isEmpty()) {
+                 reply(McpServer::error(no));
                  return;
              }
              if (rel.endsWith(".png", Qt::CaseInsensitive)) {
@@ -313,7 +339,7 @@ void StudioTools::addProjectTools()
                  {"case_sensitive", prop("boolean", "match case")},
                  {"whole_word", prop("boolean", "whole words only")}},
                 {"query"}),
-         true, false, [w, noProject, textOf](const QJsonObject &a, McpReply reply) {
+         true, false, [this, w, noProject, textOf](const QJsonObject &a, McpReply reply) {
              if (!w->project_.isOpen()) {
                  reply(McpServer::error(noProject));
                  return;
@@ -333,7 +359,7 @@ void StudioTools::addProjectTools()
              for (const QString &rel : searchableFiles(w->project_.dir)) {
                  bool unsaved, ok;
                  QString text = textOf(rel, w->project_.path(rel), &unsaved, &ok);
-                 if (!ok) {
+                 if (!ok || keptFromAi(rel)) {
                      continue;
                  }
                  for (const SearchHit &h : searchText(rel, text, re, 500)) {

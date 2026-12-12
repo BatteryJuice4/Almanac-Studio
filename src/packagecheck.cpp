@@ -44,7 +44,9 @@ template <typename F> void checkPlugin(const Project &p, F err, F warn)
         {"problems", R"(studio\.problems\b)"},
         {"device", R"(studio\.device\b)"},
         {"build", R"(studio\.on\(\s*["'](before_run|after_build|before_install)["'])"},
-        {"net", R"(studio\.http\b)"},
+        {"net", R"(studio\.http\b(?!\(\s*["']http:))"},
+        {"net.local", R"(studio\.http\(\s*["']http:)"},
+        {"ai", R"(studio\.ai_provider\b)"},
         {"helpers", R"(studio\.helper\b)"},
     };
     for (const QString &rel : p.luaFiles()) {
@@ -63,6 +65,9 @@ template <typename F> void checkPlugin(const Project &p, F err, F warn)
         for (const auto &n : needs) {
             const QString permission = QString::fromLatin1(n.permission);
             const auto m = QRegularExpression(n.call).match(QString::fromUtf8(text));
+            if (permission == "net" && info.permissions.contains("net.local")) {
+                continue; // it may only talk to this computer
+            }
             if (info.error.isEmpty() && m.hasMatch() && !info.permissions.contains(permission)) {
                 warn(rel, QObject::tr("It uses %1, but plugin.json's \"permissions\" has no \"%2\": the call will fail.")
                               .arg(m.captured(0).section('(', 0, 0), permission));

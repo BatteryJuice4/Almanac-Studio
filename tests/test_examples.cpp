@@ -120,7 +120,7 @@ class TestExamples : public QObject
         QVERIFY(lua >= 5);
         QVERIFY(c >= 1);
         QCOMPARE(rust, 2);
-        QCOMPARE(plugins, 3);
+        QCOMPARE(plugins, 5);
         Example birds, hedge;
         QVERIFY(exampleAt(sdk_.path() + "/tests/birds.pda", &birds));
         QVERIFY(exampleAt(sdk_.path() + "/examples/hedge.pda", &hedge));

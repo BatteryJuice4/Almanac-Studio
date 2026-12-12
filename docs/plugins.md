@@ -93,6 +93,8 @@ again. Without a permission, the call fails with an error the plugin can show.
 | `device` | simulator commands, taps and keys, the device's screen picture |
 | `build` | build and run hooks |
 | `net` | HTTPS requests (the address shown in the permission dialog when it is fixed) |
+| `net.local` | requests to programs on this computer (`http://localhost`, `127.0.0.1`, `[::1]`) |
+| `ai` | being an AI in the AI panel (`docs/ai.md`): it gets the conversation, so the files and screens the AI asks for |
 | `helpers` | starting the plugin's helper programs |
 
 The `helpers` permission is the big one: a helper is an ordinary program with the user's
@@ -124,6 +126,7 @@ get a mark on their page.
 | `studio.notify(text)` | the same, and in the status bar |
 | `studio.later(ms, fn)` | calls `fn` once, later |
 | `studio.setting(name, default)`, `studio.set_setting(name, value)` | kept between runs: texts, numbers, true or false |
+| `studio.secret.set(name, value, fn)`, `studio.secret.get(name, fn)` | this plugin's keys in the system's password store |
 | `studio.api`, `studio.plugin.id/name/version` | |
 | `require("lib.words")` | the plugin's own `lib/words.lua` |
 
@@ -148,7 +151,8 @@ means it didn't work.
 | `studio.panel{id=, title=, dock="bottom"}` | | a panel (or `"left"`, `"right"`), also in the plugin's menu |
 | `studio.ask(text, {"Yes", "No"}, fn)` | | `fn(i, label)`; `i` is 0 if it was closed |
 | `studio.choose_file(title, "Text (*.txt)", fn)` | | `fn(name, contents)`: the user picks, so no permission |
-| `studio.http(url, {method=, headers=, body=}, fn)` | `net` | `fn(status, body)`; https only, 16 MB and 30 s at most |
+| `studio.http(url, {method=, headers=, body=, timeout=, stream=}, fn)` | `net`, `net.local` | `fn(status, body)`; https, or http to this computer; 16 MB at most; 30 s without an answer unless `timeout` says more. `stream(part)` gets it as it comes. Returns a request with `:stop()` |
+| `studio.ai_provider{...}` | `ai` | an AI for the panel (the guide's `ai-providers.md`) |
 | `studio.helper(name)` | `helpers` | starts a helper (below) |
 | `studio.json.decode(text)`, `.encode(value, pretty)` | | an empty table is `{}` |
 
@@ -168,7 +172,7 @@ p:show{
 }
 ```
 
-Kinds: `label`, `button`, `field`, `text` (several lines; read only without `on`), `check`,
+`p:open()` brings it to the front. Kinds: `label`, `button`, `field`, `password`, `text` (several lines; read only without `on`), `check`,
 `list` and `choice` (`items`, `chosen`). `p:get(id)` and `p:set(id, value)`: a text, true or
 false, or the chosen row from 1. `on` gets the same. `tree` and `picture` aren't there yet.
 

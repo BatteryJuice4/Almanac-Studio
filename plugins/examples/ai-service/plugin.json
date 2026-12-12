@@ -1,0 +1,10 @@
+{
+  "id": "ai-service",
+  "name": "AI Service",
+  "version": "1.0.0",
+  "author": "Almanac examples",
+  "description": "Brings an AI from the internet to the AI panel: any service that offers \"chat completions\", with its address and your own key.",
+  "studio_api": 1,
+  "permissions": ["ai", "net"],
+  "licence": "GPL-3.0-or-later"
+}

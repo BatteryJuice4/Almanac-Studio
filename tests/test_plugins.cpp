@@ -819,7 +819,11 @@ class TestPlugins : public QObject
                          qPrintable(p.id + " " + test + ": " + error));
             }
         }
-        QCOMPARE(seen, 3);
+        QCOMPARE(seen, 5);
+        // both AI examples speak the same way to a service
+        QFile a(example("ai-service/chat.lua")), b(example("ai-local/chat.lua"));
+        QVERIFY(a.open(QIODevice::ReadOnly) && b.open(QIODevice::ReadOnly));
+        QCOMPARE(a.readAll(), b.readAll());
     }
 
     // The package check of a plugin, and making one.

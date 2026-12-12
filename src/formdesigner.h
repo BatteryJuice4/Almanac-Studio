@@ -150,6 +150,15 @@ class FormDesigner : public QWidget
     {
         return multi_;
     }
+    // Whether there is an AI to ask about the form (the AI panel): askAi().
+    void setAiThere(const std::function<bool()> &there)
+    {
+        aiThere_ = there;
+    }
+    bool isAiThere() const
+    {
+        return aiThere_ && aiThere_();
+    }
     void select(int index);
     void toggleSelect(int index);                // Shift/Ctrl+click
     void selectArea(const QRect &app, bool add); // the rubber band
@@ -210,8 +219,10 @@ class FormDesigner : public QWidget
     // Go to (or add) the handler of control `index`'s event in the app's code: a
     // double-click on it, or Events' Go to Code.
     void handlerRequested(int index);
+    void askAi(); // about this form
 
   private:
+    std::function<bool()> aiThere_;
     void buildProps(); // rebuilds the fields panel for the selection
     void buildAlignPanel(QFormLayout *form);
     void fixSelection();    // after undo/redo: drop indexes that are gone
