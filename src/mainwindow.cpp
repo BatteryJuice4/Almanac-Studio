@@ -2255,7 +2255,7 @@ bool MainWindow::openProject(const QString &dir)
     }
     if (aiDir_ != p.dir) { // one project's files stay out of a conversation about another
         aiDir_ = p.dir;
-        aiChat_->clear();
+        aiPanel_->setProject(p.dir);
     }
     refreshProblems();
     tellPlugins("project", p.id);
@@ -3262,6 +3262,12 @@ void MainWindow::makeAiPanel()
     connect(aiPanel_, &AiPanel::showChanges, this, [this]() { mcpTools_->showChanges(); });
     connect(aiPanel_, &AiPanel::acceptAll, mcpTools_, &StudioTools::acceptAll);
     connect(aiPanel_, &AiPanel::findPlugins, this, [this]() { managePlugins(); });
+    connect(aiPanel_, &AiPanel::openFile, this, [this](const QString &rel) {
+        const QString abs = QDir::cleanPath(project_.dir + "/" + rel);
+        if (abs.startsWith(project_.dir + "/") && QFileInfo(abs).isFile()) {
+            openFile(QDir(project_.dir).relativeFilePath(abs));
+        }
+    });
     connect(aiPanel_, &AiPanel::showGuide, this, [this]() { showGuide("ai-providers.md"); });
     connect(mcpTools_, &StudioTools::changesChanged, aiPanel_, [this]() { aiPanel_->setWaiting(mcpTools_->waiting()); });
 }

@@ -5,6 +5,7 @@
 #include <QByteArray>
 #include <QJsonObject>
 #include <QPair>
+#include <QImage>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -20,10 +21,14 @@ struct PluginProblem {
 
 // A widget of a panel, in a row.
 struct PluginItem {
-    QString kind; // label, button, field, password, text, check, list, choice
+    QString kind; // label, button, field, password, text, check, list, choice, tree, picture
     QString id, text;
-    QStringList items; // list, choice
-    int chosen = 0;    // list, choice: from 1, 0 none; check: 1 on
+    QStringList items; // list, choice; tree: every item, each after the one it is in
+    QVector<int> levels;  // tree: how deep each is, from 0
+    QVector<bool> opened; // tree: whether what is in it shows
+    QImage picture;
+    int scale = 1;  // picture: screen pixels for each of its own
+    int chosen = 0; // list, choice, tree: from 1, 0 none; check: 1 on
     int on = -1;       // its function (PluginHost::panelUsed)
 };
 using PluginRows = QVector<QVector<PluginItem>>;
@@ -34,6 +39,9 @@ struct PluginValue {
     QString text;
     int number = 0; // check: 0 or 1; list, choice: the row from 1
     bool isCheck = false, isChoice = false;
+    QImage picture;         // a new one for a picture
+    bool isPoint = false;   // a picture was clicked, here:
+    int x = 0, y = 0;       // its own pixels
 };
 
 struct PluginProject {
@@ -70,6 +78,8 @@ class PluginWorld
     virtual QStringList files() const = 0;
     // As the editors hold it, saved or not. False: *error says why.
     virtual bool read(const QString &rel, QString *text, QString *error) const = 0;
+    // A file as it is on the disk, for pictures: 8 MB at most.
+    virtual bool readBytes(const QString &rel, QByteArray *data, QString *error) const = 0;
     virtual bool write(const QString &rel, const QString &text, QString *error) = 0;
     virtual bool open(const QString &rel, int line) = 0;
     // The file in front ("" if it isn't one of the project's text files).

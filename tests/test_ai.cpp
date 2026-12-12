@@ -8,6 +8,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
+#include <QMenu>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSettings>
@@ -248,6 +249,13 @@ class TestAi : public QObject
         QCOMPARE(chat->used().input, 2500);
         QCOMPARE(AiUsage::thisMonth("ai-local.chat").output, 50);
 
+        if (const QString shots = qEnvironmentVariable("STUDIO_SHOT_DIR"); !shots.isEmpty()) {
+            w.show();
+            w.showDock("ai");
+            QTest::qWait(300);
+            w.grab().save(shots + "/ai-panel.png");
+        }
+
         // nor by its other tools
         for (const auto &t : {std::pair{QString("list_files"), QJsonObject()},
                               std::pair{QString("search"), QJsonObject{{"query", "password"}}},
@@ -347,6 +355,126 @@ class TestAi : public QObject
         QVERIFY(chat->entries().isEmpty());
         QVERIFY(chat->messages().isEmpty());
         QVERIFY(panel->transcript()->toPlainText().isEmpty());
+    }
+
+    // Chats are kept only if the user says so, outside the project, and come back whole.
+    void keepingChats()
+    {
+        QTemporaryDir tmp;
+        const QString one = tmp.path() + "/one", two = tmp.path() + "/two";
+        McpServer tools;
+        AiChat chat(&tools);
+        AiPanel panel(&chat);
+        panel.resize(700, 500);
+        AiKeep keep;
+        keep.setProject(one);
+        const auto menu = [&panel](const QString &text) -> QAction * {
+            auto *m = panel.findChild<QMenu *>("ai-chats-menu");
+            emit m->aboutToShow();
+            for (QAction *a : m->actions()) {
+                if (a->text().contains(text)) {
+                    return a;
+                }
+            }
+            return nullptr;
+        };
+        panel.setProject(one);
+        QImage img(4, 4, QImage::Format_RGB32);
+        img.fill(Qt::red);
+        chat.send("First\nquestion", {img}); // no AI: an error, but a conversation
+        QCOMPARE(keep.chats().size(), 0);
+        QVERIFY(!keep.isOn());
+        menu("Keep This")->trigger(); // the one that is open too
+        QVERIFY(keep.isOn());
+        QCOMPARE(keep.chats().size(), 1);
+        QCOMPARE(keep.chats()[0].title, QString("First question"));
+        QVERIFY(!keep.folder().startsWith(tmp.path()));
+#ifndef Q_OS_WIN // (there the folder is the user's own)
+        QVERIFY(!(QFileInfo(keep.folder() + "/" + keep.chats()[0].id + ".json").permissions() &
+                  (QFile::ReadGroup | QFile::ReadOther)));
+#endif
+        panel.findChild<QToolButton *>("ai-new")->click();
+        QVERIFY(chat.entries().isEmpty());
+        chat.send("Second & last");
+        QCOMPARE(keep.chats().size(), 2);
+        const QJsonArray then = keep.load(keep.chats().size() > 1 ? keep.chats()[1].id : "")["messages"].toArray();
+
+        // back to the first: it goes on there, and isn't kept twice
+        menu("First question")->trigger();
+        QCOMPARE(chat.entries().first().text, QString("First\nquestion"));
+        QCOMPARE(chat.entries().first().images.value(0).size(), QSize(4, 4));
+        QCOMPARE(chat.messages().size(), 1);
+        QVERIFY(panel.transcript()->toPlainText().contains("First"));
+        chat.send("More");
+        QCOMPARE(keep.chats().size(), 2);
+
+        // another project has its own choice and its own chats
+        panel.setProject(two);
+        QVERIFY(chat.entries().isEmpty());
+        chat.send("About two");
+        keep.setProject(two);
+        QCOMPARE(keep.chats().size(), 0);
+        keep.setProject(one);
+        QCOMPARE(keep.chats().size(), 2);
+
+        // Delete This Chat
+        panel.setProject(one);
+        QVERIFY(!menu("Delete This"));
+        menu("First question")->trigger();
+        menu("Delete This")->trigger();
+        QCOMPARE(keep.chats().size(), 1);
+        QVERIFY(chat.entries().isEmpty());
+
+        // a damaged or foreign name opens nothing
+        QVERIFY(keep.load("../" + keep.chats()[0].id).isEmpty());
+        QVERIFY(!chat.restore({{"version", 2}}));
+    }
+
+    // Enter, Up and Down in the question's box.
+    void recalling()
+    {
+        QTemporaryDir tmp;
+        put(tmp.path() + "/p/plugin.json", R"({"id": "p", "version": "1", "studio_api": 1, "permissions": ["ai"]})");
+        put(tmp.path() + "/p/main.lua",
+            "studio.ai_provider{id = 'x', title = 'X', sends_to = 'nobody', "
+            "send = function() end, stop = function() end}");
+        MainWindow w; // its plugins reach its panel
+        AiChat &chat = *w.aiChat_;
+        AiPanel &panel = *w.aiPanel_;
+        Plugins &plugins = *w.plugins_;
+        QCOMPARE(plugins.install(tmp.path() + "/p"), QString());
+        plugins.turnOn("p");
+        auto *in = panel.input();
+        const auto ask = [&](const QString &q) {
+            in->setPlainText(q);
+            QTest::keyClick(in, Qt::Key_Return);
+            chat.stop();
+        };
+        ask("one");
+        ask("two");
+        QCOMPARE(in->toPlainText(), QString());
+        QTest::keyClick(in, Qt::Key_Up);
+        QCOMPARE(in->toPlainText(), QString("two"));
+        QTest::keyClick(in, Qt::Key_Up);
+        QTest::keyClick(in, Qt::Key_Up);
+        QCOMPARE(in->toPlainText(), QString("one"));
+        QTest::keyClick(in, Qt::Key_Down);
+        QCOMPARE(in->toPlainText(), QString("two"));
+        in->setPlainText("my own");
+        QTest::keyClick(in, Qt::Key_Up); // moves the cursor, nothing else
+        QCOMPARE(in->toPlainText(), QString("my own"));
+
+        // only the newest pictures are sent each time
+        QImage img(4, 4, QImage::Format_RGB32);
+        img.fill(Qt::red);
+        for (int i = 0; i < 6; i++) {
+            chat.send(QString("picture %1").arg(i), {img});
+            chat.stop();
+        }
+        const QByteArray sent = QJsonDocument(chat.toSend("p.x")).toJson();
+        QCOMPARE(sent.count("\"image\""), 4);
+        QCOMPARE(sent.count("not sent again"), 2);
+        QCOMPARE(QJsonDocument(chat.messages()).toJson().count("\"image\""), 6);
     }
 
     // What an AI writes can't make Studio open anything.

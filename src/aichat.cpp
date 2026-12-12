@@ -205,6 +205,67 @@ void AiChat::clear()
     emit stateChanged();
 }
 
+QString AiChat::title() const
+{
+    for (const AiEntry &e : entries_) {
+        if (e.kind == AiEntry::User) {
+            const QString t = e.text.simplified();
+            return t.isEmpty() ? tr("(a picture)") : t.size() > 60 ? t.left(59) + QChar(0x2026) : t;
+        }
+    }
+    return QString();
+}
+
+static QJsonObject picture(const QImage &img);
+
+QJsonObject AiChat::toJson() const
+{
+    QJsonArray shown;
+    for (const AiEntry &e : entries_) {
+        QJsonArray images;
+        for (const QImage &i : e.images) {
+            images << picture(i)["data"];
+        }
+        shown << QJsonObject{{"kind", int(e.kind)}, {"text", e.text}, {"tool", e.tool}, {"path", e.path},
+                             {"failed", e.failed}, {"images", images}};
+    }
+    return {{"version", 1},
+            {"messages", messages_},
+            {"entries", shown},
+            {"used", QJsonObject{{"input", used_.input}, {"output", used_.output},
+                                 {"cost", used_.cost}, {"currency", used_.currency}}}};
+}
+
+bool AiChat::restore(const QJsonObject &o)
+{
+    if (o["version"].toInt() != 1 || !o["messages"].isArray()) {
+        return false;
+    }
+    clear();
+    messages_ = o["messages"].toArray();
+    for (const QJsonValue &v : o["entries"].toArray()) {
+        const QJsonObject k = v.toObject();
+        AiEntry e;
+        e.kind = AiEntry::Kind(qBound(0, k["kind"].toInt(), int(AiEntry::Error)));
+        e.text = k["text"].toString();
+        e.tool = k["tool"].toString();
+        e.path = k["path"].toString();
+        e.failed = k["failed"].toBool();
+        for (const QJsonValue &i : k["images"].toArray()) {
+            e.images << QImage::fromData(QByteArray::fromBase64(i.toString().toLatin1()));
+        }
+        entries_ << e;
+    }
+    const QJsonObject u = o["used"].toObject();
+    used_.input = u["input"].toInteger();
+    used_.output = u["output"].toInteger();
+    used_.cost = u["cost"].toDouble();
+    used_.currency = u["currency"].toString();
+    emit cleared();
+    emit stateChanged();
+    return true;
+}
+
 static QJsonObject picture(const QImage &img)
 {
     QByteArray png;
@@ -261,6 +322,48 @@ void AiChat::goOn()
     }
 }
 
+// Every question sends the whole conversation again, and pictures are most of its size: only
+// the newest go along.
+static constexpr int kPictures = 4;
+
+static QJsonArray withoutOld(const QJsonArray &content, int *left)
+{
+    QJsonArray out;
+    for (int i = int(content.size()) - 1; i >= 0; i--) {
+        QJsonObject o = content[i].toObject();
+        if (o["type"] == "image" && --*left < 0) {
+            o = {{"type", "text"}, {"text", "(An earlier picture, not sent again.)"}};
+        } else if (o["type"] == "tool_result") {
+            o["content"] = withoutOld(o["content"].toArray(), left);
+        }
+        out.prepend(o);
+    }
+    return out;
+}
+
+QJsonArray AiChat::toSend(const QString &provider) const
+{
+    QJsonArray messages;
+    int pictures = kPictures;
+    for (int i = int(messages_.size()) - 1; i >= 0; i--) {
+        QJsonObject m = messages_[i].toObject();
+        QJsonArray content;
+        for (const QJsonValue &c : withoutOld(m["content"].toArray(), &pictures)) {
+            QJsonObject o = c.toObject();
+            // what a provider wanted back goes only to that provider
+            if (o["type"] == "kept" && o.take("provider").toString() != provider) {
+                continue;
+            }
+            content << o;
+        }
+        if (!content.isEmpty()) {
+            m["content"] = content;
+            messages.prepend(m);
+        }
+    }
+    return messages;
+}
+
 void AiChat::ask()
 {
     const Provider *p = current();
@@ -271,23 +374,7 @@ void AiChat::ask()
         fail(no);
         return;
     }
-    // what a provider wanted back goes only to that provider
-    QJsonArray messages;
-    for (const QJsonValue &v : std::as_const(messages_)) {
-        QJsonObject m = v.toObject();
-        QJsonArray content;
-        for (const QJsonValue &c : m["content"].toArray()) {
-            QJsonObject o = c.toObject();
-            if (o["type"] == "kept" && o.take("provider").toString() != p->key) {
-                continue;
-            }
-            content << o;
-        }
-        if (!content.isEmpty()) {
-            m["content"] = content;
-            messages << m;
-        }
-    }
+    const QJsonArray messages = toSend(p->key);
     QJsonArray tools;
     for (const McpTool &t : tools_->tools()) {
         tools << QJsonObject{
@@ -448,6 +535,7 @@ void AiChat::nextTool(int i)
         }
     }
     e.text = about(args);
+    e.path = args["path"].toString();
     add(e);
     const int turn = turn_;
     const auto got = [this, i, turn, call](const QJsonObject &result) {

@@ -98,7 +98,7 @@ add_library(studio_core STATIC
     src/pluginai.cpp
     src/secretstore.cpp
     src/aiignore.cpp
-    src/aichat.cpp
+    src/aichat.cpp src/aikeep.cpp
     src/apptests.cpp
     src/search.cpp
     src/buildtools.cpp

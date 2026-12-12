@@ -7,10 +7,12 @@
 #include "pluginworld.h"
 #include "secretstore.h"
 
+#include <QBuffer>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QImageReader>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QRegularExpression>
@@ -967,6 +969,85 @@ static void panelId(lua_State *L)
     }
 }
 
+// A tree's items, at the top of the stack: texts, or {text =, open =, items = {...}}.
+static bool readTree(lua_State *L, int level, PluginItem *it)
+{
+    if (level > 20 || !lua_checkstack(L, 6)) {
+        return false;
+    }
+    const int list = lua_gettop(L);
+    const lua_Unsigned n = lua_rawlen(L, list);
+    bool ok = true;
+    for (lua_Unsigned i = 1; i <= n && ok; i++) {
+        if (it->items.size() >= 10000) {
+            return false;
+        }
+        const bool node = lua_rawgeti(L, list, lua_Integer(i)) == LUA_TTABLE;
+        it->levels << level;
+        if (node) {
+            it->items << field(L, lua_gettop(L), "text");
+            lua_pushliteral(L, "open");
+            lua_rawget(L, -2);
+            it->opened << lua_toboolean(L, -1);
+            lua_pop(L, 1);
+            lua_pushliteral(L, "items");
+            if (lua_rawget(L, -2) == LUA_TTABLE) {
+                ok = readTree(L, level + 1, it);
+            }
+        } else {
+            it->items << str(L, -1);
+            it->opened << false;
+        }
+        lua_settop(L, list);
+    }
+    return ok;
+}
+
+// A picture from the table at `at`: its `file` (the plugin's own), `project_file` or `data`.
+bool PluginHost::readPicture(lua_State *L, int at, QImage *out, QString *why) const
+{
+    const QString own = field(L, at, "file"), theirs = field(L, at, "project_file");
+    QByteArray bytes;
+    if (!own.isEmpty()) {
+        const QString root = QFileInfo(info_.dir).canonicalFilePath();
+        const QString path = QFileInfo(root + '/' + own).canonicalFilePath();
+        QFile f(path);
+        if (!path.startsWith(root + '/') || f.size() > (8 << 20) || !f.open(QIODevice::ReadOnly)) {
+            *why = tr("there is no picture %1 in the plugin's folder").arg(own);
+            return false;
+        }
+        bytes = f.readAll();
+    } else if (!theirs.isEmpty()) {
+        if (!info_.permissions.contains("project.read")) {
+            *why = tr("'project_file' needs the permission \"project.read\" in plugin.json");
+            return false;
+        }
+        if (!world_->readBytes(theirs, &bytes, why)) {
+            return false;
+        }
+    } else {
+        lua_pushliteral(L, "data");
+        size_t n = 0;
+        if (lua_rawget(L, at) == LUA_TSTRING) {
+            const char *s = lua_tolstring(L, -1, &n);
+            bytes = QByteArray(s, qsizetype(qMin<size_t>(n, 8 << 20)));
+        }
+        lua_pop(L, 1);
+        if (bytes.isEmpty()) {
+            *out = QImage(); // an empty place, for later
+            return true;
+        }
+    }
+    QBuffer b(&bytes);
+    QImageReader r(&b);
+    const QSize size = r.size();
+    if (size.width() > 4096 || size.height() > 4096 || !r.read(out)) {
+        *why = tr("this is not a picture Studio can show (PNG, JPEG, BMP..., 4096 pixels at most)");
+        return false;
+    }
+    return true;
+}
+
 // p:show(rows): rows of widgets, in place of what it showed:
 //   {{{kind = "label", text = "Words"}, {kind = "button", text = "Count", on = function() end}}}
 int PluginHost::lPanelShow(lua_State *L)
@@ -976,10 +1057,11 @@ int PluginHost::lPanelShow(lua_State *L)
     lua_settop(L, 2);
     luaL_checkstack(L, 10, nullptr);
     panelId(L); // at 3
-    const char *bad = nullptr;
+    const char *bad = nullptr; // "": the reason is on the stack
     {
-        static const QStringList kinds{"label", "button", "field", "password",
-                                       "text",  "check",  "list",  "choice"};
+        static const QStringList kinds{"label", "button", "field",  "password", "text",
+                                       "check", "list",   "choice", "tree",     "picture"};
+        QString why;
         PluginHost *h = self(L);
         PluginRows rows;
         QVector<int> refs;
@@ -1005,8 +1087,19 @@ int PluginHost::lPanelShow(lua_State *L)
                 it.text = field(L, 5, "text");
                 if (!kinds.contains(it.kind)) {
                     bad = "panel:show: 'kind' is label, button, field, password, text, check, "
-                          "list or choice";
+                          "list, choice, tree or picture";
                     break;
+                }
+                if (it.kind == "picture") {
+                    if (!h->readPicture(L, 5, &it.picture, &why)) {
+                        bad = "";
+                        break;
+                    }
+                    lua_pushliteral(L, "scale");
+                    if (lua_rawget(L, 5) == LUA_TNUMBER) {
+                        it.scale = int(qBound(1.0, double(lua_tonumber(L, -1)), 16.0));
+                    }
+                    lua_pop(L, 1);
                 }
                 lua_pushliteral(L, "checked");
                 lua_rawget(L, 5);
@@ -1018,7 +1111,12 @@ int PluginHost::lPanelShow(lua_State *L)
                 }
                 lua_pop(L, 1);
                 lua_pushliteral(L, "items");
-                if (lua_rawget(L, 5) == LUA_TTABLE) {
+                if (lua_rawget(L, 5) == LUA_TTABLE && it.kind == "tree") {
+                    if (!readTree(L, 0, &it)) {
+                        bad = "panel:show: a tree has at most 10,000 items, 20 deep";
+                        break;
+                    }
+                } else if (lua_istable(L, 6)) {
                     const lua_Unsigned c = qMin<lua_Unsigned>(lua_rawlen(L, 6), 10000);
                     for (lua_Unsigned i = 1; i <= c; i++) {
                         lua_rawgeti(L, 6, lua_Integer(i));
@@ -1053,12 +1151,20 @@ int PluginHost::lPanelShow(lua_State *L)
             }
             h->panelRefs_[id] = refs;
         }
+        if (bad && !*bad) {
+            push(L, "panel:show: " + why);
+        }
     }
-    return bad ? luaL_error(L, "%s", bad) : 0;
+    return !bad ? 0 : *bad ? luaL_error(L, "%s", bad) : lua_error(L);
 }
 
 static int pushValue(lua_State *L, const PluginValue &v)
 {
+    if (v.isPoint) {
+        lua_pushinteger(L, v.x);
+        lua_pushinteger(L, v.y);
+        return 2;
+    }
     if (!v.known) {
         lua_pushnil(L);
         return 1;
@@ -1087,7 +1193,8 @@ int PluginHost::lPanelGet(lua_State *L)
     return pushValue(L, h->world_->value(h, str(L, 3), str(L, 2)));
 }
 
-// p:set(id, value): a text; true or false; or a row to choose.
+// p:set(id, value): a text; true or false; a row to choose; or {file =}, {project_file =},
+// {data =} for a picture.
 int PluginHost::lPanelSet(lua_State *L)
 {
     need(L, nullptr);
@@ -1095,15 +1202,24 @@ int PluginHost::lPanelSet(lua_State *L)
     luaL_checkany(L, 3);
     lua_settop(L, 3);
     panelId(L);
-    bool ok = false;
+    bool ok = false, failed = false;
     {
         PluginHost *h = self(L);
         PluginValue v;
+        QString why;
+        if (lua_istable(L, 3) && !h->readPicture(L, 3, &v.picture, &why)) {
+            push(L, "panel:set: " + why);
+            failed = true;
+        }
         v.number = lua_isboolean(L, 3) ? lua_toboolean(L, 3)
                                        : int(qBound(0.0, double(lua_tonumber(L, 3)), 1e6));
         lua_pushvalue(L, 3); // (lua_tolstring would turn the number itself into a text)
         v.text = str(L, -1);
-        ok = h->world_->setValue(h, str(L, 4), str(L, 2), v);
+        lua_pop(L, 1);
+        ok = failed || h->world_->setValue(h, str(L, 4), str(L, 2), v);
+    }
+    if (failed) {
+        return lua_error(L);
     }
     return ok ? 0 : luaL_error(L, "panel:set: there is no widget \"%s\"", lua_tostring(L, 2));
 }

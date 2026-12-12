@@ -130,11 +130,18 @@ so change it only by adding.
 - Hidden files and those in `.aiignore` are kept from every tool (`keptFromAi`), MCP programs
   included. Plugins with `project.read` are not AIs and still read them.
 - It stops after 30 rounds of tools in a row, and at the monthly limit. Opening another project
-  ends the conversation. Nothing of it is saved.
+  ends the conversation.
+- **Keeping chats** (`aikeep.{h,cpp}`, 2026-12-12) is off until the user ticks **Chats ▸ Keep
+  This Project's Chats**. They are then kept in Studio's own data folder
+  (`chats/<name>-<hash>/`, readable by the user only), one JSON file each, pictures included:
+  never in the project, where a package or Git could carry them along. Opened again, a chat goes
+  on where it was. Deleting one, or all, removes the files.
+- Each question sends the whole conversation, but only its newest 4 pictures (`toSend`).
+- A tool's line links to the file the tool was given (`ai-file:<entry>`, looked up in the chat's
+  own list): an answer can't write such a link to anything else.
 - A plugin being made has its own keys (`trial:<folder>`), not the installed one's.
 
 ## Left out so far
 
 - `record_test`, and tools that leave Studio (card, store, terminal).
-- Keeping conversations.
 - Trying it with real services and models.

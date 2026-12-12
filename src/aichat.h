@@ -37,6 +37,7 @@ struct AiEntry {
     Kind kind = Note;
     QString text;          // Answer: Markdown; Tool: what it is about ("main.lua")
     QString tool;          // Tool: its title
+    QString path;          // Tool: the project's file it is about, if one
     bool running = false;  // Tool: no result yet; Answer: more may come
     bool failed = false;   // Tool
     QVector<QImage> images; // User: attached; Tool: what the AI got to see
@@ -76,6 +77,10 @@ class AiChat : public QObject
     bool canGoOn() const;
     void stop();
     void clear(); // a new conversation
+    // The conversation as it is kept (aikeep.h), and one kept earlier in its place.
+    QJsonObject toJson() const;
+    bool restore(const QJsonObject &kept);
+    QString title() const; // the first question, shortened
     bool isBusy() const
     {
         return request_ != 0 || toolsLeft_;
@@ -104,7 +109,10 @@ class AiChat : public QObject
     void cleared();
     void stateChanged(); // busy or not, and what it used
 
+    friend class TestAi;
+
   private:
+    QJsonArray toSend(const QString &provider) const;
     Provider *find(PluginHost *host, const QString &id);
     void add(const AiEntry &e);
     void ask();

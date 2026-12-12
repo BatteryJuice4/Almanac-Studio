@@ -118,6 +118,7 @@ class PluginHost : public QObject
     static int lDevCommand(lua_State *L);
     static int lTap(lua_State *L);
     static int lKey(lua_State *L);
+    bool readPicture(lua_State *L, int at, class QImage *out, QString *why) const;
     static int lPanel(lua_State *L);
     static int lPanelShow(lua_State *L);
     static int lPanelGet(lua_State *L);

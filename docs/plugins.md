@@ -174,7 +174,13 @@ p:show{
 
 `p:open()` brings it to the front. Kinds: `label`, `button`, `field`, `password`, `text` (several lines; read only without `on`), `check`,
 `list` and `choice` (`items`, `chosen`). `p:get(id)` and `p:set(id, value)`: a text, true or
-false, or the chosen row from 1. `on` gets the same. `tree` and `picture` aren't there yet.
+false, or the chosen row from 1. `on` gets the same. 
+
+- `tree` has `items` too, each a text or `{text =, open =, items = {...}}`; its items are numbered
+  from 1 in the order they are written, those inside included.
+- `picture` has a `file` of the plugin's, a `project_file` (`project.read`) or `data` (PNG, JPEG,
+  BMP, PBM..., 8 MB and 4096 pixels at most), and a whole `scale`, 1 to 16; `on(x, y)` gets the pixel
+  that was clicked, from 0. `p:set(id, {data = ...})` shows another. `p:get` gives "96 x 64".
 
 **Helpers:** `plugin.json` says what to start, by system (`linux-x86_64`, `windows-x86_64`,
 `macos-arm64`...) or as a `script` with its `interpreter`. It runs in the plugin's data

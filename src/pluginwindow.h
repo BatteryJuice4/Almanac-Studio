@@ -22,6 +22,7 @@ class PluginWindow : public QObject, public PluginWorld
     PluginProject project() const override;
     QStringList files() const override;
     bool read(const QString &rel, QString *text, QString *error) const override;
+    bool readBytes(const QString &rel, QByteArray *data, QString *error) const override;
     bool write(const QString &rel, const QString &text, QString *error) override;
     bool open(const QString &rel, int line) override;
     QString editorFile() const override;

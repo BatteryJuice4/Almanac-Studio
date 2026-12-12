@@ -496,6 +496,38 @@ class TestPlugins : public QObject
             QTRY_VERIFY(part("files") && qobject_cast<QListWidget *>(part("files"))->count() == 1);
             QTRY_COMPARE(out, QStringList("opened\tnotes.txt"));
 
+            // a tree and pictures
+            out.clear();
+            put(app + "/art/cross.pbm", "P1\n3 3\n1 0 1\n0 1 0\n1 0 1\n");
+            QVERIFY(act("Shapes"));
+            QVERIFY2(out.size() == 8, qPrintable(out.join('\n')));
+            QCOMPARE(out[0], QString("4\twords.lua"));
+            QCOMPARE(out[1], QString("3 x 3\t"));
+            QCOMPARE(out[2], QString("5\tREADME.md"));
+            QCOMPARE(out[3], QString("2 x 1"));
+            QVERIFY2(out[4].contains("outside the project"), qPrintable(out[4]));
+            QVERIFY2(out[5].contains("there is no picture"), qPrintable(out[5]));
+            QVERIFY2(out[6].contains("not a picture"), qPrintable(out[6]));
+            QVERIFY2(out[7].contains("there is no picture none.png"), qPrintable(out[7]));
+            dock = w.findChild<QDockWidget *>("plugin-words-shapes");
+            QVERIFY(dock);
+            dock->raise();
+            QTest::qWait(100);
+            auto *tree = qobject_cast<QTreeWidget *>(part("tree"));
+            QVERIFY(tree && tree->topLevelItemCount() == 2);
+            QVERIFY(tree->topLevelItem(0)->isExpanded() && tree->topLevelItem(0)->child(1)->isExpanded());
+            out.clear();
+            QTest::mouseClick(tree->viewport(), Qt::LeftButton, {},
+                              tree->visualItemRect(tree->topLevelItem(0)->child(0)).center());
+            QTRY_COMPARE(out, QStringList("tree\t2\tmain.lua"));
+            QCOMPARE(part("pic")->size(), QSize(24, 24));
+            out.clear();
+            QTest::mouseClick(part("pic"), Qt::LeftButton, {}, QPoint(17, 9));
+            QTRY_COMPARE(out, QStringList("pixel\t2\t1"));
+            if (!shots.isEmpty()) {
+                w.grab().save(shots + "/plugin-shapes.png");
+            }
+
             // the editor, and the news of a save
             out.clear();
             QVERIFY(act("Clear"));

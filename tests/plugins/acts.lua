@@ -50,3 +50,24 @@ studio.on("before_run", function()
 end)
 studio.on("started", function() log("started", studio.device.running()) end)
 studio.on("stopped", function() log("stopped") end)
+studio.command{id = "shapes", title = "Shapes", run = function()
+  local s = studio.panel{id = "shapes", title = "Shapes", dock = "right"}
+  s:show{
+    {{kind = "tree", id = "tree", chosen = 4, on = function(i, t) log("tree", i, t) end, items = {
+        {text = "src", open = true, items = {"main.lua", {text = "lib", items = {"words.lua"}}}},
+        "README.md"}}},
+    {{kind = "picture", id = "pic", project_file = "art/cross.pbm", scale = 8,
+      on = function(x, y) log("pixel", x, y) end},
+     {kind = "picture", id = "later"}},
+  }
+  log(s:get("tree"))
+  log(s:get("pic"), s:get("later"))
+  s:set("tree", 5)
+  log(s:get("tree"))
+  s:set("later", {data = "P1\n2 1\n1 0\n"})
+  log(s:get("later"))
+  log(pcall(s.set, s, "later", {project_file = "../secret.txt"}))
+  log(pcall(s.set, s, "later", {file = "../secret.txt"}))
+  log(pcall(s.set, s, "later", {data = "nothing to see"}))
+  log(pcall(s.show, s, {{{kind = "picture", file = "none.png"}}}))
+end}

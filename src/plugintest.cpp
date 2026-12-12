@@ -113,7 +113,12 @@ class PretendStudio : public PluginWorld
         v.known = it;
         if (it) {
             v.isCheck = it->kind == "check";
-            v.isChoice = it->kind == "list" || it->kind == "choice";
+            v.isChoice = it->kind == "list" || it->kind == "choice" || it->kind == "tree";
+            if (it->kind == "picture") { // its size, for a test to look at
+                v.text = it->picture.isNull() ? QString()
+                                              : QString("%1 x %2").arg(it->picture.width()).arg(it->picture.height());
+                return v;
+            }
             v.number = it->chosen;
             v.text = v.isChoice ? it->items.value(it->chosen - 1) : it->text;
         }
@@ -135,6 +140,15 @@ class PretendStudio : public PluginWorld
             return false;
         }
         *text = content[rel];
+        return true;
+    }
+    bool readBytes(const QString &rel, QByteArray *data, QString *error) const override
+    {
+        QString text;
+        if (!read(rel, &text, error)) {
+            return false;
+        }
+        *data = text.toLatin1(); // a test writes a picture's bytes as "\xNN" or a PBM's text
         return true;
     }
     bool write(const QString &rel, const QString &text, QString *error) override
@@ -216,6 +230,10 @@ class PretendStudio : public PluginWorld
     {
         PluginItem *it = item(id, name);
         if (it) {
+            if (it->kind == "picture") {
+                it->picture = v.picture;
+                return it;
+            }
             (valueOf(it).isCheck || valueOf(it).isChoice) ? void(it->chosen = v.number)
                                                           : void(it->text = v.text);
         }
@@ -639,14 +657,24 @@ class TestHost : public PluginHost
             } else {
                 if (it->kind == "check") {
                     it->chosen = lua_isnil(L, 3) ? !it->chosen : lua_toboolean(L, 3);
-                } else if (it->kind == "list" || it->kind == "choice") {
+                } else if (it->kind == "list" || it->kind == "choice" || it->kind == "tree") {
                     it->chosen =
                         int(qBound(0.0, double(lua_tonumber(L, 3)), double(it->items.size())));
                 } else if (it->kind != "button" && !lua_isnil(L, 3)) {
                     it->text = str(L, 3);
                 }
                 const int on = it->on;
-                const PluginValue v = PretendStudio::valueOf(it);
+                PluginValue v = PretendStudio::valueOf(it);
+                if (it->kind == "picture") { // clicked at {x, y}
+                    v.isPoint = true;
+                    if (lua_istable(L, 3)) {
+                        lua_rawgeti(L, 3, 1);
+                        lua_rawgeti(L, 3, 2);
+                        v.x = int(qBound(0.0, double(lua_tonumber(L, -2)), 4095.0));
+                        v.y = int(qBound(0.0, double(lua_tonumber(L, -1)), 4095.0));
+                        lua_settop(L, 3);
+                    }
+                }
                 bad = h->outside([&]() { h->panelUsed(on, v); });
             }
         }

@@ -111,7 +111,8 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   come as examples (File ▸ Open Example): **AI on This Computer** for a model you run
   yourself, **AI Service** for any service that offers "chat completions", with your own
   key. Changes wait for your Accept; the panel shows what was used, with a monthly limit;
-  `.aiignore` keeps files from every AI. **Ask AI...** is in the menus of Problems, failed
+  `.aiignore` keeps files from every AI. **Chats** can keep a project's conversations on this
+  computer (off until you tick it) and opens an earlier one. **Ask AI...** is in the menus of Problems, failed
   checks and forms. Keys are kept in the system's
   password store: Credential Manager, the macOS keychain, or on Linux the keyring
   (needs `secret-tool`). The guide's page is "AIs for Studio's AI panel".

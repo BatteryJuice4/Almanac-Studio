@@ -1,6 +1,7 @@
 // aipanel.cpp — see aipanel.h.
 #include "aipanel.h"
 
+#include <QClipboard>
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QDialog>
@@ -10,7 +11,10 @@
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QGuiApplication>
 #include <QLocale>
+#include <QMenu>
+#include <QMimeData>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -93,6 +97,13 @@ QVariant AiTranscript::loadResource(int type, const QUrl &name)
 
 void AiTranscript::follow(const QUrl &url)
 {
+    if (url.scheme() == "ai-file") { // a tool's line: the file that tool was given
+        const int i = url.path().toInt();
+        if (i >= 0 && i < chat_->entries().size() && !chat_->entries()[i].path.isEmpty()) {
+            emit openFile(chat_->entries()[i].path);
+        }
+        return;
+    }
     if (url.scheme() != "https" && url.scheme() != "http") {
         return;
     }
@@ -195,15 +206,22 @@ void AiTranscript::put(int i)
     }
     case AiEntry::Tool: {
         block.setLeftMargin(6);
-        QString t = e.tool + (e.text.isEmpty() ? QString() : "  " + e.text);
-        if (e.running) {
-            t += QChar(0x2026);
-        }
         if (e.failed) {
             name.setForeground(Theme::warningColor());
-            t += "  (" + tr("didn't work") + ")";
         }
-        line(t, name);
+        line(e.tool + (e.text.isEmpty() ? QString() : "  "), name);
+        QTextCharFormat what = name;
+        if (!e.path.isEmpty() && !e.running) {
+            what.setAnchor(true);
+            what.setAnchorHref(QString("ai-file:%1").arg(i));
+            what.setFontUnderline(true);
+            what.setToolTip(tr("Open %1").arg(e.path));
+        }
+        c.insertText(e.text, what);
+        c.insertText(e.running  ? QString(QChar(0x2026))
+                     : e.failed ? "  (" + tr("didn't work") + ")"
+                                : QString(),
+                     name);
         pictures();
         break;
     }
@@ -268,13 +286,22 @@ AiPanel::AiPanel(AiChat *chat, QWidget *parent) : QWidget(parent), chat_(chat)
     settings_->setObjectName("ai-settings");
     used_ = button(QString(), tr("What this conversation used. Click for this month, and to set a limit."));
     used_->setObjectName("ai-used");
-    new_ = button(tr("New Chat"), tr("Forget this conversation and start another"));
+    chats_ = button(tr("Chats"), tr("Keep this project's chats, and open an earlier one"));
+    chats_->setObjectName("ai-chats");
+    chats_->setPopupMode(QToolButton::InstantPopup);
+    chatsMenu_ = new QMenu(chats_);
+    chatsMenu_->setObjectName("ai-chats-menu");
+    chatsMenu_->setToolTipsVisible(true);
+    chats_->setMenu(chatsMenu_);
+    connect(chatsMenu_, &QMenu::aboutToShow, this, &AiPanel::fillChats);
+    new_ = button(tr("New Chat"), QString());
     new_->setObjectName("ai-new");
     top->addWidget(provider_);
     top->addWidget(model_);
     top->addWidget(settings_);
     top->addStretch();
     top->addWidget(used_);
+    top->addWidget(chats_);
     top->addWidget(new_);
     lay->addLayout(top);
     text_ = new AiTranscript(chat);
@@ -297,6 +324,18 @@ AiPanel::AiPanel(AiChat *chat, QWidget *parent) : QWidget(parent), chat_(chat)
     waitBar_->hide();
     lay->addWidget(waitBar_);
 
+    busy_ = new QLabel;
+    busy_->setObjectName("ai-busy");
+    busy_->setForegroundRole(QPalette::PlaceholderText);
+    busy_->hide();
+    lay->addWidget(busy_);
+    ticks_ = new QTimer(this);
+    ticks_->setInterval(1000);
+    connect(ticks_, &QTimer::timeout, this, [this]() {
+        seconds_++;
+        refresh();
+    });
+
     attached_ = new QLabel;
     attached_->hide();
     connect(attached_, &QLabel::linkActivated, this, [this]() {
@@ -307,7 +346,8 @@ AiPanel::AiPanel(AiChat *chat, QWidget *parent) : QWidget(parent), chat_(chat)
     auto *row = new QHBoxLayout;
     input_ = new QPlainTextEdit;
     input_->setObjectName("ai-input");
-    input_->setPlaceholderText(tr("Ask about this project (Enter sends, Shift+Enter starts a line)"));
+    input_->setPlaceholderText(tr("Ask about this project (Enter sends, Shift+Enter starts a line, "
+                                  "Up brings back a question, a picture can be pasted)"));
     input_->setTabChangesFocus(true);
     input_->setFixedHeight(input_->fontMetrics().lineSpacing() * 3 + 12);
     input_->installEventFilter(this);
@@ -367,7 +407,12 @@ AiPanel::AiPanel(AiChat *chat, QWidget *parent) : QWidget(parent), chat_(chat)
         }
     });
     connect(used_, &QToolButton::clicked, this, &AiPanel::limits);
-    connect(new_, &QToolButton::clicked, chat, &AiChat::clear);
+    connect(new_, &QToolButton::clicked, this, [this]() {
+        kept_.clear();
+        chat_->clear();
+    });
+    connect(chat, &AiChat::stateChanged, this, &AiPanel::keep);
+    connect(text_, &AiTranscript::openFile, this, &AiPanel::openFile);
     connect(send_, &QPushButton::clicked, this,
             [this]() { chat_->isBusy() ? chat_->stop() : send(); });
     connect(goOn_, &QPushButton::clicked, chat, &AiChat::goOn);
@@ -380,6 +425,25 @@ bool AiPanel::eventFilter(QObject *o, QEvent *e)
 {
     if (o == input_ && e->type() == QEvent::KeyPress) {
         auto *k = static_cast<QKeyEvent *>(e);
+        // a picture from the clipboard goes along with the question
+        if (k->matches(QKeySequence::Paste)) {
+            const QMimeData *m = QGuiApplication::clipboard()->mimeData();
+            if (m && m->hasImage() && !m->hasText()) {
+                attach(qvariant_cast<QImage>(m->imageData()));
+                return true;
+            }
+        }
+        // Up in an empty box, or in a question it brought back: the one before
+        const bool same = recall_ > 0 && recall_ <= asked_.size() &&
+                          input_->toPlainText() == asked_[asked_.size() - recall_];
+        if ((k->key() == Qt::Key_Up || k->key() == Qt::Key_Down) && !k->modifiers() &&
+            (same || (k->key() == Qt::Key_Up && input_->toPlainText().isEmpty()))) {
+            const int now = same ? recall_ : 0;
+            recall_ = qBound(0, now + (k->key() == Qt::Key_Up ? 1 : -1), int(asked_.size()));
+            input_->setPlainText(recall_ ? asked_[asked_.size() - recall_] : QString());
+            input_->moveCursor(QTextCursor::End);
+            return true;
+        }
         if ((k->key() == Qt::Key_Return || k->key() == Qt::Key_Enter) &&
             !(k->modifiers() & Qt::ShiftModifier)) {
             send();
@@ -415,6 +479,19 @@ void AiPanel::refresh()
     const AiUsage &u = chat_->used();
     used_->setVisible(p);
     used_->setText(u.input + u.output ? u.text() : tr("Usage"));
+    new_->setToolTip(keep_.isOn() ? tr("Start another conversation. This one is kept, under Chats")
+                                  : tr("Forget this conversation and start another (Chats can keep them)"));
+    if (busy && !ticks_->isActive()) {
+        seconds_ = 0;
+        ticks_->start();
+    } else if (!busy) {
+        ticks_->stop();
+    }
+    busy_->setVisible(busy);
+    const auto &all = chat_->entries();
+    const bool tool = !all.isEmpty() && all.last().kind == AiEntry::Tool && all.last().running;
+    busy_->setText((tool ? all.last().tool : tr("Waiting for the AI")) + QChar(0x2026) +
+                   (seconds_ >= 3 ? " " + tr("%1 s").arg(seconds_) : QString()));
     new_->setEnabled(!chat_->entries().isEmpty());
     send_->setText(busy ? tr("Stop") : tr("Send"));
     send_->setEnabled(busy || (p && p->status.isEmpty() &&
@@ -436,11 +513,98 @@ void AiPanel::send()
         (text.trimmed().isEmpty() && pictures_.isEmpty())) {
         return;
     }
+    if (!text.trimmed().isEmpty()) {
+        asked_.removeAll(text);
+        asked_ << text;
+    }
+    recall_ = 0;
     const QVector<QImage> pictures = std::exchange(pictures_, {});
     input_->clear();
     showAttached();
     chat_->send(text, pictures);
     text_->verticalScrollBar()->setValue(text_->verticalScrollBar()->maximum());
+}
+
+// ---- Kept chats (aikeep.h) ----------------------------------------------------------------------
+
+void AiPanel::setProject(const QString &dir)
+{
+    kept_.clear(); // first: clearing must not write the old chat into the new project
+    chat_->clear();
+    keep_.setProject(dir);
+    asked_.clear();
+    refresh();
+}
+
+void AiPanel::keep()
+{
+    if (!opening_ && !chat_->isBusy() && keep_.isOn() && !chat_->title().isEmpty()) {
+        const QString id = keep_.save(kept_, chat_->title(), chat_->toJson());
+        if (!id.isEmpty()) {
+            kept_ = id;
+        }
+    }
+}
+
+void AiPanel::fillChats()
+{
+    chatsMenu_->clear();
+    auto *on = chatsMenu_->addAction(tr("Keep This Project's Chats"));
+    on->setCheckable(true);
+    on->setChecked(keep_.isOn());
+    on->setToolTip(tr("On this computer, in Studio's own folder: not in the project, its package "
+                      "or Git. They hold what was said, and the files and screens the AI asked for"));
+    connect(on, &QAction::toggled, this, [this](bool yes) {
+        keep_.setOn(yes);
+        keep();
+        refresh();
+    });
+    const auto all = keep_.chats();
+    if (all.isEmpty()) {
+        return;
+    }
+    chatsMenu_->addSeparator();
+    for (int i = 0; i < all.size() && i < 20; i++) {
+        const AiKeep::Chat &c = all[i];
+        QString name = c.title;
+        auto *a = chatsMenu_->addAction(tr("%1  (%2)").arg(name.replace('&', "&&"),
+                                                           QLocale().toString(c.when, QLocale::ShortFormat)));
+        a->setCheckable(true);
+        a->setChecked(c.id == kept_);
+        a->setEnabled(!chat_->isBusy());
+        connect(a, &QAction::triggered, this, [this, id = c.id]() {
+            if (id != kept_) {
+                opening_ = true;
+                const bool ok = chat_->restore(keep_.load(id));
+                opening_ = false;
+                if (ok) {
+                    kept_ = id;
+                } else {
+                    QMessageBox::warning(this, tr("Chats"), tr("This chat can't be read."));
+                }
+            }
+        });
+    }
+    chatsMenu_->addSeparator();
+    if (!kept_.isEmpty()) {
+        auto *gone = chatsMenu_->addAction(tr("Delete This Chat"));
+        gone->setEnabled(!chat_->isBusy());
+        connect(gone, &QAction::triggered, this, [this]() {
+            keep_.remove(std::exchange(kept_, QString()));
+            chat_->clear();
+        });
+    }
+    connect(chatsMenu_->addAction(tr("Delete All Kept Chats...")), &QAction::triggered, this, [this]() {
+        const auto list = keep_.chats();
+        if (QMessageBox::question(this, tr("Delete All Kept Chats"),
+                                  tr("Delete this project's %1 kept chats? This can't be undone.")
+                                      .arg(list.size())) == QMessageBox::Yes) {
+            for (const AiKeep::Chat &c : list) {
+                keep_.remove(c.id);
+            }
+            kept_.clear();
+        }
+    });
 }
 
 void AiPanel::suggest(const QString &text, const QVector<QImage> &pictures)

@@ -14,10 +14,14 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMessageBox>
+#include <QMouseEvent>
+#include <QPainter>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QTimer>
+#include <QTreeWidget>
+#include <QTreeWidgetItemIterator>
 #include <QVBoxLayout>
 
 #include "codeeditor.h"
@@ -74,6 +78,30 @@ bool PluginWindow::read(const QString &rel, QString *text, QString *error) const
                                          : tr("there is no %1").arg(rel);
     }
     return ok;
+}
+
+bool PluginWindow::readBytes(const QString &rel, QByteArray *data, QString *error) const
+{
+    QString abs;
+    if (!w_->project_.isOpen()) {
+        *error = tr("no project is open");
+        return false;
+    }
+    if (!w_->mcpTools_->insideProject(rel, &abs)) {
+        *error = tr("%1 is outside the project").arg(rel);
+        return false;
+    }
+    QFile f(abs);
+    if (!QFileInfo(abs).isFile() || !f.open(QIODevice::ReadOnly)) {
+        *error = tr("there is no %1").arg(rel);
+        return false;
+    }
+    if (f.size() > (8 << 20)) {
+        *error = tr("%1 is too big").arg(rel);
+        return false;
+    }
+    *data = f.readAll();
+    return true;
 }
 
 bool PluginWindow::write(const QString &rel, const QString &text, QString *error)
@@ -186,6 +214,54 @@ bool PluginWindow::key(const QString &name)
     return true;
 }
 
+// ---- Panels: a picture ----------------------------------------------------------------------
+
+// Shown as it is, or in whole multiples: pixel art stays sharp.
+class PluginPicture : public QWidget
+{
+  public:
+    explicit PluginPicture(int scale) : scale_(scale)
+    {
+        setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    }
+    void setPicture(const QImage &i)
+    {
+        image_ = i;
+        updateGeometry();
+        update();
+    }
+    const QImage &picture() const
+    {
+        return image_;
+    }
+    QSize sizeHint() const override
+    {
+        return image_.isNull() ? QSize(16, 16) : image_.size() * scale_;
+    }
+    std::function<void(QPoint)> clicked;
+
+  protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        if (!image_.isNull()) {
+            QPainter p(this);
+            p.drawImage(QRect(QPoint(0, 0), image_.size() * scale_), image_);
+        }
+    }
+    void mouseReleaseEvent(QMouseEvent *e) override
+    {
+        const QPoint at = e->position().toPoint() / scale_;
+        if (clicked && e->button() == Qt::LeftButton && e->position().x() >= 0 &&
+            e->position().y() >= 0 && image_.rect().contains(at)) {
+            clicked(at);
+        }
+    }
+
+  private:
+    QImage image_;
+    int scale_;
+};
+
 // ---- Panels --------------------------------------------------------------------------------
 
 void PluginWindow::panel(PluginHost *host, const QString &id, const QString &title,
@@ -200,6 +276,18 @@ void PluginWindow::panel(PluginHost *host, const QString &id, const QString &tit
     d->setObjectName("plugin-" + host->info().id + "-" + id);
     d->setWidget(new QWidget);
     w_->addPluginDock(d, dock);
+}
+
+// A tree's item by its number, 0: none.
+static void choose(QTreeWidget *t, int number)
+{
+    for (QTreeWidgetItemIterator i(t); *i; ++i) {
+        if ((*i)->data(0, Qt::UserRole).toInt() == number) {
+            t->setCurrentItem(*i); // opens what it is in
+            return;
+        }
+    }
+    t->setCurrentItem(nullptr);
 }
 
 void PluginWindow::showRows(PluginHost *host, const QString &id, const PluginRows &rows)
@@ -267,6 +355,42 @@ void PluginWindow::showRows(PluginHost *host, const QString &id, const PluginRow
                 connect(l, &QListWidget::itemClicked, l, [tell, l]() { tell(l); });
                 w = l;
                 tall = wide = true;
+            } else if (it.kind == "tree") {
+                auto *t = new QTreeWidget;
+                t->setHeaderHidden(true);
+                QVector<QTreeWidgetItem *> above;
+                for (int i = 0; i < it.items.size(); i++) {
+                    const int level = int(qMin(qsizetype(it.levels[i]), above.size()));
+                    above.resize(level);
+                    auto *n = level ? new QTreeWidgetItem(above.last(), {it.items[i]})
+                                    : new QTreeWidgetItem(t, {it.items[i]});
+                    n->setData(0, Qt::UserRole, i + 1);
+                    n->setExpanded(it.opened[i]);
+                    above << n;
+                }
+                choose(t, it.chosen);
+                connect(t, &QTreeWidget::itemClicked, t, [tell, t]() { tell(t); });
+                w = t;
+                tall = wide = true;
+            } else if (it.kind == "picture") {
+                auto *p = new PluginPicture(it.scale);
+                p->setPicture(it.picture);
+                if (it.on >= 0) {
+                    p->setCursor(Qt::PointingHandCursor);
+                    p->clicked = [h, on = it.on, p](QPoint at) {
+                        const QPointer<QWidget> from(p);
+                        QTimer::singleShot(0, p, [h, on, from, at]() {
+                            if (h && from && from->property("live").toBool()) {
+                                PluginValue v;
+                                v.known = v.isPoint = true;
+                                v.x = at.x();
+                                v.y = at.y();
+                                h->panelUsed(on, v);
+                            }
+                        });
+                    };
+                }
+                w = p;
             } else if (it.kind == "choice") {
                 auto *c = new QComboBox;
                 c->addItems(it.items);
@@ -283,7 +407,10 @@ void PluginWindow::showRows(PluginHost *host, const QString &id, const PluginRow
             w->setProperty("plugin-id", it.id);
             w->setProperty("live", true);
             line->addWidget(
-                w, it.kind == "button" || it.kind == "check" || it.kind == "choice" ? 0 : 1);
+                w, it.kind == "button" || it.kind == "check" || it.kind == "choice" ||
+                           it.kind == "picture"
+                       ? 0
+                       : 1);
         }
         if (!wide) {
             line->addStretch();
@@ -331,6 +458,15 @@ PluginValue PluginWindow::valueOf(const QWidget *w)
         v.isChoice = true;
         v.number = l->currentRow() + 1;
         v.text = l->currentItem() ? l->currentItem()->text() : QString();
+    } else if (auto *p = dynamic_cast<const PluginPicture *>(w)) {
+        const QSize s = p->picture().size();
+        v.text = s.isEmpty() ? QString() : QString("%1 x %2").arg(s.width()).arg(s.height());
+    } else if (auto *t = qobject_cast<const QTreeWidget *>(w)) {
+        v.isChoice = true;
+        if (const QTreeWidgetItem *i = t->currentItem()) {
+            v.number = i->data(0, Qt::UserRole).toInt();
+            v.text = i->text(0);
+        }
     } else if (auto *c = qobject_cast<const QComboBox *>(w)) {
         v.isChoice = true;
         v.number = c->currentIndex() + 1;
@@ -365,6 +501,11 @@ bool PluginWindow::setValue(PluginHost *host, const QString &id, const QString &
     } else if (auto *l = qobject_cast<QListWidget *>(w)) {
         l->setCurrentRow(v.number - 1);
         l->viewport()->update();
+    } else if (auto *t = qobject_cast<QTreeWidget *>(w)) {
+        choose(t, v.number);
+        t->viewport()->update();
+    } else if (auto *p = dynamic_cast<PluginPicture *>(w)) {
+        p->setPicture(v.picture);
     } else if (auto *c = qobject_cast<QComboBox *>(w)) {
         c->setCurrentIndex(v.number - 1);
         c->update();

@@ -8,8 +8,11 @@
 #include <QVector>
 #include <QWidget>
 
+#include "aikeep.h"
+
 class AiChat;
 class QComboBox;
+class QMenu;
 class QLabel;
 class QPlainTextEdit;
 class QPushButton;
@@ -34,6 +37,9 @@ class AiTranscript : public QTextBrowser
     QVariant loadResource(int type, const QUrl &name) override;
     void resizeEvent(QResizeEvent *e) override; // stays at the end
 
+  signals:
+    void openFile(const QString &path);
+
   private:
     void put(int i);
     void follow(const QUrl &url);
@@ -52,6 +58,7 @@ class AiPanel : public QWidget
     // Puts a question in the box for the user to send, or change first.
     void suggest(const QString &text, const QVector<QImage> &pictures = {});
     void setWaiting(int changes); // changes that wait for the user
+    void setProject(const QString &dir); // its kept chats; the conversation starts anew
     AiTranscript *transcript() const
     {
         return text_;
@@ -67,6 +74,7 @@ class AiPanel : public QWidget
     void acceptAll();
     void findPlugins();
     void showGuide(); // the page about AIs and how to add one
+    void openFile(const QString &path); // the one a line of the conversation names
 
   public slots:
     void attach(const QImage &img);
@@ -79,11 +87,22 @@ class AiPanel : public QWidget
     void send();
     void limits();
     void showAttached();
+    void fillChats(); // the Chats menu
+    void keep();      // writes the conversation, if this project's are kept
 
     AiChat *chat_;
+    AiKeep keep_;
+    bool opening_ = false; // a kept one: nothing to write
+    QString kept_;          // the conversation's id among the kept ones
+    QStringList asked_;     // questions, for the Up key
+    int recall_ = 0;        // how far back it is; 0: the text is the user's own
+    QMenu *chatsMenu_;
+    QLabel *busy_;
+    QTimer *ticks_;
+    int seconds_ = 0;
     QStackedWidget *pages_;
     QComboBox *provider_, *model_;
-    QToolButton *settings_, *used_, *new_, *screen_;
+    QToolButton *settings_, *used_, *chats_, *new_, *screen_;
     AiTranscript *text_;
     QWidget *waitBar_;
     QLabel *waitText_, *attached_, *goes_;
