@@ -6,5 +6,5 @@
   "description": "Counts the words in an app's string files (lang/*.txt) and checks them: texts too long for a 240-pixel screen, and keys a language is missing.",
   "studio_api": 1,
   "permissions": ["project.read", "problems"],
-  "licence": "MIT"
+  "licence": "GPL-3.0-or-later"
 }

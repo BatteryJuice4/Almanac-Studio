@@ -7,5 +7,5 @@
   "studio_api": 1,
   "permissions": ["helpers", "project.write"],
   "helpers": {"convert": {"script": "helpers/convert.py", "interpreter": "python3"}},
-  "licence": "MIT"
+  "licence": "GPL-3.0-or-later"
 }

@@ -264,3 +264,12 @@ simulator's POSIX bits ported (`os/sim/fs_posix.c`, `boot.c`) and CI.
 simulator as a library (`os/sim/simlib.h`, sources in `os/sim/simlib.cmake`) together
 with the OS (`os/firmware/shared.cmake`). Changes to the simulator or the OS are made in
 the OS repo, then the submodule is moved forward here.
+
+## Licence
+
+GNU GPL version 3 or later ([LICENSE](LICENSE)): you may use, change, share and sell it, and who
+passes on a changed version shares its source under the same licence. [EXCEPTIONS.md](EXCEPTIONS.md)
+adds two permissions: it may be linked with the Pico's Bluetooth and Wi-Fi libraries, and
+**apps and plugins you make with it may have any licence**, also closed or paid ones.
+Contributions come under the same terms.
+Qt is used under the LGPL version 3.
