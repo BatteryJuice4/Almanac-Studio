@@ -202,6 +202,49 @@ class TestLuaCode : public QObject
             QVERIFY2(err.contains("device"), s);
         }
     }
+
+    // The hints are read off the messages the device's own Lua gives.
+    void hints_data()
+    {
+        QTest::addColumn<QString>("code");
+        QTest::addColumn<QString>("hint"); // a part of it; "" for none
+        QTest::newRow("fine") << "local a = 1" << "";
+        QTest::newRow("after the return") << "local a = {}\nreturn a\nfunction a.b() end" << "after the last";
+        QTest::newRow("end too many") << "if x then y() end end" << "too many";
+        QTest::newRow("end missing") << "function f()\nif x then\ny()\nend\n" << "\"function\" on line 1 has no \"end\"";
+        QTest::newRow("= for ==") << "if x = 1 then end" << "write ==";
+        QTest::newRow("quote") << "x = \"abc\ny = 2" << "closing quote";
+        QTest::newRow("comma") << "t = {a = 1 b = 2}" << "comma";
+        QTest::newRow("half a statement") << "count" << "whole statement";
+        QTest::newRow("cut off") << "x = )" << "missing or misspelled";
+    }
+    void hints()
+    {
+        QFETCH(QString, code);
+        QFETCH(QString, hint);
+        const QString err = luaSyntaxError(code.toUtf8(), "a/main.lua");
+        const QString got = luaHint(err, {});
+        if (hint.isEmpty()) {
+            QVERIFY2(got.isEmpty(), qPrintable(got));
+        } else {
+            QVERIFY2(got.contains(hint), qPrintable(err + " -> " + got));
+        }
+    }
+
+    void didYouMean()
+    {
+        const QStringList api{"pda.button", "pda.set", "pda.time", "pda.title"};
+        const auto call = [&](const char *name) {
+            return luaHint(QString("a/main.lua:3: attempt to call a nil value (field '%1')\nstack").arg(name), api);
+        };
+        QVERIFY(call("titel").contains("pda.title?"));
+        QVERIFY(call("buton").contains("pda.button?"));
+        QVERIFY(!call("telephone").contains("mean"));
+        QVERIFY(luaHint("a/main.lua:3: attempt to call a nil value (global 'titel')", api).contains("named titel"));
+        QVERIFY(luaHint("a/main.lua:3: attempt to index a nil value (local 'bird')", api).contains("bird is nil"));
+        QVERIFY(luaHint("a/main.lua:3: attempt to perform arithmetic on a nil value (global 'n')", api).contains("n is nil"));
+        QVERIFY(luaHint("a/main.lua:3: no such file", api).isEmpty());
+    }
 };
 
 QTEST_GUILESS_MAIN(TestLuaCode)

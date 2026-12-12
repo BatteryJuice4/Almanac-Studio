@@ -6,6 +6,8 @@
 #include <QDockWidget>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QPushButton>
+#include <QTreeWidget>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -17,6 +19,7 @@
 #include "mainwindow.h"
 #include "project.h"
 #include "simdevice.h"
+#include "theme.h"
 
 class TestWindow : public QObject
 {
@@ -32,7 +35,50 @@ class TestWindow : public QObject
         QSettings().clear();
     }
     void window();
+    void newcomer();
 };
+
+// The first minutes: the start page, the guide from it, a project and a mistake in it.
+void TestWindow::newcomer()
+{
+    Theme::apply(Theme::Dark);
+    CodeEditor::setApiNames({"pda.set", "pda.time", "pda.title"});
+    QTemporaryDir tmp;
+    Project p;
+    QString err;
+    QVERIFY(Project::create(tmp.path(), "birds", "Birds", &p, &err));
+    MainWindow w;
+    w.resize(1366, 768); // a small laptop
+    w.show();
+    w.showManager();
+    auto *learn = w.findChild<QPushButton *>("first-app");
+    auto *back = w.findChild<QPushButton *>("manager-back");
+    QVERIFY(learn && back && learn->isVisible());
+    learn->click(); // without a project
+    QVERIFY(back->isVisible());
+    back->click();
+    QVERIFY(learn->isVisible() && !back->isVisible());
+    QVERIFY(w.openProject(p.dir));
+    QTest::qWait(50);
+    QCOMPARE(w.size(), QSize(1366, 768)); // it doesn't outgrow the screen
+    auto *ed = qobject_cast<CodeEditor *>(w.currentTab());
+    QVERIFY(ed);
+    QString t = ed->toPlainText().replace("pda.title", "pda.titel");
+    ed->selectAll();
+    ed->insertPlainText(t);
+    QVERIFY(w.run());
+    auto *problems = w.findChild<QTreeWidget *>("problems-list");
+    QVERIFY(problems);
+    const auto said = [problems]() {
+        for (int i = 0; i < problems->topLevelItemCount(); i++) {
+            if (problems->topLevelItem(i)->text(0).contains("Did you mean pda.title?")) {
+                return true;
+            }
+        }
+        return false;
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(said(), 10000);
+}
 
 void TestWindow::window()
 {

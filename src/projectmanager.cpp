@@ -195,6 +195,12 @@ ProjectManager::ProjectManager(QWidget *parent) : QWidget(parent)
     side->addWidget(open_);
     side->addWidget(show_);
     side->addWidget(remove_);
+    side->addSpacing(16);
+    auto *learn = button(tr("&Your First App"), Theme::Guide);
+    learn->setObjectName("first-app");
+    learn->setToolTip(tr("The guide, at the chapter that makes a small app step by step"));
+    connect(learn, &QPushButton::clicked, this, [this]() { emit showGuide("tutorial.md"); });
+    side->addWidget(learn);
     side->addStretch(1);
 
     auto *top = new QHBoxLayout;
@@ -319,6 +325,31 @@ void ProjectManager::fill()
             examplesRead_ = true;
         }
         const bool haveRust = !rustSdkDir().isEmpty();
+        const auto add = [&](const Example *e) {
+            QString second = e->about.isEmpty() ? QFileInfo(e->dir).fileName() : e->about;
+            auto *it = new QListWidgetItem(tile(e->dir, e->name), e->name + "\n" + second, list_);
+            it->setData(Qt::UserRole, e->dir);
+            it->setToolTip(QString("<b>%1</b> (%2)<br>%3<br><i>%4</i>")
+                               .arg(e->name.toHtmlEscaped(), langName(e->lang), e->about.toHtmlEscaped(),
+                                    QDir::toNativeSeparators(e->dir).toHtmlEscaped()));
+            it->setSizeHint(QSize(0, 58));
+            ++shown;
+        };
+        // the two small ones first, for someone new
+        QStringList first;
+        if (needle.isEmpty() && (lang < 0 || lang == int(Project::Lang::Lua))) {
+            for (const char *start : {"tally.pda", "hello.pda"}) {
+                for (const Example &e : examples_) {
+                    if (QFileInfo(e.dir).fileName() == start && e.lang == Project::Lang::Lua && !e.plugin) {
+                        if (first.isEmpty()) {
+                            header(tr("Start here"));
+                        }
+                        first << e.dir;
+                        add(&e);
+                    }
+                }
+            }
+        }
         for (int g = 0; g < 4; g++) { // the languages' apps, then plugins for Studio
             const bool plugins = g == 3;
             const Project::Lang l = plugins ? Project::Lang::Lua : Project::Lang(g);
@@ -327,7 +358,7 @@ void ProjectManager::fill()
             }
             QList<const Example *> group;
             for (const Example &e : examples_) {
-                if (e.lang == l && e.plugin == plugins && matches(e.name, e.about, QFileInfo(e.dir).fileName())) {
+                if (e.lang == l && e.plugin == plugins && !first.contains(e.dir) && matches(e.name, e.about, QFileInfo(e.dir).fileName())) {
                     group << &e;
                 }
             }
@@ -340,16 +371,7 @@ void ProjectManager::fill()
                            : tr("%1 (%2)").arg(langName(l)).arg(group.size()));
             }
             for (const Example *e : group) {
-                QString second = e->about.isEmpty() ? QFileInfo(e->dir).fileName() : e->about;
-                auto *it =
-                    new QListWidgetItem(tile(e->dir, e->name), e->name + "\n" + second, list_);
-                it->setData(Qt::UserRole, e->dir);
-                it->setToolTip(QString("<b>%1</b> (%2)<br>%3<br><i>%4</i>")
-                                   .arg(e->name.toHtmlEscaped(), langName(e->lang),
-                                        e->about.toHtmlEscaped(),
-                                        QDir::toNativeSeparators(e->dir).toHtmlEscaped()));
-                it->setSizeHint(QSize(0, 58));
-                ++shown;
+                add(e);
             }
         }
     } else {

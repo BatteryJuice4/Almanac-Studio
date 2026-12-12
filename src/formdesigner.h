@@ -211,6 +211,9 @@ class FormDesigner : public QWidget
     // The delta (dx, dy) cut so that every rectangle stays inside its limit.
     void clampMove(const QMap<int, QRect> &rects, int *dx, int *dy) const;
 
+    // Whether the app's code makes this form: if not, a button offers it (Lua).
+    void setConnected(bool yes);
+
   signals:
     void modificationChanged(bool modified);
     void saved();
@@ -220,9 +223,11 @@ class FormDesigner : public QWidget
     // double-click on it, or Events' Go to Code.
     void handlerRequested(int index);
     void askAi(); // about this form
+    void connectRequested(); // put it into main.lua
 
   private:
     std::function<bool()> aiThere_;
+    class QPushButton *connect_;
     void buildProps(); // rebuilds the fields panel for the selection
     void buildAlignPanel(QFormLayout *form);
     void fixSelection();    // after undo/redo: drop indexes that are gone

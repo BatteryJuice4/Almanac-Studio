@@ -85,6 +85,11 @@ void CodeEditor::setApiNames(const QStringList &names)
     g_api = names;
 }
 
+const QStringList &CodeEditor::apiNames()
+{
+    return g_api;
+}
+
 CodeEditor::CodeEditor(const QString &path, QWidget *parent)
     : QPlainTextEdit(parent), path_(path), gutter_(new Gutter(this))
 {

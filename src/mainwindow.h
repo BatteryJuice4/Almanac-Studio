@@ -78,6 +78,8 @@ class MainWindow : public QMainWindow
     CodeEditor *openFile(const QString &rel, bool asText = false);
     FormDesigner *openForm(const QString &rel); // forms/<name>.form (or an old form's .lua)
     // Opens the app's code at control `index`'s handler, adding it first if it's missing.
+    void tellConnected(FormDesigner *d); // whether the app uses the form
+    void connectFormTo(FormDesigner *d);
     void goToHandler(FormDesigner *d, int index);
     void newForm();
     bool run(); // save, check (or build a C/Rust app), install, start
@@ -172,6 +174,7 @@ class MainWindow : public QMainWindow
     // The Problems dock: Lua syntax (the editors' text, saved or not), the package check
     // (Lua apps live; native apps at Check Package), the open forms' problems, and the
     // last run's and build's errors.
+    bool errorShown_ = false; // the status bar holds one
     struct Issue {
         int level; // 2 warning, 3 error
         QString source, file;
@@ -252,6 +255,7 @@ class MainWindow : public QMainWindow
     class QStackedWidget *center_;
     class QLabel *empty_;
     QWidget *devicePage_, *guidePage_, *deviceBox_;
+    class QPushButton *managerBack_; // over the guide, while no project is open
     // Breakpoints: package-relative file -> lines; open editors hold the live ones.
     QMap<QString, QList<int>> collectBreakpoints();
     void sendBreakpoints();

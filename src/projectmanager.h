@@ -35,6 +35,7 @@ class ProjectManager : public QWidget
     int language() const;
 
   signals:
+    void showGuide(const QString &page);
     void openProject(const QString &dir);
     void newProject();
     void browse();

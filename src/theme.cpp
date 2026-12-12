@@ -8,6 +8,8 @@
 #include <QPalette>
 #include <QSettings>
 #include <QStyle>
+#include <QProxyStyle>
+#include <QStyleOption>
 #include <QStyleFactory>
 #include <QTemporaryDir>
 
@@ -107,6 +109,53 @@ QString imageDir()
     });
     return dir.path();
 }
+
+// Fusion draws an empty check box in shades of the background: on the dark theme nobody can
+// see it. A plain outline in the text's colour instead, and a filled box when ticked.
+class BoxStyle : public QProxyStyle
+{
+  public:
+    BoxStyle() : QProxyStyle("Fusion")
+    {
+    }
+    void drawPrimitive(PrimitiveElement el, const QStyleOption *o, QPainter *p, const QWidget *w) const override
+    {
+        if (el != PE_IndicatorCheckBox && el != PE_IndicatorItemViewItemCheck) {
+            QProxyStyle::drawPrimitive(el, o, p, w);
+            return;
+        }
+        const qreal side = qMin(qMin(o->rect.width(), o->rect.height()), 14) - 1;
+        QRectF box(0, 0, side, side);
+        box.moveCenter(QRectF(o->rect).center());
+        const bool on = o->state & State_On, some = o->state & State_NoChange;
+        const bool works = o->state & State_Enabled;
+        QColor ink = o->palette.color(works ? QPalette::Active : QPalette::Disabled, QPalette::Text);
+        QColor edge = ink;
+        edge.setAlphaF(works ? 0.6 : 0.4);
+        const QColor fill = o->palette.color(works ? QPalette::Active : QPalette::Disabled, QPalette::Highlight);
+        p->save();
+        p->setRenderHint(QPainter::Antialiasing);
+        if (o->state & State_HasFocus || (works && o->state & State_MouseOver)) {
+            edge = o->palette.color(QPalette::Link);
+        }
+        p->setPen(QPen(on || some ? fill.lighter(130) : edge, 1));
+        p->setBrush(on || some ? fill : o->palette.color(QPalette::Base));
+        p->drawRoundedRect(box, 2, 2);
+        if (on || some) {
+            p->setPen(QPen(o->palette.color(QPalette::HighlightedText), 1.7, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            p->setBrush(Qt::NoBrush);
+            const auto at = [&box](qreal x, qreal y) {
+                return QPointF(box.left() + box.width() * x, box.top() + box.height() * y);
+            };
+            if (on) {
+                p->drawPolyline(QPolygonF({at(0.22, 0.52), at(0.42, 0.74), at(0.79, 0.28)}));
+            } else {
+                p->drawLine(at(0.25, 0.5), at(0.75, 0.5));
+            }
+        }
+        p->restore();
+    }
+};
 
 // Tabs, docks and toolbars a little flatter, as in Godot; colours come from the palette.
 QString styleSheet(bool dark)
@@ -218,7 +267,7 @@ void Theme::apply(Kind k)
         QApplication::setPalette(s_systemPalette);
         qApp->setStyleSheet(QString());
     } else {
-        QApplication::setStyle(QStyleFactory::create("Fusion"));
+        QApplication::setStyle(new BoxStyle);
         QApplication::setPalette(k == Dark ? darkPalette() : lightPalette());
         qApp->setStyleSheet(styleSheet(k == Dark));
     }

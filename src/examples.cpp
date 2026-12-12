@@ -133,6 +133,9 @@ bool exampleAt(const QString &dir, Example *out)
     e.lang = p.lang;
     e.plugin = p.plugin;
     e.about = p.plugin ? PluginInfo::read(p.dir).description.section(". ", 0, 0) : describeSource(readText(p.path(p.mainFile())));
+    // which revision of the API it came with means nothing to someone choosing an example
+    static const QRegularExpression revision("\\s*\\(pda\\.h revisions? [^)]*\\)");
+    e.about.remove(revision);
     e.copyId = p.id;
     // A Rust example of the same name as a Lua or C one ("birds") gets its own copy.
     if (p.lang == Project::Lang::Rust && QFileInfo::exists(osExamples() + "/" + p.id + ".pda") &&

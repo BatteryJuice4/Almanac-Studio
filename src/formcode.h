@@ -52,6 +52,10 @@ QString handlerFile(const Project &p);
 // app's type (`pda::app!(Tally)`); false and *error if it can't be found.
 bool addHandler(Project::Lang lang, const QString &form, const FormControl &c, QString *source,
                 int *line, QString *error);
+// Lua only: `source` (main.lua) with the form made in app.start and its events passed on in
+// app.control. False and *error if it isn't laid out as the template is: then the user does
+// it (wiringHint). Nothing changes if the form is used there already.
+bool connectForm(const QString &form, QString *source, QString *error);
 // The code that makes and connects a form, for the app's start and control functions
 // (shown when a form is made, and by the designer's Use in Code).
 QString wiringHint(Project::Lang lang, const QString &form);

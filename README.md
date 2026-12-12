@@ -23,12 +23,14 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   (arrows go through them, mono or Color). They are the pictures the SDK's screenshot
   tests check while that app is open: the OS's `tests/ui` and `sdk/examples/tests`, and
   the Rust SDK's `tests/` (a Rust example with no test shows its Lua twin's).
-  Preferences can open the last project instead.
+  Preferences can open the last project instead. **Your First App** opens the guide at the
+  chapter that makes a small app step by step, before any project is open.
 - **Files** dock: icons by kind, and a right-click menu for New File, New Folder and New
   Form, Rename (F2), Delete (Del, to the trash), Copy Path and Show in Folder.
 - **Problems** dock: shortly after you type, it lists Lua syntax errors (in the editors'
   text, saved or not), the package check, the open forms' problems and the last run's and
-  build's errors. Click one to go to it.
+  build's errors. Click one to go to it. Lua's messages come with what they mean in plain
+  words ("There is no titel. Did you mean pda.title?"), also in Output and the status bar.
 - **Terminal** and **Device Shell** tabs beside Output and Problems: a shell on this
   computer started in the project's folder (New Shell Here starts another), and the
   simulated Almanac's own command line (its Terminal app's shell; Start Device turns the

@@ -418,13 +418,30 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     guidePage_ = new QWidget;
     auto *gpl = new QVBoxLayout(guidePage_);
     gpl->setContentsMargins(0, 0, 0, 0);
+    managerBack_ = new QPushButton(tr("Back to Projects"));
+    managerBack_->setObjectName("manager-back");
+    managerBack_->hide();
+    gpl->addWidget(managerBack_, 0, Qt::AlignLeft);
+    connect(managerBack_, &QPushButton::clicked, this, &MainWindow::showManager);
     center_->addWidget(guidePage_);
     manager_ = new ProjectManager;
     center_->addWidget(manager_);
     connect(manager_, &ProjectManager::openProject, this, [this](const QString &d) { openProject(d); });
     connect(manager_, &ProjectManager::newProject, this, &MainWindow::newProject);
+    connect(manager_, &ProjectManager::showGuide, this, [this](const QString &page) { showGuide(page); });
     connect(manager_, &ProjectManager::browse, this, &MainWindow::chooseProject);
     connect(manager_, &ProjectManager::openExample, this, [this](const QString &d) { openExampleNamed(d); });
+    // only the page that shows has a say in how small the window may be
+    const auto fit = [this]() {
+        for (int i = 0; i < center_->count(); i++) {
+            QWidget *page = center_->widget(i);
+            const auto p = page == center_->currentWidget() ? QSizePolicy::Preferred : QSizePolicy::Ignored;
+            page->setSizePolicy(p, p);
+        }
+        center_->updateGeometry();
+    };
+    connect(center_, &QStackedWidget::currentChanged, this, fit);
+    fit();
     setCentralWidget(center_);
 
     // The docks: moved, tabbed together, floated or closed by the user; each workspace
@@ -646,6 +663,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         }
         auto *d = qobject_cast<FormDesigner *>(tabs_->currentWidget());
         if (d) {
+            tellConnected(d);
             formStacks_["controls"]->setCurrentWidget(d->paletteWidget());
             formStacks_["scene"]->setCurrentWidget(d->sceneWidget());
             formStacks_["inspector"]->setCurrentWidget(d->inspectorWidget());
@@ -1686,9 +1704,13 @@ void MainWindow::refreshProblems()
     int errors = 0;
     for (const Issue &i : all) {
         QString where = i.file.isEmpty() ? QString() : i.line > 0 ? QString("%1:%2").arg(i.file).arg(i.line) : i.file;
-        auto *it = new QTreeWidgetItem(problems_, {i.message.section('\n', 0, 0), where, i.source});
+        const QString hint = i.source == tr("Lua") || i.source == tr("Run") || i.source == tr("Package")
+                                 ? luaHint(i.message, CodeEditor::apiNames())
+                                 : QString();
+        auto *it = new QTreeWidgetItem(
+            problems_, {i.message.section('\n', 0, 0) + (hint.isEmpty() ? hint : "  (" + hint + ")"), where, i.source});
         it->setIcon(0, Theme::icon(i.level >= 3 ? Theme::Problem : Theme::Warning));
-        it->setToolTip(0, i.message);
+        it->setToolTip(0, hint.isEmpty() ? i.message : i.message + "\n\n" + hint);
         it->setData(0, Qt::UserRole, i.file);
         it->setData(0, Qt::UserRole + 1, i.line);
         it->setData(0, Qt::UserRole + 2, i.line < 0);
@@ -1967,6 +1989,10 @@ void MainWindow::applyDefaultLayout(Workspace w)
 void MainWindow::setWorkspace(Workspace w)
 {
     if (managerShown_) { // the Project Manager first: a project opens into the workspaces
+        if (w == Guide && guide_) { // the guide can be read without one, in its place
+            center_->setCurrentWidget(guidePage_);
+            managerBack_->show();
+        }
         return;
     }
     if (wsSet_ && w == ws_) {
@@ -2096,10 +2122,55 @@ void MainWindow::newProject()
     auto *form = new QFormLayout(&dlg);
     form->addRow(tr("Name:"), name);
     form->addRow(tr("Id:"), id);
-    form->addRow(tr("In folder:"), where);
+    auto *whereRow = new QHBoxLayout;
+    auto *browse = new QPushButton(tr("Browse..."));
+    browse->setAutoDefault(false);
+    whereRow->addWidget(where, 1);
+    whereRow->addWidget(browse);
+    connect(browse, &QPushButton::clicked, &dlg, [&dlg, where]() {
+        const QString d = QFileDialog::getExistingDirectory(&dlg, tr("Folder for the Project"), where->text());
+        if (!d.isEmpty()) {
+            where->setText(QDir::toNativeSeparators(d));
+        }
+    });
+    form->addRow(tr("In folder:"), whereRow);
     form->addRow(tr("Start from:"), lang);
+    auto *said = new QLabel; // where it goes, or what is wrong
+    said->setObjectName("new-said");
+    said->setWordWrap(true);
+    said->setTextFormat(Qt::PlainText);
+    form->addRow(said);
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    bb->button(QDialogButtonBox::Ok)->setText(tr("Create"));
     form->addRow(bb);
+    dlg.setMinimumWidth(460);
+    name->selectAll();
+    const auto look = [=]() {
+        const bool plugin = lang->currentData().typeId() != QMetaType::QString && lang->currentData().toInt() < 0;
+        const QString folder = where->text().trimmed() + "/" + id->text() + (plugin ? "" : ".pda");
+        QString bad;
+        if (name->text().trimmed().isEmpty()) {
+            bad = tr("It needs a name.");
+        } else if (plugin ? !PluginInfo::validId(id->text()) : !Project::validId(id->text())) {
+            bad = plugin ? tr("The id: 1 to 40 characters of a-z, 0-9, - and _, starting with a letter.")
+                         : tr("The id: 1 to 24 characters of a-z, 0-9, - and _.");
+        } else if (where->text().trimmed().isEmpty()) {
+            bad = tr("Choose a folder for it.");
+        } else if (QFileInfo::exists(folder)) {
+            bad = tr("%1 is there already: choose another id or folder.").arg(QDir::toNativeSeparators(folder));
+        }
+        said->setText(bad.isEmpty() ? tr("Makes %1").arg(QDir::toNativeSeparators(folder)) : bad);
+        QPalette pal = said->palette();
+        pal.setColor(QPalette::WindowText, bad.isEmpty() ? palette().color(QPalette::PlaceholderText)
+                                                         : Theme::warningColor());
+        said->setPalette(pal);
+        bb->button(QDialogButtonBox::Ok)->setEnabled(bad.isEmpty());
+    };
+    for (QLineEdit *e : {name, id, where}) {
+        connect(e, &QLineEdit::textChanged, &dlg, look);
+    }
+    connect(lang, &QComboBox::currentIndexChanged, &dlg, look);
+    look();
     connect(bb, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
     connect(bb, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
     if (dlg.exec() != QDialog::Accepted || !confirmUnsaved()) {
@@ -2242,6 +2313,9 @@ bool MainWindow::openProject(const QString &dir)
     console_->setProjectDir(p.dir);
     if (managerShown_) { // back from the Project Manager: the docks as they were
         managerShown_ = false;
+        managerBack_->hide();
+        // away from the start page first: while it shows, the docks would make the window taller
+        center_->setCurrentWidget(empty_);
         mainBar_->show();
         wsSet_ = false;
     }
@@ -2391,6 +2465,8 @@ FormDesigner *MainWindow::openForm(const QString &rel)
                   .arg(rel));
     });
     connect(d, &FormDesigner::handlerRequested, this, [this, d](int i) { goToHandler(d, i); });
+    connect(d, &FormDesigner::connectRequested, this, [this, d]() { connectFormTo(d); });
+    tellConnected(d);
     connect(d, &FormDesigner::formChanged, previewTimer_, qOverload<>(&QTimer::start));
     connect(d, &FormDesigner::formChanged, problemsTimer_, qOverload<>(&QTimer::start));
     connect(d, &FormDesigner::saved, this, [this, rel]() { tellPlugins("saved", rel); });
@@ -2607,6 +2683,49 @@ void MainWindow::openLocation(const QString &path, int line, int col)
 QWidget *MainWindow::currentTab() const
 {
     return tabs_->currentWidget();
+}
+
+void MainWindow::tellConnected(FormDesigner *d)
+{
+    const QString path = project_.path(handlerFile(project_));
+    QString text;
+    if (auto *ed = qobject_cast<CodeEditor *>(tabOf(path))) {
+        text = ed->toPlainText();
+    } else if (QFile f(path); f.open(QIODevice::ReadOnly)) {
+        text = QString::fromUtf8(f.readAll());
+    }
+    d->setConnected(text.contains("forms." + d->formName()));
+}
+
+void MainWindow::connectFormTo(FormDesigner *d)
+{
+    QString err;
+    if (d->isModified() && !d->save(&err)) {
+        QMessageBox::warning(this, tr("Use This Form"), err);
+        return;
+    }
+    CodeEditor *ed = openFile("main.lua");
+    QString text = ed ? ed->toPlainText() : QString();
+    if (!ed || !connectForm(d->formName(), &text, &err)) {
+        if (ed) {
+            console_->addNote(wiringHint(project_.lang, d->formName()));
+        }
+        QMessageBox::warning(this, tr("Use This Form"),
+                             ed ? err + "\n\n" + tr("The lines to add are in the Output tab.")
+                                : tr("Cannot open %1.").arg("main.lua"));
+        return;
+    }
+    if (text != ed->toPlainText()) { // one undo step in the editor
+        QTextCursor all(ed->document());
+        all.select(QTextCursor::Document);
+        all.insertText(text);
+        const int at = int(text.left(text.indexOf(".create(")).count('\n')) + 1;
+        ed->goToLine(at);
+        console_->addNote(tr("main.lua uses the form %1 now. Controls that app.start made itself are still "
+                             "there: take out what the form replaces.")
+                              .arg(d->formName()));
+    }
+    d->setConnected(true);
 }
 
 void MainWindow::goToHandler(FormDesigner *d, int index)
@@ -4332,6 +4451,11 @@ void MainWindow::onLog(int level, const QString &tag, const QString &msg)
         return;
     }
     console_->addLine(level, tag, msg);
+    if (tag == "lua" && level >= 3) {
+        if (const QString hint = luaHint(msg, CodeEditor::apiNames()); !hint.isEmpty()) {
+            console_->addNote(hint);
+        }
+    }
     if (tag == "lua" && msg.startsWith(project_.id + " stopped: ")) {
         SourceLocation loc = findLocation(msg, project_.id);
         QString first = msg.section('\n', 0, 0).mid(project_.id.size() + 10);
@@ -4347,17 +4471,22 @@ void MainWindow::onLog(int level, const QString &tag, const QString &msg)
 
 void MainWindow::showError(const QString &file, int line, const QString &message)
 {
+    const QString hint = luaHint(message, CodeEditor::apiNames());
+    errorShown_ = true;
     if (CodeEditor *ed = openFile(file, true)) {
-        ed->markError(line, message);
+        ed->markError(line, hint.isEmpty() ? message : message + "\n" + hint);
         if (line > 0) {
             ed->goToLine(line);
         }
     }
-    statusBar()->showMessage(tr("%1, line %2: %3").arg(file).arg(line).arg(message));
+    statusBar()->showMessage(tr("%1, line %2: %3").arg(file).arg(line).arg(hint.isEmpty() ? message : hint));
 }
 
 void MainWindow::clearErrors()
 {
+    if (std::exchange(errorShown_, false)) {
+        statusBar()->clearMessage();
+    }
     for (int i = 0; i < tabs_->count(); i++) {
         if (auto *ed = qobject_cast<CodeEditor *>(tabs_->widget(i))) {
             ed->markError(0, QString());
@@ -4397,7 +4526,9 @@ bool MainWindow::confirmUnsaved()
 
 void MainWindow::showManager()
 {
-    if (managerShown_) {
+    if (managerShown_) { // perhaps reading the guide
+        managerBack_->hide();
+        center_->setCurrentWidget(manager_);
         return;
     }
     if (project_.isOpen()) {

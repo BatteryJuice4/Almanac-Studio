@@ -20,7 +20,7 @@ namespace
 {
 
 const char *kMainLua = R"(-- %NAME%: a new Almanac app. Tap the button to count.
--- The guide: os/sdk/docs (tools/docs.sh builds it); the reference: os/sdk/README.md.
+-- F1 on a pda.* name explains it; Help > Guide makes an app step by step.
 
 local ID_COUNT = 1
 local count = 0

@@ -126,7 +126,7 @@ class TestExamples : public QObject
         QVERIFY(exampleAt(sdk_.path() + "/examples/hedge.pda", &hedge));
         QCOMPARE(birds.copyId, QString("birds-rs")); // the OS has a Lua Birds
         QCOMPARE(hedge.copyId, QString("hedge"));
-        QCOMPARE(birds.about, QString("A test app for two sides (pda.h revision 27)."));
+        QCOMPARE(birds.about, QString("A test app for two sides."));
         Example words; // a plugin's copy: its folder has no ".pda"
         QVERIFY(exampleAt(QFileInfo(__FILE__).path() + "/../plugins/examples/wordcount", &words));
         QTemporaryDir made;
@@ -182,7 +182,7 @@ class TestExamples : public QObject
         QCOMPARE(m.language(), -1);
         QVERIFY(!(list->item(0)->flags() & Qt::ItemIsSelectable)); // the "Lua (n)" heading
         int every = selectable();
-        QCOMPARE(list->count(), every + 4); // four headings: the languages and plugins
+        QCOMPARE(list->count(), every + 5); // "Start here" and the groups
         m.setLanguage(int(Project::Lang::Rust));
         QCOMPARE(list->count(), 2); // no headings when one language is shown
         QCOMPARE(list->currentItem()->data(Qt::UserRole).toString(),

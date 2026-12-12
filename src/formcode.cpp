@@ -1172,6 +1172,76 @@ bool addHandler(Project::Lang lang, const QString &form, const FormControl &c, Q
     return true;
 }
 
+bool connectForm(const QString &form, QString *source, QString *error)
+{
+    QString s = *source;
+    if (s.contains(QRegularExpression("require\\s*\\(?\\s*[\"']forms\\." + form + "[\"']"))) {
+        return true;
+    }
+    // the app's table: what the file returns
+    static const QRegularExpression last("^return[ \\t]+([A-Za-z_]\\w*)[ \\t]*;?\\s*$",
+                                         QRegularExpression::MultilineOption);
+    QString app;
+    qsizetype end = -1;
+    for (auto it = last.globalMatch(s); it.hasNext();) {
+        const auto m = it.next();
+        app = m.captured(1);
+        end = m.capturedStart();
+    }
+    const auto function = [&](const char *name) {
+        return QRegularExpression("^function[ \\t]+" + app + "\\." + name + "[ \\t]*\\(([^)]*)\\)[ \\t]*(--[^\\n]*)?\\n",
+                                  QRegularExpression::MultilineOption);
+    };
+    const auto start = app.isEmpty() ? QRegularExpressionMatch() : function("start").match(s);
+    if (!start.hasMatch()) {
+        *error = QObject::tr("Studio can't tell where main.lua starts the app (\"function app.start()\" "
+                             "and \"return app\" on lines of their own).");
+        return false;
+    }
+    // a name of its own for a second form
+    const QString var = s.contains(QRegularExpression("\\blocal[ \\t]+form\\b")) ? form + "_form" : "form";
+    const auto control = function("control").match(s);
+    // from the bottom up: places stay true
+    struct At {
+        qsizetype pos, cut;
+        QString text;
+    };
+    QVector<At> edits;
+    const QString pass = "  if " + var + ".control(" + app + ", %1) then return end\n";
+    if (control.hasMatch()) {
+        QStringList args;
+        for (const QString &a : control.captured(1).split(',', Qt::SkipEmptyParts)) {
+            args << a.trimmed();
+        }
+        if (args.contains("...")) {
+            args = {"..."};
+        } else {
+            for (const char *more : {"id", "value", "col"}) {
+                if (args.size() < 3 && (args.size() == 0 || args.size() == QStringList({"id", "value", "col"}).indexOf(more))) {
+                    args << more;
+                }
+            }
+            edits << At{control.capturedStart(1), control.capturedLength(1), args.join(", ")};
+        }
+        edits << At{control.capturedEnd(), 0, pass.arg(args.join(", "))};
+    } else {
+        edits << At{end, 0, "function " + app + ".control(id, value, col)\n" + pass.arg("id, value, col") + "end\n\n"};
+    }
+    edits << At{start.capturedEnd(), 0, "  " + var + ".create(" + app + ")\n"};
+    const auto t = QRegularExpression("^local[ \\t]+" + app + "\\b", QRegularExpression::MultilineOption).match(s);
+    if (!t.hasMatch() || t.capturedStart() > start.capturedStart()) {
+        *error = QObject::tr("main.lua has no \"local %1 = {}\" above its functions.").arg(app);
+        return false;
+    }
+    edits << At{t.capturedStart(), 0, "local " + var + " = require(\"forms." + form + "\")\n"};
+    std::stable_sort(edits.begin(), edits.end(), [](const At &a, const At &b) { return a.pos > b.pos; });
+    for (const At &e : std::as_const(edits)) {
+        s.replace(e.pos, e.cut, e.text);
+    }
+    *source = s;
+    return true;
+}
+
 QString wiringHint(Project::Lang lang, const QString &form)
 {
     switch (lang) {

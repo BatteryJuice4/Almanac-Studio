@@ -634,6 +634,14 @@ FormDesigner::FormDesigner(const QString &path, SimDevice *device, QWidget *pare
     rl->setContentsMargins(0, 0, 0, 0);
     rl->addWidget(scroll, 1);
     rl->addWidget(problems_);
+    connect_ = new QPushButton(tr("Use This Form in main.lua"));
+    connect_->setObjectName("form-connect");
+    connect_->setToolTip(tr("Adds the lines below to main.lua: the form is made when the app starts, "
+                            "and its controls call your handlers"));
+    connect_->hide();
+    connect(connect_, &QPushButton::clicked, this, &FormDesigner::connectRequested);
+    rl->addWidget(connect_);
+    hint_->setContentsMargins(6, 2, 6, 4);
     rl->addWidget(hint_);
     right->setMinimumWidth(260);
 
@@ -1472,6 +1480,11 @@ void FormDesigner::refreshGeometry()
             boxes[k]->setValue(vals[k]);
         }
     }
+}
+
+void FormDesigner::setConnected(bool yes)
+{
+    connect_->setVisible(!yes && project_.isOpen() && project_.lang == Project::Lang::Lua);
 }
 
 void FormDesigner::updateProblems()

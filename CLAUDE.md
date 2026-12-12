@@ -416,4 +416,14 @@ name in Studio's code; every AI, Claude included, is a provider plugin or an MCP
       `nativebuild.cpp` runs `os/tools/pdabuild.sh` before Run and Install (device build),
       compiler errors located (`findBuildLocation`), `Project::packageFiles()` installs
       only what the device needs, C/Rust highlighting; `tests/test_native.cpp`.
+- [x] Used as a newcomer (user, 2026-12-12), and what that showed put right: `luaHint`
+      (luacheck: Lua's messages in plain words, names of `pda.*` calls guessed from a
+      misspelled one); the designer's **Use This Form in main.lua** (`connectForm`: Lua
+      only, undone in one step, left alone when main.lua is laid out in another way);
+      New Project says where the project goes or what is wrong, with Browse; the start page
+      lists Tally and Hello first and opens the guide without a project (`managerBack_`);
+      check boxes can be seen on the dark theme (`BoxStyle` in theme.cpp); only the page
+      that shows limits how small the window may be. `test_window` `newcomer`,
+      `test_luacode` `hints`, `test_formcode` `connects`. Ideas that need the user's word:
+      `docs/suggestions.md`.
 - [ ] Windows and macOS (port the simulator's POSIX bits; CI).

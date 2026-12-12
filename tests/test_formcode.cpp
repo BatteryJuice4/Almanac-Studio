@@ -8,6 +8,7 @@
 
 #include "form.h"
 #include "formcode.h"
+#include "luacheck.h"
 #include "formdesigner.h"
 #include "nativebuild.h"
 #include "project.h"
@@ -197,6 +198,43 @@ class TestFormCode : public QObject
         QCOMPARE(back.controls[1].handlerName(), QString()); // a label sends nothing
         QVERIFY(!Form::fromJson("{\"almanac-studio-form\": 2}", &back, &err));
         QVERIFY(err.contains("newer"));
+    }
+
+    // "Use This Form in main.lua"
+    void connects()
+    {
+        const QString plain = "local ID = 1\n\nlocal app = {}\n\nfunction app.start()\n  pda.title(\"A\")\nend\n\n"
+                              "function app.control(id, value)\nend\n\nreturn app\n";
+        QString s = plain, err;
+        QVERIFY2(connectForm("main", &s, &err), qPrintable(err));
+        QCOMPARE(s, QString("local ID = 1\n\nlocal form = require(\"forms.main\")\nlocal app = {}\n\n"
+                            "function app.start()\n  form.create(app)\n  pda.title(\"A\")\nend\n\n"
+                            "function app.control(id, value, col)\n"
+                            "  if form.control(app, id, value, col) then return end\nend\n\nreturn app\n"));
+        QCOMPARE(luaSyntaxError(s.toUtf8(), "a/main.lua"), QString());
+        // once is enough; a second form gets a name of its own
+        const QString once = s;
+        QVERIFY(connectForm("main", &s, &err));
+        QCOMPARE(s, once);
+        QVERIFY(connectForm("more", &s, &err));
+        QVERIFY(s.contains("local more_form = require(\"forms.more\")"));
+        QVERIFY(s.contains("  more_form.create(app)\n"));
+        QVERIFY(s.contains("  if more_form.control(app, id, value, col) then return end\n"));
+        QCOMPARE(luaSyntaxError(s.toUtf8(), "a/main.lua"), QString());
+        // no control function yet, and other names
+        s = "local me = {}\nfunction me.start()\nend\nreturn me\n";
+        QVERIFY(connectForm("main", &s, &err));
+        QVERIFY(s.contains("function me.control(id, value, col)\n  if form.control(me, id, value, col) then return end\nend\n\nreturn me\n"));
+        QCOMPARE(luaSyntaxError(s.toUtf8(), "a/main.lua"), QString());
+        s = "local me = {}\nfunction me.start()\nend\nfunction me.control(...)\nend\nreturn me\n";
+        QVERIFY(connectForm("main", &s, &err));
+        QVERIFY(s.contains("form.control(me, ...)"));
+        // laid out in another way: said, and left alone
+        const QString other = "return {start = function() end}\n";
+        s = other;
+        QVERIFY(!connectForm("main", &s, &err));
+        QVERIFY(!err.isEmpty());
+        QCOMPARE(s, other);
     }
 
     void savesAndWires()
