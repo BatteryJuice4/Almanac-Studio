@@ -1,0 +1,25 @@
+{
+  "author": "Robin",
+  "categories": [],
+  "changes": "",
+  "description": "Says its **version** when it starts. ![no](file:///etc/hostname)",
+  "files": 4,
+  "id": "tabs",
+  "languages": [],
+  "name": "Tab Counter",
+  "native": false,
+  "needs": [],
+  "summary": "Tab Counter: a plugin for the tests.",
+  "unpacked": 385,
+  "version": "2.0.0",
+  "versions": [
+    {
+      "api": 1,
+      "changes": "",
+      "date": "2026-12-11",
+      "sha256": "133e0225c69a3a2c0ee67bdc2ad5c1182b5e42df2b7c72e7c4dedf87cfb27199",
+      "size": 759,
+      "version": "2.0.0"
+    }
+  ]
+}

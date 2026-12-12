@@ -1,0 +1,35 @@
+{
+  "author": "Robin",
+  "categories": [],
+  "changes": "Now with a *helper*.",
+  "description": "Says its **version** when it starts. ![no](file:///etc/hostname)",
+  "files": 5,
+  "id": "marks",
+  "languages": [],
+  "name": "Word Marks",
+  "native": false,
+  "needs": [
+    "helpers"
+  ],
+  "summary": "Word Marks: a plugin for the tests.",
+  "unpacked": 512,
+  "version": "1.1.0",
+  "versions": [
+    {
+      "api": 1,
+      "changes": "Now with a *helper*.",
+      "date": "2026-12-11",
+      "sha256": "89053299d33a674c381b16cb1a92d6a68d4cdac6a067362eee633f3b38e0514d",
+      "size": 952,
+      "version": "1.1.0"
+    },
+    {
+      "api": 1,
+      "changes": "",
+      "date": "2026-12-12",
+      "sha256": "af5f563d1419f5c696e9b26c489ab93290cf3bc4f361b53cb327e21deace4252",
+      "size": 788,
+      "version": "1.0.0"
+    }
+  ]
+}

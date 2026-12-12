@@ -1,6 +1,6 @@
 # Plugins for Almanac Studio (plan)
 
-Status: **phases 1 to 3 done 2026-12-11**, sharing and selling are a plan. This page holds the choices
+Status: **phases 1 to 4 done 2026-12-11**, selling is a plan. This page holds the choices
 made and the steps to build them. Change it as decisions are made.
 
 ## What plugins are for
@@ -74,10 +74,10 @@ wordcount/
   (`QStandardPaths::AppDataLocation` `/plugins/`). A plugin's settings and files go in
   `/plugin-data/<id>/`, outside its folder, so replacing the folder with a new version
   keeps them.
-- A project can list the plugins it needs (`studio.json`'s `"plugins"`). Opening it
+- Later: a project can list the plugins it needs (`studio.json`'s `"plugins"`). Opening it
   offers to install the missing ones. A plugin's code is never stored in the project.
 - **Plugins ▸ Manage Plugins...**: installed plugins (turn on or off, settings,
-  permissions, remove, Install from File...). A Browse tab comes with phase 4.
+  permissions, remove, Install from Folder...), and the stores' under Browse.
 
 ## Permissions
 
@@ -226,15 +226,31 @@ Almanac Studio"; F1 on a `studio.*` name opens it). How it is built:
 
 Not there yet: the `tree` and `picture` widgets, and breakpoints in a plugin.
 
-## Sharing (phase 4)
+## Sharing (phase 4, done 2026-12-11)
 
-- **Project ▸ Publish Plugin...** sends the folder to the Almanac Store, like apps
-  (`almanac-server`, the same account and API tokens). The store's catalogs already
-  reserve `"kind": "plugin"` with `"for": "studio"` (`os/docs/store.md`). The store
-  packs the folder only to carry it; Studio unpacks it into the plugins folder, so the
-  user only ever sees folders.
-- Studio checks a plugin's SHA-256 against a signed catalog, as the device does for
-  apps, and offers updates. Plugins installed from a file are marked "not from a store".
+The formats are in the OS's `docs/store.md` ("Plugins for Almanac Studio"), the server in
+`../Almanac-Store`. The code here: `src/pluginpackage.{h,cpp}` (the folder as a ZIP and back,
+on `src/zipfile.{h,cpp}`), `src/pluginstore.{h,cpp}` (stores, lists, downloads),
+`src/pluginbrowse.{h,cpp}` (the Browse tab).
+
+- **Project ▸ Publish to Store...** works for a plugin too: the same dialog, account and token
+  as for apps, without notes (the store shows `description` and `README.md`). The package is
+  checked first. `tests/`, hidden files and `__pycache__` stay out.
+- **Browse** in Manage Plugins lists the plugins of the stores the user added (**Stores...**:
+  an address, then the key's fingerprint to compare). A plugin's page shows what it asks for,
+  its versions and what's new; any of them installs. Programs of its own are said plainly.
+- A store's list must be signed with the key it was added with, and every file must match the
+  list. If not, nothing is installed and the last good list is kept.
+- **Updates** come only from the store a plugin came from (`"from"` in `plugins.json`), one at a
+  time or with Update All. One that asks for more waits for a yes; one that is off stays off.
+  Plugins from a folder say "Not from a store".
+- Studio fetches the lists when Manage Plugins opens, never by itself at start.
+- Kept beside `plugins.json`: `plugin-stores.json` and `store-cache/`.
+- Tests: `test_plugins` (`packing`, `store`, `publishing`) with the signed store in
+  `tests/plugins/store`, made by `tests/plugins/mkstore.sh`. `publishing` also publishes to a
+  real server when `ALMANAC_STORE_URL` and `ALMANAC_STORE_TOKEN` are set.
+
+Not there yet: a project's own list of the plugins it needs.
 
 ## Selling (later)
 
@@ -253,9 +269,9 @@ Planned so nothing has to change in the formats:
    Install from Folder and drag and drop, commands in the Plugins menu and the palette, `studio.log`.
 2. **The first kinds** (done 2026-12-11)**.** Panels, Problems, templates and form controls, build and run
    hooks, project and editor calls, the device, helpers.
-3. **Making plugins.** The Plugin project, Run to test with reload, plugin tests, the
+3. **Making plugins** (done 2026-12-11)**.** The Plugin project, Run to test with reload, plugin tests, the
    guide chapter, three examples.
-4. **Sharing.** Publish Plugin, the Browse tab, store checks, updates.
+4. **Sharing** (done 2026-12-11)**.** Publish Plugin, the Browse tab, store checks, updates.
 5. **Selling** (when the store is ready).
 
 ## Other improvements agreed the same day (user, 2026-12-11)

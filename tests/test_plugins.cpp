@@ -18,10 +18,12 @@
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
+#include <QTabWidget>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTextBrowser>
 #include <QTimer>
 #include <QTreeWidget>
 
@@ -33,10 +35,51 @@
 #include "mainwindow.h"
 #include "packagecheck.h"
 #include "plugintest.h"
+#include "pluginbrowse.h"
+#include "pluginpackage.h"
 #include "plugins.h"
 #include "pluginsdialog.h"
+#include "pluginstore.h"
+#include "publishdialog.h"
 #include "simdevice.h"
+#include "storeclient.h"
 #include "theme.h"
+
+// Serves tests/plugins/store (made by mkstore.sh); `change` can spoil an answer.
+class ShopServer : public QObject
+{
+  public:
+    QTcpServer server;
+    std::function<void(const QString &path, QByteArray &body)> change;
+
+    ShopServer()
+    {
+        server.listen(QHostAddress::LocalHost);
+        connect(&server, &QTcpServer::newConnection, this, [this]() {
+            QTcpSocket *s = server.nextPendingConnection();
+            connect(s, &QTcpSocket::readyRead, this, [this, s]() {
+                if (!s->canReadLine()) {
+                    return;
+                }
+                const QString path = QString::fromUtf8(s->readLine().split(' ').value(1));
+                s->readAll();
+                QFile f(QFileInfo(__FILE__).path() + "/plugins/store" + path);
+                const bool ok = f.open(QIODevice::ReadOnly);
+                QByteArray body = f.readAll();
+                if (change) {
+                    change(path, body);
+                }
+                s->write(QByteArray("HTTP/1.1 ") + (ok ? "200 OK" : "404 No") + "\r\nConnection: close\r\nContent-Length: " +
+                         QByteArray::number(body.size()) + "\r\n\r\n" + body);
+                s->disconnectFromHost();
+            });
+        });
+    }
+    QString url() const
+    {
+        return QString("http://127.0.0.1:%1/").arg(server.serverPort());
+    }
+};
 
 class TestPlugins : public QObject
 {
@@ -949,6 +992,226 @@ class TestPlugins : public QObject
         }
         QDir(root + "/plugins").removeRecursively();
         QFile::remove(root + "/plugins.json");
+    }
+
+    void packing()
+    {
+        QTemporaryDir t;
+        QString error;
+        const QString src = make(t.path(), "src", "-- x", "\"helpers\": {\"h\": {\"linux-x86_64\": \"bin/h\", "
+                                                          "\"script\": \"h.py\", \"interpreter\": \"python3\"}}, ");
+        put(src + "/bin/h", QByteArray(5000, 'h'));
+        put(src + "/h.py", "print()");
+        put(src + "/tests/a.lua", "");
+        put(src + "/.git/config", "");
+        put(src + "/__pycache__/h.pyc", "");
+        QCOMPARE(pluginFiles(src), QStringList({"bin/h", "h.py", "main.lua", "plugin.json"}));
+        const QByteArray zip = packPlugin(src, &error);
+        QVERIFY2(!zip.isEmpty(), qPrintable(error));
+        const QString to = t.path() + "/to";
+        QVERIFY(QDir().mkpath(to));
+        QVERIFY2(unpackPlugin(zip, to, &error), qPrintable(error));
+        QCOMPARE(pluginFiles(to), pluginFiles(src));
+        QFile h(to + "/bin/h");
+        QVERIFY(h.open(QIODevice::ReadOnly));
+        QCOMPARE(h.readAll(), QByteArray(5000, 'h'));
+#ifndef Q_OS_WIN
+        QVERIFY(QFileInfo(to + "/bin/h").isExecutable());
+        QVERIFY(!QFileInfo(to + "/h.py").isExecutable());
+#endif
+        // names that lead out, damage, and cut-off files are refused
+        int k = 0;
+        const auto refuses = [&](QByteArray z) {
+            const QString dir = t.path() + QString("/bad%1").arg(k++);
+            return QDir().mkpath(dir) && !unpackPlugin(z, dir, &error);
+        };
+        QVERIFY(refuses(QByteArray(zip).replace("words/h.py", "words/../p")));
+        QVERIFY(error.contains("not allowed"));
+        QVERIFY(refuses(QByteArray(zip).replace("words/h.py", "/etc/h.txt")));
+        QVERIFY(refuses(QByteArray(zip).replace("print()", "PRINT()")));
+        for (int n = 0; n < zip.size(); n += 7) {
+            QVERIFY(refuses(zip.left(n)));
+        }
+        for (int n = 0; n < zip.size(); n += 3) { // no crash, whatever it says
+            QByteArray z = zip;
+            z[n] = char(z[n] ^ 0x55);
+            refuses(z);
+        }
+    }
+
+    void store()
+    {
+        QTemporaryDir t;
+        ShopServer web;
+        const QString shots = qEnvironmentVariable("STUDIO_SHOT_DIR");
+        Plugins ps(t.path());
+        ps.refresh();
+        QStringList out;
+        connect(&ps, &Plugins::log, this, [&out](const QString &, int, const QString &s) { out << s; });
+        QStringList asked; // each question, and "yes" to it
+        QTimer answers;
+        connect(&answers, &QTimer::timeout, this, [&]() {
+            if (auto *q = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                asked << q->text();
+                for (QAbstractButton *b : q->buttons()) {
+                    if (q->buttonRole(b) == QMessageBox::AcceptRole || q->buttonRole(b) == QMessageBox::YesRole ||
+                        q->buttons().size() == 1) {
+                        b->click();
+                        return;
+                    }
+                }
+            }
+        });
+        answers.start(50);
+
+        PluginsDialog d(&ps);
+        d.show();
+        auto *store = d.findChild<PluginStore *>();
+        auto *browse = d.findChild<PluginBrowse *>();
+        auto *offers = d.findChild<QListWidget *>("offers");
+        auto *versions = d.findChild<QComboBox *>("versions");
+        auto *install = d.findChild<QPushButton *>("install");
+        auto *status = d.findChild<QLabel *>("status");
+        auto *page = d.findChild<QTextBrowser *>("page");
+        d.findChild<QTabWidget *>()->setCurrentWidget(browse);
+
+        // a store is added after its fingerprint is shown
+        browse->addShop(web.url().chopped(1)); // without the final '/'
+        QTRY_COMPARE(store->shops().size(), 1);
+        QVERIFY(asked.value(0).contains(PluginStore::fingerprint(store->shops()[0].key)));
+        QTRY_COMPARE(offers->count(), 2);
+        QCOMPARE(store->shops()[0].name, QString("Plugin Test Store"));
+        offers->setCurrentRow(1);
+        QCOMPARE(offers->currentItem()->text(), QString("Word Marks\nRobin"));
+        QTRY_COMPARE(versions->count(), 2);
+        QVERIFY(page->toPlainText().contains("can't hold them back"));
+        QVERIFY(page->toPlainText().contains("Says its version when it starts."));
+        QTRY_VERIFY(!offers->item(1)->icon().isNull());
+        if (!shots.isEmpty()) {
+            d.grab().save(shots + "/plugin-browse.png");
+        }
+
+        // an earlier version asks for nothing; the update asks for more, and waits for a yes
+        asked.clear();
+        versions->setCurrentIndex(1);
+        install->click();
+        QTRY_VERIFY(ps.isRunning("marks"));
+        QCOMPARE(ps.find("marks")->version, QString("1.0.0"));
+        QCOMPARE(ps.origin("marks"), web.url());
+        QVERIFY(out.contains("marks 1.0.0"));
+        QCOMPARE(asked.size(), 1);
+        QVERIFY(store->updateFor("marks"));
+        QCOMPARE(offers->item(1)->text(), QString("Word Marks\nupdate to 1.1.0"));
+        QCOMPARE(d.findChild<QListWidget *>("plugins")->item(0)->text(), QString("Word Marks\nupdate to 1.1.0"));
+        QVERIFY(d.findChild<QLabel *>("details")->text().contains("From Plugin Test Store"));
+        if (!shots.isEmpty()) {
+            d.findChild<QTabWidget *>()->setCurrentIndex(0);
+            d.grab().save(shots + "/plugin-installed.png");
+        }
+        asked.clear();
+        d.findChild<QPushButton *>("updateall")->click();
+        QTRY_COMPARE(ps.find("marks")->version, QString("1.1.0"));
+        QTRY_VERIFY(ps.isRunning("marks"));
+        QCOMPARE(asked.size(), 1);
+        QVERIFY(asked[0].contains("Start its own programs"));
+#ifndef Q_OS_WIN
+        QVERIFY(QFileInfo(ps.folder() + "/marks/helpers/run").isExecutable());
+#endif
+        QVERIFY(!store->updateFor("marks"));
+        QTRY_COMPARE(status->text(), QString("1 plugin updated."));
+
+        // a spoiled package is not installed
+        web.change = [](const QString &path, QByteArray &body) {
+            if (path.startsWith("/pkg/")) {
+                body[40] = char(body[40] ^ 1);
+            }
+        };
+        offers->setCurrentRow(0);
+        install->click();
+        QTRY_VERIFY(status->text().contains("not the package"));
+        QVERIFY(!ps.find("tabs"));
+        // a list its key didn't sign is refused and the last one kept
+        web.change = [](const QString &path, QByteArray &body) {
+            if (path == "/index.json") {
+                body.replace("Tab Counter", "Bad Counter");
+            }
+        };
+        store->refresh();
+        QTRY_VERIFY(status->text().contains("not signed with its key"));
+        QCOMPARE(offers->item(0)->text().section('\n', 0, 0), QString("Tab Counter"));
+        // the same address with another key: said so
+        web.change = [](const QString &path, QByteArray &body) {
+            if (path == "/key.pub") {
+                body = QByteArray(64, '1') + '\n';
+            }
+        };
+        asked.clear();
+        browse->addShop(web.url());
+        QTRY_COMPARE(asked.size(), 1);
+        QVERIFY(asked[0].contains("not the one you trusted before"));
+        web.change = nullptr;
+        QTRY_VERIFY(!store->refreshing());
+
+        // the same from a folder: no longer the store's, so it gets no updates
+        const QString mine = make(t.path(), "mine", "print('mine')", "", "marks");
+        QVERIFY(PluginsDialog::installFolder(&ps, mine, &d));
+        QCOMPARE(ps.origin("marks"), QString());
+        QVERIFY(!store->updateFor("marks"));
+        // and all of it is remembered
+        PluginStore again(t.path(), &ps);
+        QCOMPARE(again.shops().size(), 1);
+        again.removeShop(web.url());
+        QVERIFY(again.offers().isEmpty());
+    }
+
+    // Publishing a plugin with the real server (ALMANAC_STORE_URL, ALMANAC_STORE_TOKEN).
+    void publishing()
+    {
+        QTemporaryDir t;
+        Project p;
+        QString error;
+        QVERIFY(Project::createPlugin(t.path(), "greeter-plugin", "Greeter", &p, &error));
+        QFile m(p.dir + "/plugin.json");
+        QVERIFY(m.open(QIODevice::ReadOnly));
+        put(p.dir + "/plugin.json", m.readAll().replace("\"description\": \"\"", "\"description\": \"Says hello.\""));
+        PublishDialog d(p, "0.1");
+        QVERIFY(d.notes().isEmpty());
+        const QString shots = qEnvironmentVariable("STUDIO_SHOT_DIR");
+        if (!shots.isEmpty()) {
+            d.show();
+            QTest::qWait(200);
+            d.grab().save(shots + "/plugin-publish.png");
+        }
+        const QString url = qEnvironmentVariable("ALMANAC_STORE_URL"), token = qEnvironmentVariable("ALMANAC_STORE_TOKEN");
+        if (url.isEmpty() || token.isEmpty()) {
+            QSKIP("no ALMANAC_STORE_URL / ALMANAC_STORE_TOKEN");
+        }
+        const QByteArray zip = packPlugin(p.dir, &error);
+        const QString file = t.path() + "/greeter.zip";
+        put(file, zip);
+        StoreClient c;
+        QSignalSpy spy(&c, &StoreClient::published);
+        c.publish(url, token, file, p.id, "", "First.");
+        QVERIFY(spy.wait(10000));
+        QVERIFY2(spy[0][0].toBool(), qPrintable(spy[0][3].toString()));
+        // and back, as anyone gets it
+        Plugins ps(t.path() + "/root");
+        PluginStore store(ps.root(), &ps);
+        QSignalSpy key(&store, &PluginStore::keyFetched), list(&store, &PluginStore::refreshed), got(&store, &PluginStore::downloaded);
+        store.fetchKey(url);
+        QVERIFY(key.wait(10000));
+        store.addShop({"live", url, key[0][1].toByteArray()});
+        store.refresh();
+        QVERIFY(list.wait(10000));
+        for (const PluginOffer &o : store.offers()) {
+            if (o.id == "greeter-plugin") {
+                store.download(o, o.newest);
+            }
+        }
+        QVERIFY(got.wait(10000));
+        QCOMPARE(got[0][2].toString(), QString());
+        QVERIFY(ps.install(got[0][1].toString(), nullptr, url).isEmpty());
+        QVERIFY(ps.find("greeter-plugin"));
     }
 };
 

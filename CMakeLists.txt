@@ -86,6 +86,9 @@ add_library(studio_core STATIC
     src/guide.cpp
     src/nativebuild.cpp
     src/pdafile.cpp
+    src/zipfile.cpp
+    src/pluginpackage.cpp
+    src/pluginstore.cpp
     src/storeclient.cpp
     src/examples.cpp
     src/formcode.cpp
@@ -137,6 +140,7 @@ add_library(studio_ui STATIC
     src/screensdialog.cpp
     src/renamedialog.cpp
     src/pluginsdialog.cpp
+    src/pluginbrowse.cpp
     src/pluginwindow.cpp
 )
 target_link_libraries(studio_ui PUBLIC studio_core Qt6::Widgets)

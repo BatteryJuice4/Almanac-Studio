@@ -12,10 +12,14 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSplitter>
+#include <QTabWidget>
+#include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
 
+#include "pluginbrowse.h"
 #include "plugins.h"
+#include "pluginstore.h"
 
 namespace
 {
@@ -32,6 +36,7 @@ QString permissionList(const QStringList &permissions)
 PluginsDialog::PluginsDialog(Plugins *plugins, QWidget *parent) : QDialog(parent), plugins_(plugins)
 {
     setWindowTitle(tr("Manage Plugins"));
+    store_ = new PluginStore(plugins->root(), plugins, this);
     list_ = new QListWidget(this);
     list_->setObjectName("plugins");
     auto *right = new QWidget;
@@ -52,15 +57,20 @@ PluginsDialog::PluginsDialog(Plugins *plugins, QWidget *parent) : QDialog(parent
     scroll->setWidget(text_);
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
+    scroll->viewport()->setAutoFillBackground(false); // the tab's own shows
+    text_->setAutoFillBackground(false);
     onOff_ = new QPushButton(right);
     onOff_->setObjectName("onoff");
     reload_ = new QPushButton(tr("&Reload"), right);
     reload_->setToolTip(tr("Start it again from its files, after changing them"));
+    update_ = new QPushButton(right);
+    update_->setObjectName("update");
     remove_ = new QPushButton(tr("Re&move"), right);
     remove_->setToolTip(tr("Its folder goes to the trash; its settings are kept"));
     auto *row = new QHBoxLayout;
     row->addWidget(onOff_);
     row->addWidget(reload_);
+    row->addWidget(update_);
     row->addStretch();
     row->addWidget(remove_);
     auto *rl = new QVBoxLayout(right);
@@ -78,9 +88,24 @@ PluginsDialog::PluginsDialog(Plugins *plugins, QWidget *parent) : QDialog(parent
     QPushButton *open = box->addButton(tr("&Open Plugins Folder"), QDialogButtonBox::ActionRole);
     connect(box, &QDialogButtonBox::rejected, this, &QDialog::reject);
     auto *lay = new QVBoxLayout(this);
-    lay->addWidget(split, 1);
+    browse_ = new PluginBrowse(plugins_, store_, this);
+    tabs_ = new QTabWidget(this);
+    tabs_->addTab(split, tr("Installed"));
+    tabs_->addTab(browse_, tr("Browse"));
+    lay->addWidget(tabs_, 1);
     lay->addWidget(box);
-    resize(720, 440);
+    resize(780, 520);
+    connect(store_, &PluginStore::changed, this, &PluginsDialog::fill);
+    connect(update_, &QPushButton::clicked, this, [this]() {
+        if (const PluginInfo *p = current()) {
+            const QString id = p->id;
+            tabs_->setCurrentWidget(browse_);
+            browse_->update(id);
+        }
+    });
+    if (!store_->shops().isEmpty()) {
+        QTimer::singleShot(0, store_, &PluginStore::refresh);
+    }
 
     connect(list_, &QListWidget::currentRowChanged, this, &PluginsDialog::showPlugin);
     connect(plugins_, &Plugins::changed, this, &PluginsDialog::fill);
@@ -150,6 +175,7 @@ void PluginsDialog::fill()
     for (const PluginInfo &p : plugins_->list()) {
         const QString state = p.trial && plugins_->isRunning(p.id) ? tr("being made, runs until you stop it")
                               : !p.error.isEmpty()                  ? tr("can't run")
+                              : store_->updateFor(p.id)           ? tr("update to %1").arg(store_->updateFor(p.id)->newest.version)
                               : plugins_->isRunning(p.id)         ? tr("on")
                               : !plugins_->isOn(p.id)             ? tr("off")
                               : !plugins_->toApprove(p).isEmpty() ? tr("asks for more")
@@ -172,6 +198,11 @@ void PluginsDialog::showPlugin(int)
     onOff_->setVisible(p);
     reload_->setVisible(p);
     remove_->setVisible(p);
+    const PluginOffer *newer = good && !p->trial ? store_->updateFor(p->id) : nullptr;
+    update_->setVisible(newer);
+    if (newer) {
+        update_->setText(tr("&Update to %1").arg(newer->newest.version));
+    }
     onOff_->setEnabled(good);
     reload_->setEnabled(good && plugins_->isOn(p->id));
     remove_->setEnabled(good && !p->trial);
@@ -179,7 +210,7 @@ void PluginsDialog::showPlugin(int)
         title_->setText(tr("No Plugins Yet"));
         text_->setText(
             tr("<p>Plugins add commands to Almanac Studio. A plugin is a folder: drop it on "
-               "Studio's window, or choose Install from Folder.</p>"));
+               "Studio's window, choose Install from Folder, or look for one under Browse.</p>"));
         return;
     }
     title_->setText(p->name);
@@ -217,6 +248,15 @@ void PluginsDialog::showPlugin(int)
                       : tr("This version asks for more than you agreed to, so it waits.")) +
                  "</b></p>";
         }
+    }
+    if (!p->trial && !p->id.isEmpty()) {
+        const QString from = plugins_->origin(p->id);
+        const PluginShop *shop = store_->shop(from);
+        s += "<p>" + (from.isEmpty() ? tr("Not from a store: it gets no updates.")
+                      : shop         ? tr("From %1.").arg(shop->name.toHtmlEscaped())
+                                     : tr("From %1, which is no longer one of your stores: it gets no updates.")
+                                           .arg(from.toHtmlEscaped())) +
+             "</p>";
     }
     s += "<p>" + QDir::toNativeSeparators(p->dir).toHtmlEscaped() + "</p>";
     text_->setText(s);
@@ -288,25 +328,27 @@ bool PluginsDialog::askAndTry(Plugins *plugins, const QString &dir, QWidget *par
     return plugins->isRunning(p.id);
 }
 
-bool PluginsDialog::installFolder(Plugins *plugins, const QString &dir, QWidget *parent)
+bool PluginsDialog::installFolder(Plugins *plugins, const QString &dir, QWidget *parent, const QString &from)
 {
     const PluginInfo p = PluginInfo::read(dir);
     const PluginInfo *old = p.id.isEmpty() ? nullptr : plugins->find(p.id);
-    if (old && p.error.isEmpty() && QDir(old->dir) != QDir(dir) &&
+    const bool update = old && !from.isEmpty() && plugins->origin(p.id) == from;
+    if (old && !update && p.error.isEmpty() && QDir(old->dir) != QDir(dir) &&
         QMessageBox::question(parent, tr("Install Plugin"),
                               tr("%1 %2 is installed. Replace it with version %3?")
                                   .arg(old->name, old->version, p.version)) != QMessageBox::Yes) {
         return false;
     }
     QString id;
-    const QString err = plugins->install(dir, &id);
+    const QString err = plugins->install(dir, &id, from);
     if (!err.isEmpty()) {
         QMessageBox::warning(parent, tr("Install Plugin"),
                              tr("%1 can't be installed.").arg(p.name) + "\n\n" + err);
         return false;
     }
     const PluginInfo *now = plugins->find(id);
-    if (now && (!plugins->isOn(id) || !plugins->toApprove(*now).isEmpty())) {
+    // an update of one the user turned off stays off
+    if (now && !(update && !plugins->isOn(id)) && (!plugins->isOn(id) || !plugins->toApprove(*now).isEmpty())) {
         askAndTurnOn(plugins, id, parent);
     }
     return true;

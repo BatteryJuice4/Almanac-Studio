@@ -238,7 +238,12 @@ lives in `tests/plugins/`. **Phase 3 done 2026-12-11**: a plugin is a
 project (`Project::plugin`, no `.pda`), Run is `Plugins::tryOut` (agreed to once a folder,
 loaded again on any change), tests by `--run-plugin-tests` (`plugintest.cpp`), template and
 examples in `plugins/`, the guide's chapter in the OS repo. A new `studio.*` call joins
-`pluginApiNames()`, that chapter and `checkPlugin`. Next: phase 4 (sharing).
+`pluginApiNames()`, that chapter and `checkPlugin`. **Phase 4 done 2026-12-11**: sharing
+through Almanac stores (`docs/plugins.md` "Sharing"): `pluginstore`, `pluginbrowse`,
+`pluginpackage`, `zipfile` (also writes the `.pda` files). What a store sends is checked
+against its signed list before anything is unpacked; the package rules are also in
+`../Almanac-Store/core/src/plugin.rs`. Next: the AI panel (`docs/ai.md`); selling waits for
+the real store.
 
 Plan in `docs/plugins.md`. Plugins in sandboxed Lua plus helper programs (JSON over
 stdin/stdout, with permission); first kinds: commands and panels, linters, templates and

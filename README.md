@@ -89,7 +89,8 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   Problems, project and file templates, groups of controls for the designer, and steps
   before Run or Install; with your permission they change project files, use the web or start
   helper programs. **Plugins ▸ Manage Plugins...** turns them on and off, installs and
-  removes them. Make your own with **File ▸ New
+  removes them; under **Browse** it gets them, and their updates, from the Almanac stores you
+  add. Make your own with **File ▸ New
   Project ▸ A plugin for Almanac Studio**: Run loads it into the Studio you work in and again
   after each save, and its tests run with a pretend project and device. Three examples are in
   **File ▸ Open Example**. The guide's "Plugins for Almanac Studio" has every call;
@@ -228,7 +229,7 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   (`<id>.<version>.pda`: the files the device needs, zipped; native apps are built for
   the device first; `os/docs/store.md`). Copied into a card's `PDA/apps/` it installs
   itself; it is also what the app store takes.
-- **Project ▸ Publish to Store...** publishes the app to an Almanac app store (the
+- **Project ▸ Publish to Store...** publishes the app (or the plugin) to an Almanac app store (the
   server in `../Almanac-Store`): the store's address, an API token made on the store's
   website (Your account ▸ Make a token; Studio remembers it only if asked, in its
   settings), and the notes the store shows, kept in `<id>.md` **beside** the project

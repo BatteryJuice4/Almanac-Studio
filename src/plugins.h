@@ -189,6 +189,10 @@ class Plugins : public QObject
     QVector<Offer> offers(const QString &kind) const;
 
     QString folder() const;
+    const QString &root() const
+    {
+        return root_;
+    }
     const QVector<PluginInfo> &list() const
     {
         return list_;
@@ -205,8 +209,13 @@ class Plugins : public QObject
     void turnOn(const QString &id);      // with what it asks for agreed to
     void turnOff(const QString &id);
     void reload(const QString &id);
-    // Copies a plugin's folder in, replacing the same plugin. An empty return: done.
-    QString install(const QString &dir, QString *id = nullptr);
+    // Copies a plugin's folder in, replacing the same plugin. An empty return: done. `from`:
+    // the store's address it came from, empty for a folder.
+    QString install(const QString &dir, QString *id = nullptr, const QString &from = QString());
+    QString origin(const QString &id) const // that address: updates come only from there
+    {
+        return from_[id].toString();
+    }
     QString remove(const QString &id); // its folder goes to the trash
     // Runs the plugin being made from its own folder, in place of an installed one with the
     // same id, and again whenever its files change, until endTrial(). `agreed`: what the user
@@ -243,6 +252,7 @@ class Plugins : public QObject
     QVector<PluginInfo> list_;
     QStringList on_;
     QJsonObject agreed_; // id -> the permissions agreed to
+    QJsonObject from_;   // id -> the store it came from
     QHash<QString, PluginHost *> hosts_;
     QHash<QString, QString> ran_; // id -> dir and version it was started from
     QFileSystemWatcher watcher_;

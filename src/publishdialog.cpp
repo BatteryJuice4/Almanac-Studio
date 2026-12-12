@@ -31,10 +31,15 @@ PublishDialog::PublishDialog(const Project &p, const QString &version, QWidget *
     setWindowTitle(tr("Publish to Store"));
     auto *lay = new QVBoxLayout(this);
     auto *intro = new QLabel(
-        tr("Publishes <b>%1 %2</b> (<code>%3</code>) to an Almanac app store. It is checked "
+        (p.plugin ? tr("Publishes the plugin <b>%1 %2</b> (<code>%3</code>) to an Almanac store, "
+                       "for everyone who uses Almanac Studio. It is in the store straight away. "
+                       "Its page shows the \"description\" from plugin.json and README.md. The "
+                       "first account to publish a plugin's id owns it, and each new version "
+                       "needs a higher \"version\" in plugin.json.")
+                  : tr("Publishes <b>%1 %2</b> (<code>%3</code>) to an Almanac app store. It is checked "
            "as a device checks it, and is in the store straight away. The first account to "
            "publish an app's id owns it, and each new version needs a higher version in App "
-           "Details.")
+           "Details."))
             .arg(p.name.toHtmlEscaped(), version.toHtmlEscaped(), p.id),
         this);
     intro->setWordWrap(true);
@@ -78,9 +83,15 @@ PublishDialog::PublishDialog(const Project &p, const QString &version, QWidget *
         notes_->setPlainText(QString::fromUtf8(f.readAll()));
     }
     lay->addWidget(notes_, 2);
+    if (p.plugin) { // plugin.json and README.md say it
+        nl->hide();
+        notes_->hide();
+        notes_->clear();
+        notesPath_.clear();
+    }
 
     auto *cl = new QLabel(tr("&What's new in %1 (kept in %2; Markdown, up to 2,000 bytes; may "
-                             "be empty). The Store shows it with the update.")
+                             "be empty). The store shows it with the update.")
                               .arg(version.toHtmlEscaped(), QFileInfo(changesPath_).fileName()),
                           this);
     cl->setWordWrap(true);
@@ -108,7 +119,7 @@ PublishDialog::PublishDialog(const Project &p, const QString &version, QWidget *
                                  : error.toHtmlEscaped());
             });
     tokenChanged();
-    resize(560, 640);
+    resize(560, p.plugin ? 440 : 640);
 }
 
 void PublishDialog::tokenChanged()
@@ -179,7 +190,7 @@ bool PublishDialog::saveChoices(QString *error)
     } else {
         s.remove(tokenKey(st));
     }
-    return saveText(notesPath_, notes(), error) && saveText(changesPath_, changes(), error);
+    return (notesPath_.isEmpty() || saveText(notesPath_, notes(), error)) && saveText(changesPath_, changes(), error);
 }
 
 void PublishDialog::accept()

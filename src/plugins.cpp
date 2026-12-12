@@ -1109,6 +1109,7 @@ Plugins::Plugins(const QString &root, QObject *parent)
         }
         agreed_ = o["agreed"].toObject();
         tried_ = o["tried"].toObject();
+        from_ = o["from"].toObject();
     }
     soon_.setSingleShot(true);
     soon_.setInterval(500); // a folder being copied in changes many times
@@ -1132,7 +1133,7 @@ void Plugins::save() const
     QSaveFile f(root_ + "/plugins.json");
     if (f.open(QIODevice::WriteOnly)) {
         f.write(
-            QJsonDocument(QJsonObject{{"on", QJsonArray::fromStringList(on_)}, {"agreed", agreed_}, {"tried", tried_}})
+            QJsonDocument(QJsonObject{{"on", QJsonArray::fromStringList(on_)}, {"agreed", agreed_}, {"tried", tried_}, {"from", from_}})
                 .toJson());
         f.commit();
     }
@@ -1430,7 +1431,7 @@ void Plugins::reload(const QString &id)
     refresh();
 }
 
-QString Plugins::install(const QString &dir, QString *id)
+QString Plugins::install(const QString &dir, QString *id, const QString &from)
 {
     const PluginInfo p = PluginInfo::read(dir);
     if (!p.error.isEmpty()) {
@@ -1440,8 +1441,8 @@ QString Plugins::install(const QString &dir, QString *id)
         *id = p.id;
     }
     const QString to = folder() + '/' + p.id;
-    const QString from = QFileInfo(dir).canonicalFilePath();
-    if (from.startsWith(QFileInfo(folder()).canonicalFilePath() + '/')) {
+    const QString source = QFileInfo(dir).canonicalFilePath();
+    if (source.startsWith(QFileInfo(folder()).canonicalFilePath() + '/')) {
         refresh();
         return QString(); // it is there already
     }
@@ -1450,7 +1451,7 @@ QString Plugins::install(const QString &dir, QString *id)
     QDir(part).removeRecursively();
     QDir(old).removeRecursively();
     QDir().mkpath(part);
-    QString err = copyFolder(from, part);
+    QString err = copyFolder(source, part);
     const bool had = QFileInfo::exists(to);
     if (err.isEmpty() && had && !QDir().rename(to, old)) {
         err = tr("The old version can't be replaced.");
@@ -1464,6 +1465,12 @@ QString Plugins::install(const QString &dir, QString *id)
     QDir(part).removeRecursively();
     if (err.isEmpty()) {
         QDir(old).removeRecursively();
+        if (from.isEmpty()) {
+            from_.remove(p.id);
+        } else {
+            from_[p.id] = from;
+        }
+        save();
     }
     stop(p.id); // the new code starts, even with the same version
     refresh();
@@ -1488,6 +1495,7 @@ QString Plugins::remove(const QString &id)
     }
     on_.removeAll(id);
     agreed_.remove(id);
+    from_.remove(id);
     save();
     refresh();
     return QString();

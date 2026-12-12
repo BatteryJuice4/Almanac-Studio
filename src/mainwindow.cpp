@@ -83,6 +83,7 @@
 #include "packagecheck.h"
 #include "perfpanel.h"
 #include "plugins.h"
+#include "pluginpackage.h"
 #include "pluginsdialog.h"
 #include "plugintest.h"
 #include "pluginwindow.h"
@@ -786,7 +787,7 @@ void MainWindow::buildMenus()
     installPluginAct_->setVisible(false);
     appOnly_ << proj->addAction(tr("Install to &Card..."), this, &MainWindow::installToCard);
     appOnly_ << proj->addAction(tr("Make Package &File..."), this, &MainWindow::makePackageFile);
-    appOnly_ << proj->addAction(tr("&Publish to Store..."), this, &MainWindow::publishToStore);
+    proj->addAction(tr("&Publish to Store..."), this, &MainWindow::publishToStore);
 
     QMenu *runMenu = menuBar()->addMenu(tr("&Run"));
     runAct_ = runMenu->addAction(tr("Run"), QKeySequence(Qt::Key_F5), this, [this]() { run(); });
@@ -3880,7 +3881,17 @@ void MainWindow::publishToStore()
         return;
     }
     saveAll();
-    QString file = project_.packageFileName();
+    const PluginInfo plugin = project_.plugin ? PluginInfo::read(project_.dir) : PluginInfo();
+    if (project_.plugin && (!checkSyntax() || !checkPackageNow(true))) {
+        return;
+    }
+    if (project_.plugin && plugin.description.trimmed().isEmpty()) {
+        openFile("plugin.json");
+        QMessageBox::information(this, tr("Publish to Store"),
+                                 tr("Write what the plugin does in plugin.json's \"description\" first: the store shows it."));
+        return;
+    }
+    QString file = project_.plugin ? plugin.id + "." + plugin.version + ".zip" : project_.packageFileName();
     QString version = file.mid(project_.id.size() + 1);
     version.chop(4);
     PublishDialog d(project_, version, this);
@@ -3907,7 +3918,18 @@ void MainWindow::publishToStore()
 
 void MainWindow::uploadPackage(const QString &file)
 {
-    if (!packTo(file, true)) {
+    if (project_.plugin) {
+        QString err;
+        if (!checkPackageNow(true)) {
+            return;
+        }
+        const QByteArray zip = packPlugin(project_.dir, &err);
+        QFile f(file);
+        if (zip.isEmpty() || !f.open(QIODevice::WriteOnly) || f.write(zip) != zip.size()) {
+            QMessageBox::warning(this, tr("Publish to Store"), err.isEmpty() ? tr("Cannot write %1.").arg(file) : err);
+            return;
+        }
+    } else if (!packTo(file, true)) {
         return;
     }
     console_->addNote(tr("Publishing %1 to %2...").arg(QFileInfo(file).fileName(), publishStore_));
