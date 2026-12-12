@@ -112,8 +112,9 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   yourself, **AI Service** for any service that offers "chat completions", with your own
   key. Changes wait for your Accept; the panel shows what was used, with a monthly limit;
   `.aiignore` keeps files from every AI. **Ask AI...** is in the menus of Problems, failed
-  checks and forms. Keys are kept in the password store (Linux, needs `secret-tool`;
-  elsewhere only until Studio closes). The guide's page is "AIs for Studio's AI panel".
+  checks and forms. Keys are kept in the system's
+  password store: Credential Manager, the macOS keychain, or on Linux the keyring
+  (needs `secret-tool`). The guide's page is "AIs for Studio's AI panel".
 - **Small things** (2026-12-11): opening an example you copied before asks **Open My
   Copy** or **Copy Again**. Copy Again makes a fresh copy beside the first
   (`tally-2.pda`, named "Tally 2"). The form designer **zooms**: Fit, or 100-400% with

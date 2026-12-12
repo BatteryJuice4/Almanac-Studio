@@ -1,6 +1,6 @@
 // secretstore.h — keys and passwords for plugins, kept in the system's password store and
-// nowhere else (docs/ai.md). On Linux through libsecret's `secret-tool`, which asks the
-// desktop's keyring; other systems have none here yet, and say so.
+// nowhere else (docs/ai.md): the desktop's keyring on Linux (through libsecret's `secret-tool`),
+// Credential Manager on Windows, the login keychain on macOS.
 #pragma once
 
 #include <QMap>

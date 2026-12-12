@@ -112,6 +112,11 @@ add_library(studio_core STATIC
 target_include_directories(studio_core PUBLIC src PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/gen)
 target_compile_definitions(studio_core PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}" ALMANAC_STUDIO_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(studio_core PUBLIC almanac_device Qt6::Core Qt6::Gui Qt6::Network)
+if(WIN32) # the password store (src/secretstore.cpp)
+    target_link_libraries(studio_core PUBLIC advapi32)
+elseif(APPLE)
+    target_link_libraries(studio_core PUBLIC "-framework Security" "-framework CoreFoundation")
+endif()
 target_compile_options(studio_core PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
 
 # ---- The windows (a library, so the tests can drive them) --------------------------------

@@ -114,7 +114,7 @@ then the panel (it needs plugins for its providers).
 | `src/aichat.{h,cpp}` | the conversation, without a window: rounds of asking and tools, Stop, Go On, usage and limits (`AiUsage`) |
 | `src/aipanel.{h,cpp}` | the AI dock. `AiTranscript` shows the conversation |
 | `src/pluginai.cpp` | `studio.ai_provider`, `reply:*`, `studio.secret` |
-| `src/secretstore.{h,cpp}` | the password store, through `secret-tool` (Linux only so far) |
+| `src/secretstore.{h,cpp}` | the password store: the keyring through `secret-tool` on Linux, Credential Manager on Windows, the keychain on macOS. `tests/secretstore/` tries the real ones on GitHub (`secretstore.yml`) |
 | `src/aiignore.{h,cpp}` | `.aiignore` |
 | `plugins/examples/ai-local`, `ai-service` | the two providers. Their `chat.lua` is the same file (a test compares them) |
 | `tests/test_ai.cpp` | whole conversations with a pretend service |
@@ -135,7 +135,6 @@ so change it only by adding.
 
 ## Left out so far
 
-- Windows' and macOS's password stores (a plugin is told there is none).
 - `record_test`, and tools that leave Studio (card, store, terminal).
 - Keeping conversations.
 - Trying it with real services and models.
