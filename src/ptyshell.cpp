@@ -180,6 +180,15 @@ void PtyShell::resize(int cols, int rows)
 void PtyShell::stop()
 {
 #if defined(Q_OS_UNIX)
+    // closed first: on macOS a process can't end while its terminal holds output nobody read
+    if (notifier_) {
+        delete notifier_;
+        notifier_ = nullptr;
+    }
+    if (fd_ >= 0) {
+        ::close(fd_);
+        fd_ = -1;
+    }
     if (pid_ > 0) {
         kill(pid_t(pid_), SIGHUP);
         for (int i = 0; i < 50; i++) { // up to half a second
@@ -194,14 +203,6 @@ void PtyShell::stop()
             waitpid(pid_t(pid_), nullptr, 0);
             pid_ = -1;
         }
-    }
-    if (notifier_) {
-        delete notifier_;
-        notifier_ = nullptr;
-    }
-    if (fd_ >= 0) {
-        ::close(fd_);
-        fd_ = -1;
     }
 #endif
 }

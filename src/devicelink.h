@@ -20,7 +20,9 @@ enum Type : quint8 {
     Shell,     // bytes, cols
     Quit,
     // device -> Studio
-    Frame = 64, // width, height, pixels (0xRRGGBB, this computer's byte order)
+    // width, height, pixels (0xRRGGBB, this computer's byte order) through qCompress(): a
+    // socket on macOS takes 8 KB at a time, so whole ones took 0.2 s each
+    Frame = 64,
     Log,        // level, tag, text
     ShellOut,   // bytes
     Work,       // a DeviceWork's fields, then simlib_speed_text()

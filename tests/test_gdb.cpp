@@ -265,7 +265,9 @@ class TestGdb : public QObject
     void withoutGdb()
     {
         const QByteArray path = qgetenv("PATH");
-        qputenv("PATH", "/nonexistent");
+        if (!GdbSession::program().isEmpty()) { // (on Windows the PATH is also where Qt is)
+            qputenv("PATH", "/nonexistent");
+        }
         SimDevice d(tmp_.path() + "/dev");
         install(d);
         QSignalSpy work(&d, &SimDevice::worked), gone(&d, &SimDevice::crashed);

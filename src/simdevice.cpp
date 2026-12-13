@@ -139,6 +139,7 @@ void SimDevice::readAway()
             qint32 w = 0, h = 0;
             QByteArray px;
             s >> w >> h >> px;
+            px = qUncompress(px);
             if (w > 0 && h > 0 && px.size() == qsizetype(w) * h * 4) {
                 takeFrame(reinterpret_cast<const uint32_t *>(px.constData()), w, h);
                 drew = true;

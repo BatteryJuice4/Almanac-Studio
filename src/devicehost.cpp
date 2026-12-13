@@ -141,8 +141,7 @@ class Link : public QObject
 void onFrame(void *ctx, const uint32_t *rgb, int w, int h)
 {
     auto *l = static_cast<Link *>(ctx);
-    const auto px =
-        QByteArray::fromRawData(reinterpret_cast<const char *>(rgb), qsizetype(w) * h * 4);
+    const QByteArray px = qCompress(reinterpret_cast<const uchar *>(rgb), qsizetype(w) * h * 4, 1);
     l->send(DeviceLink::pack(DeviceLink::Frame, qint32(w), qint32(h), px));
 }
 
