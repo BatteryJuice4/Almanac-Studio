@@ -2,8 +2,7 @@
 
 Ideas for Almanac Studio that came up while working, which need the user's yes first: they are
 big, cost money, reach the network, or change a file format. **Nothing here is built.** The user went
-over the list on 2026-12-12 (the OS's `docs/decisions.md`): downloads are agreed and wait for
-`OS_REPO_TOKEN`; the rest is for later. The OS's
+over the list on 2026-12-12 (the OS's `docs/decisions.md`): downloads are agreed and come once the Windows and macOS builds are green; the rest is for later. The OS's
 and Desktop's are in those repositories' own `docs/suggestions.md`.
 
 ## 1. Run on a real Almanac over USB (2026-12-12)
@@ -26,7 +25,7 @@ an installer for Windows and a disk image for macOS, made by GitHub when a versi
 **Needs your yes for:** publishing releases; and signing, which costs money: without it Windows
 warns and macOS refuses until the user allows it by hand (an Apple developer account is about
 $99 a year, a Windows certificate often more). Linux needs neither.
-**My advice:** after the `OS_REPO_TOKEN` secret is set and the Windows and macOS builds are
+**My advice:** after the Windows and macOS builds are
 green, start unsigned, and say so on the download page.
 
 ## 3. A project's screens in one picture (2026-12-12)

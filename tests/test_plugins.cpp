@@ -317,7 +317,12 @@ class TestPlugins : public QObject
             });
             QMimeData mime;
             mime.setUrls({QUrl::fromLocalFile(src)});
-            QDragEnterEvent enter(QPointF(50, 50), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
+            const QPointF at(50, 50);
+#else
+            const QPoint at(50, 50);
+#endif
+            QDragEnterEvent enter(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
             QApplication::sendEvent(&w, &enter); // a drag comes in before it drops
             QVERIFY(enter.isAccepted());
             QDropEvent drop(QPointF(50, 50), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
@@ -867,7 +872,7 @@ class TestPlugins : public QObject
         QVERIFY(!Project::createPlugin(t.path(), "9lives", "Nine", &p, &error));
         QVERIFY2(Project::createPlugin(t.path(), "lines", "Line \"Count\"", &p, &error), qPrintable(error));
         QVERIFY(p.plugin);
-        QCOMPARE(p.dir, t.path() + "/lines");
+        QCOMPARE(p.dir, QFileInfo(t.path() + "/lines").canonicalFilePath());
         QCOMPARE(p.name, QString("Line Count"));
         QVERIFY(checkPackage(p).isEmpty());
         QVERIFY2(runPluginTest(p.dir, "tests/hello.lua", &error, [](const QString &) {}), qPrintable(error));

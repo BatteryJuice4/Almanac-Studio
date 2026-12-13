@@ -186,7 +186,7 @@ class TestExamples : public QObject
         m.setLanguage(int(Project::Lang::Rust));
         QCOMPARE(list->count(), 2); // no headings when one language is shown
         QCOMPARE(list->currentItem()->data(Qt::UserRole).toString(),
-                 QDir::cleanPath(sdk_.path() + "/tests/birds.pda")); // by name
+                 QFileInfo(sdk_.path() + "/tests/birds.pda").canonicalFilePath()); // by name
         QCOMPARE(QSettings().value("manager/lang").toInt(), int(Project::Lang::Rust));
         m.setLanguage(int(Project::Lang::Lua));
         QVERIFY(selectable() >= 5 && selectable() < every);

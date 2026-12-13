@@ -145,7 +145,7 @@ void TestWindow::window()
     QTest::qWait(300);
     QString shot = w.saveDeviceScreenshot();
     QVERIFY(!shot.isEmpty());
-    QVERIFY(shot.startsWith(tmp.path() + "/tally.pda/screenshots/tally-"));
+    QVERIFY(shot.startsWith(QFileInfo(tmp.path()).canonicalFilePath() + "/tally.pda/screenshots/tally-"));
     QCOMPARE(QImage(shot).size(), QSize(240, 320));
     QCOMPARE(QApplication::clipboard()->image().size(), QSize(240, 320));
     QString again = w.saveDeviceScreenshot(); // the same second: another name

@@ -223,7 +223,7 @@ bool Project::open(const QString &path, Project *out, QString *error)
     if (fi.isDir() && !base.endsWith(".pda") && QFileInfo::exists(fi.absoluteFilePath() + "/plugin.json")) {
         const PluginInfo info = PluginInfo::read(fi.absoluteFilePath());
         Project p;
-        p.dir = fi.absoluteFilePath();
+        p.dir = fi.canonicalFilePath();
         p.id = info.id.isEmpty() ? base : info.id; // a bad plugin.json is said in Problems
         p.name = info.name.isEmpty() ? p.id : info.name;
         p.plugin = true;
@@ -258,7 +258,7 @@ bool Project::open(const QString &path, Project *out, QString *error)
             return false;
         }
     }
-    p.dir = fi.absoluteFilePath();
+    p.dir = fi.canonicalFilePath(); // not through a link: paths are compared with it everywhere
     p.id = id;
     p.name = id;
     QFile m(p.path("manifest.json"));

@@ -1,33 +1,16 @@
 name: build
 
-# Linux, Windows and macOS: build Almanac Studio and run its tests. The os submodule is the
-# private Almanac repo: the secret OS_REPO_TOKEN (a token that can read it) lets the checkout
-# fetch it. Without the secret nothing is built, and that is not an error.
+# Linux, Windows and macOS: build Almanac Studio and run its tests.
 
 on: [push, workflow_dispatch]
 
 jobs:
-  token:
-    runs-on: ubuntu-24.04
-    outputs:
-      there: ${{ steps.look.outputs.there }}
-    steps:
-      - id: look
-        env:
-          TOKEN: ${{ secrets.OS_REPO_TOKEN }}
-        run: |
-          echo "there=$([ -n "$TOKEN" ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
-          [ -n "$TOKEN" ] || echo "::notice::OS_REPO_TOKEN is not set, so Studio is not built"
-
   linux:
-    needs: token
-    if: needs.token.outputs.there == 'yes'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: true
-          token: ${{ secrets.OS_REPO_TOKEN }}
       - name: The OS's submodules that the simulated device needs (all public)
         run: git -C os submodule update --init third_party/sht4x-driver third_party/bme280-driver third_party/scd4x-driver third_party/libssh2
       - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build qt6-base-dev libgl-dev libpng-dev pkg-config gdb
@@ -37,8 +20,6 @@ jobs:
           QT_QPA_PLATFORM: offscreen
 
   windows:
-    needs: token
-    if: needs.token.outputs.there == 'yes'
     runs-on: windows-2022
     defaults:
       run:
@@ -47,7 +28,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
-          token: ${{ secrets.OS_REPO_TOKEN }}
       - name: The OS's submodules that the simulated device needs (all public)
         shell: bash
         run: git -C os submodule update --init third_party/sht4x-driver third_party/bme280-driver third_party/scd4x-driver third_party/libssh2
@@ -65,14 +45,11 @@ jobs:
           QT_QPA_PLATFORM: offscreen
 
   macos:
-    needs: token
-    if: needs.token.outputs.there == 'yes'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: true
-          token: ${{ secrets.OS_REPO_TOKEN }}
       - name: The OS's submodules that the simulated device needs (all public)
         run: git -C os submodule update --init third_party/sht4x-driver third_party/bme280-driver third_party/scd4x-driver third_party/libssh2
       - run: brew install qtbase ninja libpng pkgconf
