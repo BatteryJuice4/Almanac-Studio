@@ -1,0 +1,119 @@
+{
+    "almanac-studio-form": 1,
+    "title": "%NAME%",
+    "controls": [
+        {
+            "id": 1,
+            "kind": "label",
+            "name": "BILL_LABEL",
+            "x": 8,
+            "y": 30,
+            "w": 58,
+            "h": 14,
+            "props": {
+                "text": "Bill:",
+                "font": "bold",
+                "align": "right"
+            }
+        },
+        {
+            "id": 2,
+            "kind": "field",
+            "name": "BILL",
+            "x": 72,
+            "y": 30,
+            "w": 80,
+            "h": 15,
+            "props": {
+                "text": "42.50",
+                "max": 7,
+                "number": true,
+                "words": false
+            }
+        },
+        {
+            "id": 3,
+            "kind": "label",
+            "name": "TIP_LABEL",
+            "x": 8,
+            "y": 58,
+            "w": 58,
+            "h": 14,
+            "props": {
+                "text": "Tip, %:",
+                "font": "bold",
+                "align": "right"
+            }
+        },
+        {
+            "id": 4,
+            "kind": "slider",
+            "name": "TIP",
+            "x": 72,
+            "y": 56,
+            "w": 156,
+            "h": 18,
+            "props": {
+                "min": 0,
+                "max": 30,
+                "step": 5,
+                "value": 10,
+                "style": "ticks value"
+            }
+        },
+        {
+            "id": 5,
+            "kind": "label",
+            "name": "PEOPLE_LABEL",
+            "x": 8,
+            "y": 88,
+            "w": 58,
+            "h": 14,
+            "props": {
+                "text": "People:",
+                "font": "bold",
+                "align": "right"
+            }
+        },
+        {
+            "id": 6,
+            "kind": "stepper",
+            "name": "PEOPLE",
+            "x": 72,
+            "y": 86,
+            "w": 50,
+            "h": 18,
+            "props": {
+                "min": 1,
+                "max": 20,
+                "value": 2
+            }
+        },
+        {
+            "id": 7,
+            "kind": "checkbox",
+            "name": "ROUND",
+            "x": 72,
+            "y": 114,
+            "w": 120,
+            "h": 14,
+            "props": {
+                "text": "Round up"
+            }
+        },
+        {
+            "id": 8,
+            "kind": "label",
+            "name": "EACH",
+            "x": 8,
+            "y": 160,
+            "w": 224,
+            "h": 20,
+            "props": {
+                "text": "",
+                "font": "large",
+                "align": "center"
+            }
+        }
+    ]
+}

@@ -23,7 +23,8 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   (arrows go through them, mono or Color). They are the pictures the SDK's screenshot
   tests check while that app is open: the OS's `tests/ui` and `sdk/examples/tests`, and
   the Rust SDK's `tests/` (a Rust example with no test shows its Lua twin's).
-  Preferences can open the last project instead. **Your First App** opens the guide at the
+  Preferences can open the last project instead. At first it asks whether Studio may look for a
+  newer version once a week (it asks GitHub and sends nothing about you; also in Preferences). **Your First App** opens the guide at the
   chapter that makes a small app step by step, before any project is open.
 - **Files** dock: icons by kind, and a right-click menu for New File, New Folder and New
   Form, Rename (F2), Delete (Del, to the trash), Copy Path and Show in Folder.
@@ -39,8 +40,9 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
 - **Project Settings** (Project menu): the app's details (manifest.json), its icon and
   its string files on one page, saved with Save or Save All.
 - **Projects** are app packages: a folder named `<id>.pda` (`main.lua`,
-  `manifest.json`, `icon.pbm`, more `.lua` modules). File ▸ New Project makes one from a
-  template; File ▸ Open Example copies an example into your projects folder
+  `manifest.json`, `icon.pbm`, more `.lua` modules). File ▸ New Project makes one in Lua,
+  C or Rust, starting from an empty app, a list that is kept, a form made with the designer, or a
+  small game (a drawing and a timer); File ▸ Open Example copies an example into your projects folder
   (`~/Documents/Almanac Projects`). Lua and C examples come from the OS's SDK; Rust
   examples from the Almanac Rust SDK your `cargo-pda` belongs to (its `examples/` and
   `tests/` apps, found with `cargo pda sdk`; the copy uses that SDK's `pda` crate, like

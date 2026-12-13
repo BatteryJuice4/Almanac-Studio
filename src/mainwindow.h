@@ -76,6 +76,8 @@ class MainWindow : public QMainWindow
     // Opens a package file (relative path): forms the designer made open in it, unless
     // asText; returns the text editor, or nullptr for a form or on failure.
     CodeEditor *openFile(const QString &rel, bool asText = false);
+    void newProject();
+    void lookForNewVersion(); // once a week, if the user wants that (newversion.h)
     FormDesigner *openForm(const QString &rel); // forms/<name>.form (or an old form's .lua)
     // Opens the app's code at control `index`'s handler, adding it first if it's missing.
     void tellConnected(FormDesigner *d); // whether the app uses the form
@@ -138,9 +140,10 @@ class MainWindow : public QMainWindow
     friend class TestAi;
     class McpListener *mcpListen_ = nullptr;
     class QLabel *aiLabel_ = nullptr;
+    class NewVersion *newVersion_ = nullptr;
+    class QLabel *versionLabel_ = nullptr; // "Studio 0.8 is out"
     void updateAiLabel();
     void buildMenus();
-    void newProject();
     void chooseProject();
     void openExample();
     class ProjectManager *manager_;

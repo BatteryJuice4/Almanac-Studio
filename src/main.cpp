@@ -109,7 +109,7 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     QApplication::setOrganizationName("Almanac");
     QApplication::setApplicationName("Almanac Studio");
-    QApplication::setApplicationVersion("0.7");
+    QApplication::setApplicationVersion(STUDIO_VERSION);
 
     QCommandLineParser cli;
     cli.setApplicationDescription("The app-making tool for the Almanac handheld.");
@@ -128,7 +128,7 @@ int main(int argc, char **argv)
     QCommandLineOption wsOpt("workspace", "Show a workspace: design, script, device or guide.", "name");
     QCommandLineOption themeOpt("theme", "Use this theme for this run: dark, light or system.", "name");
     QCommandLineOption exampleOpt("example", "Open an example's copy (its folder, or tally.pda).", "folder");
-    QCommandLineOption showOpt("show", "Show Project Settings (icon, details), Build Tools (buildtools), On Every Screen (screens) or Preferences (preferences) for the screenshot.",
+    QCommandLineOption showOpt("show", "Show Project Settings (icon, details), Build Tools (buildtools), On Every Screen (screens) New Project (newproject) or Preferences (preferences) for the screenshot.",
                                "dialog");
     QCommandLineOption selectOpt("select", "Choose this control in the form --open opened.", "name");
     QCommandLineOption handlerOpt("handler", "Go to the handler of this control of the form --open opened.",
@@ -159,6 +159,9 @@ int main(int argc, char **argv)
         w.setPanel(cli.value(panelOpt));
     }
     w.show();
+    if (!cli.isSet(shotOpt)) {
+        w.lookForNewVersion(); // if the user wants that
+    }
     QString project = cli.positionalArguments().value(0);
     if (project.isEmpty() && !cli.isSet(shotOpt) && QSettings().value("ui/openLast", false).toBool()) {
         project = QSettings().value("lastProject").toString();
@@ -239,6 +242,8 @@ int main(int argc, char **argv)
                     w.showScreens();
                 } else if (show == "preferences") {
                     w.showPreferences(); // modal: the screenshot is taken while it's open
+                } else if (show == "newproject") {
+                    w.newProject();
                 } else if (show == "icon") {
                     w.editIcon();
                 } else {

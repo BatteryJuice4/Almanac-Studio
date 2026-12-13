@@ -21,6 +21,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
+#include "newversion.h"
 #include "pbmicon.h"
 #include "project.h"
 #include "theme.h"
@@ -260,9 +261,37 @@ ProjectManager::ProjectManager(QWidget *parent) : QWidget(parent)
     main->setContentsMargins(24, 18, 24, 18);
     main->addWidget(title);
     main->addSpacing(8);
+    if (!NewVersion::asked()) {
+        main->addWidget(askAboutVersions());
+    }
     main->addLayout(body, 1);
     connect(Theme::instance(), &Theme::changed, this, &ProjectManager::refresh);
     fill();
+}
+
+// The one question of the first start: a row above the projects that waits for an answer.
+QWidget *ProjectManager::askAboutVersions()
+{
+    auto *box = new QFrame;
+    box->setObjectName("ask-versions");
+    box->setFrameShape(QFrame::StyledPanel);
+    auto *text = new QLabel(tr("May Studio look for a newer version once a week? It asks GitHub, and sends nothing "
+                               "about you, your computer or your apps."));
+    text->setWordWrap(true);
+    auto *yes = new QPushButton(tr("Yes, Look"));
+    auto *no = new QPushButton(tr("No"));
+    auto *row = new QHBoxLayout(box);
+    row->addWidget(text, 1);
+    row->addWidget(yes);
+    row->addWidget(no);
+    for (QPushButton *b : {yes, no}) {
+        connect(b, &QPushButton::clicked, this, [this, box, on = b == yes]() {
+            NewVersion::setWanted(on);
+            box->hide();
+            emit versionsAnswered();
+        });
+    }
+    return box;
 }
 
 void ProjectManager::refresh()

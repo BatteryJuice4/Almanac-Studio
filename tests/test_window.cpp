@@ -4,7 +4,11 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QDockWidget>
+#include <QComboBox>
+#include <QDialog>
+#include <QLabel>
 #include <QLineEdit>
+#include <QTimer>
 #include <QListWidget>
 #include <QPushButton>
 #include <QTreeWidget>
@@ -16,6 +20,7 @@
 
 #include "codeeditor.h"
 #include "findwidgets.h"
+#include "formdesigner.h"
 #include "mainwindow.h"
 #include "project.h"
 #include "simdevice.h"
@@ -34,6 +39,7 @@ class TestWindow : public QObject
     {
         QSettings().clear();
     }
+    void starter();
     void window();
     void newcomer();
 };
@@ -78,6 +84,39 @@ void TestWindow::newcomer()
         return false;
     };
     QTRY_VERIFY_WITH_TIMEOUT(said(), 10000);
+}
+
+// File ▸ New Project with a starter: its picture, and its form opened in the designer.
+void TestWindow::starter()
+{
+    QTemporaryDir tmp;
+    MainWindow w;
+    w.show();
+    QTimer::singleShot(200, &w, [&]() {
+        auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        QVERIFY(d);
+        auto *list = d->findChild<QListWidget *>("starter");
+        auto *picture = d->findChild<QLabel *>("starter-picture");
+        QVERIFY(list && picture && list->count() == 4);
+        const QImage first = picture->pixmap().toImage();
+        QVERIFY(!first.isNull());
+        list->setCurrentRow(2);
+        QVERIFY(picture->pixmap().toImage() != first);
+        auto *lang = d->findChild<QComboBox *>("language");
+        lang->setCurrentIndex(3); // a plugin brings its own files
+        QVERIFY(!list->isEnabled());
+        lang->setCurrentIndex(0);
+        QVERIFY(list->isEnabled());
+        for (QLineEdit *e : d->findChildren<QLineEdit *>()) {
+            if (e->text().contains("Almanac Projects")) {
+                e->setText(tmp.path());
+            }
+        }
+        d->accept();
+    });
+    w.newProject();
+    QVERIFY(QFileInfo::exists(tmp.path() + "/myapp.pda/forms/main.lua"));
+    QVERIFY(qobject_cast<FormDesigner *>(w.currentTab()));
 }
 
 void TestWindow::window()

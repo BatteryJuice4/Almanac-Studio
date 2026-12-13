@@ -3,7 +3,7 @@
 # It embeds the device's own simulator (the OS repo's sim/simlib.h) so apps run exactly
 # as they do on the device, and checks Lua with the device's own Lua.
 cmake_minimum_required(VERSION 3.21)
-project(almanac_studio VERSION 0.1.0 LANGUAGES C CXX)
+project(almanac_studio VERSION 0.7.0 LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -83,6 +83,7 @@ add_library(studio_core STATIC
     src/packagecheck.cpp
     src/langfiles.cpp
     src/form.cpp
+    src/starters.cpp
     src/guide.cpp
     src/nativebuild.cpp
     src/pdafile.cpp
@@ -90,6 +91,7 @@ add_library(studio_core STATIC
     src/pluginpackage.cpp
     src/pluginstore.cpp
     src/storeclient.cpp
+    src/newversion.cpp
     src/examples.cpp
     src/formcode.cpp
     src/lsp.cpp
@@ -174,16 +176,17 @@ target_compile_options(almanac-device PRIVATE -Wall -Wextra -Wno-missing-field-i
 if(NOT MSVC AND NOT APPLE)
     target_link_options(almanac-device PRIVATE -s)
 endif()
+target_compile_definitions(almanac-studio PRIVATE STUDIO_VERSION="${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}")
 add_dependencies(almanac-studio almanac-device)
 
 # ---- Tests -------------------------------------------------------------------------------
 enable_testing()
 find_package(Qt6 COMPONENTS Test)
 if(Qt6Test_FOUND)
-    foreach(t test_project test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode test_lsp test_apptests test_search test_buildtools test_window test_mcp test_ai test_screens test_luacode test_rename test_git test_perf test_gdb test_plugins)
+    foreach(t test_project test_starters test_newversion test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode test_lsp test_apptests test_search test_buildtools test_window test_mcp test_ai test_screens test_luacode test_rename test_git test_perf test_gdb test_plugins)
         add_executable(${t} tests/${t}.cpp)
         target_link_libraries(${t} PRIVATE studio_ui Qt6::Test)
-        target_compile_definitions(${t} PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")
+        target_compile_definitions(${t} PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}" ALMANAC_STUDIO_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
         add_test(NAME ${t} COMMAND ${t})
     endforeach()
     # the runs are Studio's own --run-test processes
@@ -195,7 +198,7 @@ if(Qt6Test_FOUND)
     add_dependencies(test_plugins almanac-studio)
     target_compile_definitions(test_screens PRIVATE STUDIO_BIN="$<TARGET_FILE:almanac-studio>")
     add_dependencies(test_screens almanac-studio)
-    foreach(t test_native test_perf test_gdb test_window)
+    foreach(t test_native test_starters test_perf test_gdb test_window)
         add_dependencies(${t} almanac-device) # it runs the C and Rust apps
     endforeach()
 endif()

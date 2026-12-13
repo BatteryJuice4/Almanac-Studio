@@ -40,8 +40,10 @@ class ProjectManager : public QWidget
     void newProject();
     void browse();
     void openExample(const QString &dir); // an example's folder (examples.h)
+    void versionsAnswered();              // whether Studio may look for new versions
 
   private:
+    QWidget *askAboutVersions();
     void fill();
     void updateButtons();
     void updatePreview(); // the chosen example's pictures

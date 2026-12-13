@@ -99,6 +99,8 @@
 #include "buildtoolsdialog.h"
 #include "simlib.h"
 #include "simview.h"
+#include "starters.h"
+#include "newversion.h"
 #include "langfiles.h"
 #include "theme.h"
 #include "projectsettings.h"
@@ -428,6 +430,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     center_->addWidget(manager_);
     connect(manager_, &ProjectManager::openProject, this, [this](const QString &d) { openProject(d); });
     connect(manager_, &ProjectManager::newProject, this, &MainWindow::newProject);
+    connect(manager_, &ProjectManager::versionsAnswered, this, &MainWindow::lookForNewVersion);
     connect(manager_, &ProjectManager::showGuide, this, [this](const QString &page) { showGuide(page); });
     connect(manager_, &ProjectManager::browse, this, &MainWindow::chooseProject);
     connect(manager_, &ProjectManager::openExample, this, [this](const QString &d) { openExampleNamed(d); });
@@ -682,6 +685,19 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     aiLabel_ = new QLabel(this);
     aiLabel_->hide();
     statusBar()->addPermanentWidget(aiLabel_);
+    versionLabel_ = new QLabel(this);
+    versionLabel_->setObjectName("new-version");
+    versionLabel_->setOpenExternalLinks(true);
+    versionLabel_->hide();
+    statusBar()->addPermanentWidget(versionLabel_);
+    newVersion_ = new NewVersion(this);
+    connect(newVersion_, &NewVersion::found, this, [this](const QString &version, const QUrl &page) {
+        versionLabel_->setText(QString("<a href=\"%1\">%2</a>")
+                                   .arg(page.toString(QUrl::FullyEncoded).toHtmlEscaped(),
+                                        tr("Studio %1 is out").arg(version.toHtmlEscaped())));
+        versionLabel_->setToolTip(tr("What's new, and where to get it (you have %1)").arg(QApplication::applicationVersion()));
+        versionLabel_->show();
+    });
     mcp_ = new McpServer(this);
     mcpTools_ = new StudioTools(this, mcp_);
     connect(mcp_, &McpServer::toolCalled, this, [this](const QString &client, const QString &tool) {
@@ -1193,6 +1209,11 @@ void MainWindow::buildMenus()
     updateDebugActions();
 }
 
+void MainWindow::lookForNewVersion()
+{
+    newVersion_->lookIfDue();
+}
+
 void MainWindow::showPreferences()
 {
     QDialog d(this);
@@ -1215,6 +1236,45 @@ void MainWindow::showPreferences()
     tidy->setChecked(QSettings().value("editor/formatOnSave", false).toBool());
     connect(tidy, &QCheckBox::toggled, &d, [](bool on) { QSettings().setValue("editor/formatOnSave", on); });
     form->addRow(tr("Editor:"), tidy);
+
+    auto *news = new QCheckBox(tr("Look for a newer Studio once a week"), &d);
+    news->setObjectName("look-for-versions");
+    news->setToolTip(tr("Asks GitHub; sends nothing about you, your computer or your apps. Nothing is installed "
+                        "by itself."));
+    news->setChecked(NewVersion::wanted());
+    connect(news, &QCheckBox::toggled, &d, [this](bool on) {
+        NewVersion::setWanted(on);
+        lookForNewVersion();
+    });
+    auto *nowB = new QPushButton(tr("Look Now"), &d);
+    nowB->setAutoDefault(false);
+    auto *newsRow = new QHBoxLayout;
+    newsRow->addWidget(news, 1);
+    newsRow->addWidget(nowB);
+    form->addRow(tr("New versions:"), newsRow);
+    auto *newsSaid = new QLabel(&d);
+    newsSaid->setWordWrap(true);
+    newsSaid->setOpenExternalLinks(true);
+    newsSaid->hide();
+    form->addRow(QString(), newsSaid);
+    connect(nowB, &QPushButton::clicked, &d, [this, nowB, newsSaid]() {
+        nowB->setEnabled(false);
+        newsSaid->setText(tr("Asking GitHub..."));
+        newsSaid->show();
+        newVersion_->look();
+    });
+    const auto said = [nowB, newsSaid](const QString &text) {
+        nowB->setEnabled(true);
+        newsSaid->setText(text);
+        newsSaid->show();
+    };
+    connect(newVersion_, &NewVersion::none, &d, [said]() {
+        said(tr("You have the newest version, %1.").arg(QApplication::applicationVersion()));
+    });
+    connect(newVersion_, &NewVersion::failed, &d, [said](const QString &why) {
+        said(tr("Could not look: %1").arg(why.toHtmlEscaped()));
+    });
+    connect(newVersion_, &NewVersion::found, &d, [this, said]() { said(versionLabel_->text()); });
 
     // AI programs (docs/ai.md): any program that speaks MCP; none is favoured.
     auto *ai = new QGroupBox(tr("AI"), &d);
@@ -2134,19 +2194,58 @@ void MainWindow::newProject()
         }
     });
     form->addRow(tr("In folder:"), whereRow);
-    form->addRow(tr("Start from:"), lang);
+    form->addRow(tr("Made in:"), lang);
+    // What it starts from (starters.h), with a picture of the one chosen. Plugins and
+    // templates bring their own files.
+    auto *start = new QListWidget;
+    start->setObjectName("starter");
+    for (const Starter &s : starters()) {
+        auto *it = new QListWidgetItem(s.name, start);
+        it->setData(Qt::UserRole, s.id);
+        it->setToolTip(s.about);
+    }
+    start->setCurrentRow(0);
+    start->setMinimumHeight(start->sizeHintForRow(0) * start->count() + 2 * start->frameWidth());
+    auto *about = new QLabel;
+    about->setWordWrap(true);
+    about->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    auto *picture = new QLabel;
+    picture->setObjectName("starter-picture");
+    picture->setFixedSize(242, 242);
+    picture->setFrameShape(QFrame::Box);
+    picture->setAccessibleName(tr("What it looks like"));
+    auto *startBox = new QWidget;
+    startBox->setMinimumHeight(picture->height());
+    auto *startRow = new QHBoxLayout(startBox);
+    startRow->setContentsMargins(0, 0, 0, 0);
+    auto *startText = new QVBoxLayout;
+    startText->addWidget(start);
+    startText->addWidget(about, 1);
+    startRow->addLayout(startText, 1);
+    startRow->addWidget(picture);
+    form->addRow(tr("Start from:"), startBox);
+    const auto showStarter = [=]() {
+        const Starter &s = starters().at(qMax(0, start->currentRow()));
+        about->setText(s.about);
+        picture->setPixmap(QPixmap(s.picture));
+    };
+    connect(start, &QListWidget::currentRowChanged, &dlg, showStarter);
+    showStarter();
     auto *said = new QLabel; // where it goes, or what is wrong
     said->setObjectName("new-said");
+    said->setMinimumHeight(2 * said->fontMetrics().lineSpacing()); // a long folder takes two lines
     said->setWordWrap(true);
     said->setTextFormat(Qt::PlainText);
     form->addRow(said);
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     bb->button(QDialogButtonBox::Ok)->setText(tr("Create"));
     form->addRow(bb);
-    dlg.setMinimumWidth(460);
+    dlg.setMinimumWidth(560);
     name->selectAll();
     const auto look = [=]() {
-        const bool plugin = lang->currentData().typeId() != QMetaType::QString && lang->currentData().toInt() < 0;
+        const bool files = lang->currentData().typeId() == QMetaType::QString;
+        const bool plugin = !files && lang->currentData().toInt() < 0;
+        startBox->setEnabled(!files && !plugin);
         const QString folder = where->text().trimmed() + "/" + id->text() + (plugin ? "" : ".pda");
         QString bad;
         if (name->text().trimmed().isEmpty()) {
@@ -2184,14 +2283,17 @@ void MainWindow::newProject()
                           ? Project::createFrom(from.toString(), where->text(), id->text(), name->text(), &p, &err)
                       : from.toInt() < 0
                           ? Project::createPlugin(where->text(), id->text(), name->text(), &p, &err)
-                          : Project::create(where->text(), id->text(), name->text(), &p, &err,
-                                            Project::Lang(from.toInt()));
+                          : createFromStarter(start->currentItem()->data(Qt::UserRole).toString(), where->text(),
+                                              id->text(), name->text(), &p, &err, Project::Lang(from.toInt()));
     QApplication::restoreOverrideCursor();
     if (!made) {
         QMessageBox::warning(this, tr("New Project"), err);
         return;
     }
     openProject(p.dir);
+    if (QFileInfo::exists(p.path("forms/main.form"))) {
+        openForm("forms/main.form"); // a starter's form: it is what there is to change
+    }
 }
 
 void MainWindow::chooseProject()

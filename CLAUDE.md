@@ -426,4 +426,15 @@ name in Studio's code; every AI, Claude included, is a provider plugin or an MCP
       that shows limits how small the window may be. `test_window` `newcomer`,
       `test_luacode` `hints`, `test_formcode` `connects`. Ideas that need the user's word:
       `docs/suggestions.md`.
+- [x] Starters (user, 2026-12-12): New Project starts from an empty app, a list kept on the
+      card, a form with handlers, or a drawing with a timer, in Lua, C and Rust: `starters/`
+      (its layout is in `src/starters.h`), put over the language's new project, the form's code
+      made then. `tests/test_starters.cpp` builds and runs all twelve and compares the three
+      languages' screens; after changing one, run it with `ALMANAC_UPDATE_PICTURES=1` and look
+      at `starters/*/picture.png`. Found by them: a C form's text fields couldn't be read by
+      the app (now `main_name_text`, in the form's header).
+- [x] New versions (user, 2026-12-12): `src/newversion.{h,cpp}` asks GitHub's latest release once
+      a week, only after a yes on the start page or in Preferences (`updates/look`); it sends
+      the name Almanac-Studio and nothing else. A release's tag is `v<version>`; the version is
+      `project(... VERSION)` in CMakeLists.txt.
 - [ ] Windows and macOS (port the simulator's POSIX bits; CI).

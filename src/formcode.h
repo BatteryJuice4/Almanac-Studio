@@ -29,6 +29,8 @@ QByteArray formToRust(const Form &form, const QString &name);
 // The C names: MAIN_PLUS (ids), main_form_create(), main_form_control(), on_plus_tapped().
 QString cIdName(const QString &form, const QString &control);
 QString cHandler(const QString &handler);
+// main_name_text: the buffer with a field's text.
+QString cFieldText(const QString &form, const QString &control);
 
 // The files a form's code goes in, package-relative, for a project's language.
 QStringList formCodeFiles(Project::Lang lang, const QString &name);

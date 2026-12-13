@@ -336,8 +336,8 @@ void Writer::control(const FormControl &x)
         if (k == "field") {
             int max = qBound(1, num(x, "max", 100), 8192);
             QByteArray t = text.toUtf8().left(max);
-            QString buf = x.name.toLower() + "_text";
-            cStatics << QString("static char %1[%2] = %3;")
+            QString buf = cFieldText(name, x.name);
+            cStatics << QString("char %1[%2] = %3;")
                             .arg(buf)
                             .arg(max + 1)
                             .arg(cString(QString::fromUtf8(t)));
@@ -713,6 +713,11 @@ QString cIdName(const QString &form, const QString &control)
     return form.toUpper() + "_" + control;
 }
 
+QString cFieldText(const QString &form, const QString &control)
+{
+    return form + "_" + control.toLower() + "_text";
+}
+
 QString cHandler(const QString &handler)
 {
     return "on_" + handler;
@@ -754,8 +759,14 @@ FormCode formToC(const Form &form, const QString &name)
                          .arg(cHandler(c.handlerName()), handlerArgs(e, false), c.name);
         }
     }
-    QStringList cbDecls;
+    QStringList cbDecls, texts;
     for (const FormControl &c : form.controls) {
+        if (c.kind == "field") {
+            texts << QString("extern char %1[%2]; /* %3 */")
+                         .arg(cFieldText(name, c.name))
+                         .arg(qBound(1, c.prop("max").toInt(), 8192) + 1)
+                         .arg(c.name);
+        }
         if (c.kind == "gadget") {
             QString fn = c.prop("draw").toString().isEmpty() ? "draw_" + c.name.toLower()
                                                              : c.prop("draw").toString();
@@ -769,6 +780,9 @@ FormCode formToC(const Form &form, const QString &name)
                                "        void *ctx);")
                            .arg(fn);
         }
+    }
+    if (!texts.isEmpty()) {
+        h += "\n/* What is in the text fields now (pda_ctl_set_text() changes it). */\n" + texts.join('\n') + "\n";
     }
     if (!decls.isEmpty() || !cbDecls.isEmpty()) {
         h += "\n/* The handlers it calls: write the ones you need in your code (the others do\n"
@@ -861,7 +875,7 @@ QByteArray formToRust(const Form &form, const QString &name)
     r += "/// Makes the form's controls: call `forms::" + name +
          "::create::<YourApp>()?` from `start`.\n";
     r += "#[allow(non_snake_case)]\npub fn create<A: Events>() -> pda::Result<()> {\n";
-    r += "    let s = pda::screen();\n    let (W, H) = (s.width, s.height);\n";
+    r += "    let s = pda::screen();\n    let (W, H) = (s.width, s.height);\n    let _ = (W, H);\n";
     if (!form.title.isEmpty()) {
         r += QString("    pda::title(%1);\n").arg(rustString(form.title));
     }
