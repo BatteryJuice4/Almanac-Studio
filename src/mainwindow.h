@@ -77,6 +77,13 @@ class MainWindow : public QMainWindow
     // asText; returns the text editor, or nullptr for a form or on failure.
     CodeEditor *openFile(const QString &rel, bool asText = false);
     void newProject();
+    // The first-app lesson (lesson.h): goes on with the one begun, or makes its project in
+    // `parent` (the projects folder).
+    bool startLesson(const QString &parent = QString());
+    class LessonPanel *lesson() const
+    {
+        return lesson_;
+    }
     void lookForNewVersion(); // once a week, if the user wants that (newversion.h)
     FormDesigner *openForm(const QString &rel); // forms/<name>.form (or an old form's .lua)
     // Opens the app's code at control `index`'s handler, adding it first if it's missing.
@@ -223,6 +230,8 @@ class MainWindow : public QMainWindow
     // The Tests dock (testspanel.h): runs build a native app first; a recording starts the
     // app on a fresh device.
     class TestsPanel *tests_ = nullptr;
+    class LessonPanel *lesson_ = nullptr;
+    void showLesson();
     void runTests(const QStringList &names, bool updateRefs);
     void showDock(const char *name);
     // Finding (findwidgets.h): the editor's find bar, Find in Files, the command palette.

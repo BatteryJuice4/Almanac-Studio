@@ -144,6 +144,9 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   **Go to Line** (Ctrl+G). The **command palette** (Ctrl+Shift+P) runs any menu command
   when you type part of its name. **Go to File** (Ctrl+P) opens a project file the same
   way, and `:` and a number in it go to that line.
+- **Your First App** (on the start page; Help ▸ First App Lesson) makes a small counting app with
+  you in nine steps. The Lesson panel says what to write, ticks off what is done as you type,
+  run and tap, and can do a step for you. It goes on where you left it.
 - **Tests** (2026-12-11): the Tests tab records a test while you use the app. **Record**
   asks for a name, then starts the app on a fresh device. What you do is written down as
   the SDK's test script (`tap`, `stroke`, `down`/`up` for a hold, `key`, a `wait` for a

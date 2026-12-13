@@ -304,6 +304,10 @@ name in Studio's code; every AI, Claude included, is a provider plugin or an MCP
       sets colour. A recording starts the app on an erased device (native apps after
       their build), and its pictures come from playing it back. `SimDevice` drops a stale
       `runningChanged(false)` from a run that was restarted. `test_apptests`.
+- [x] First App Lesson (user, 2026-12-13): `lesson.{h,cpp}`, a dock shown only while the lesson's
+      project is open; text and checks in `lessons/first-app/steps.md`, main.lua after each step
+      in `N.lua` (the test holds every quoted line to it, and plays the whole lesson in the
+      window). Started from the Project Manager's Your First App and Help. `test_lesson`.
 - [x] Speed figures in tests and Fill the Card (user, 2026-12-13): `testspeed.{h,cpp}`, the
       file `tests/ref/<name>.speed` (its format in the header; steps matched by their text;
       instructions compared only on the same kind of computer, else the device's estimated ms,

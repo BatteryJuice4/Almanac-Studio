@@ -38,6 +38,7 @@ class ProjectManager : public QWidget
     void showGuide(const QString &page);
     void openProject(const QString &dir);
     void newProject();
+    void firstApp(); // the lesson (lesson.h)
     void browse();
     void openExample(const QString &dir); // an example's folder (examples.h)
     void versionsAnswered();              // whether Studio may look for new versions

@@ -100,6 +100,7 @@
 #include "buildtoolsdialog.h"
 #include "simlib.h"
 #include "simview.h"
+#include "lesson.h"
 #include "starters.h"
 #include "newversion.h"
 #include "langfiles.h"
@@ -432,6 +433,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(manager_, &ProjectManager::openProject, this, [this](const QString &d) { openProject(d); });
     connect(manager_, &ProjectManager::newProject, this, &MainWindow::newProject);
     connect(manager_, &ProjectManager::versionsAnswered, this, &MainWindow::lookForNewVersion);
+    connect(manager_, &ProjectManager::firstApp, this, [this]() { startLesson(); });
     connect(manager_, &ProjectManager::showGuide, this, [this](const QString &page) { showGuide(page); });
     connect(manager_, &ProjectManager::browse, this, &MainWindow::chooseProject);
     connect(manager_, &ProjectManager::openExample, this, [this](const QString &d) { openExampleNamed(d); });
@@ -556,6 +558,20 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     });
     tests_ = new TestsPanel(device_, this);
     dock("tests", tr("Tests"), tests_);
+    lesson_ = new LessonPanel(this);
+    dock("lesson", tr("Lesson"), lesson_);
+    lesson_->setSource([this]() { return sourceText("main.lua"); });
+    connect(lesson_, &LessonPanel::showGuide, this, [this](const QString &page) { showGuide(page); });
+    connect(lesson_, &LessonPanel::useCode, this, [this](const QString &lua) {
+        if (CodeEditor *ed = openFile("main.lua", true)) {
+            ed->replaceText(lua);
+        }
+    });
+    connect(device_, &SimDevice::penSent, lesson_, [this](int what) {
+        if (what == SimDevice::PenUp) {
+            lesson_->deviceTapped();
+        }
+    });
     perf_ = new PerfPanel(device_, this);
     dock("perf", tr("Memory and Speed"), perf_);
     makeGit();
@@ -1113,6 +1129,8 @@ void MainWindow::buildMenus()
     QMenu *help = menuBar()->addMenu(tr("&Help"));
     help->addAction(tr("Guide (Making Apps for Almanac)"), QKeySequence(Qt::CTRL | Qt::Key_F1),
                     this, [this]() { showGuide(); });
+    help->addAction(tr("&First App Lesson"), this, [this]() { startLesson(); })
+        ->setToolTip(tr("Makes a small app with you, step by step"));
     help->addAction(tr("Lua API Reference"), this, [this]() { showGuide("reference.md"); });
     help->addAction(tr("&Build Tools..."), this, [this]() { showBuildTools(); })
         ->setToolTip(tr("The tools C and Rust apps need: found, or how to install them"));
@@ -2156,6 +2174,43 @@ QString MainWindow::projectsFolder() const
     return d;
 }
 
+bool MainWindow::startLesson(const QString &parent)
+{
+    const QString begun = LessonPanel::begunIn();
+    if (project_.isOpen() && QDir::cleanPath(project_.dir) == begun) {
+        setWorkspace(Script);
+        showLesson();
+        return true;
+    }
+    if (!confirmUnsaved()) {
+        return false;
+    }
+    if (!begun.isEmpty()) {
+        return openProject(begun);
+    }
+    Project p;
+    QString err;
+    if (!LessonPanel::create(parent.isEmpty() ? projectsFolder() : parent, &p, &err)) {
+        QMessageBox::warning(this, tr("First App Lesson"), err);
+        return false;
+    }
+    return openProject(p.dir);
+}
+
+// Beside Files, wide enough to read, with the code and the device in view.
+void MainWindow::showLesson()
+{
+    QDockWidget *d = docks_["lesson"];
+    addDockWidget(Qt::LeftDockWidgetArea, d);
+    docks_["files"]->show();
+    tabifyDockWidget(docks_["files"], d);
+    d->show();
+    d->raise();
+    QTimer::singleShot(0, this, [this]() { // once it has its place
+        resizeDocks({docks_["lesson"], docks_["device"]}, {430, 290}, Qt::Horizontal);
+    });
+}
+
 void MainWindow::newProject()
 {
     QDialog dlg(this);
@@ -2452,6 +2507,12 @@ bool MainWindow::openProject(const QString &dir)
         aiPanel_->setProject(p.dir);
     }
     refreshProblems();
+    lesson_->setProject(p);
+    if (lesson_->isOn()) {
+        showLesson();
+    } else {
+        docks_["lesson"]->hide();
+    }
     tellPlugins("project", p.id);
     QSettings().setValue("lastProject", p.dir);
     updateTitle();
@@ -3916,6 +3977,7 @@ bool MainWindow::startOnDevice()
     }
     device_->start(project_.id, panel_->currentData().toString(), color_->isChecked());
     perf_->begin(project_);
+    lesson_->appStarted();
     view_->setFocus();
     if (!recordName_.isEmpty()) { // Tests > Record: from the app's first screen
         tests_->beginRecording(recordName_, panel_->currentData().toString(), color_->isChecked());
@@ -4629,6 +4691,7 @@ void MainWindow::showError(const QString &file, int line, const QString &message
 {
     const QString hint = luaHint(message, CodeEditor::apiNames());
     errorShown_ = true;
+    lesson_->appFailed();
     if (CodeEditor *ed = openFile(file, true)) {
         ed->markError(line, hint.isEmpty() ? message : message + "\n" + hint);
         if (line > 0) {

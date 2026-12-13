@@ -61,7 +61,7 @@ void TestWindow::newcomer()
     auto *learn = w.findChild<QPushButton *>("first-app");
     auto *back = w.findChild<QPushButton *>("manager-back");
     QVERIFY(learn && back && learn->isVisible());
-    learn->click(); // without a project
+    w.showGuide("tutorial.md"); // without a project
     QVERIFY(back->isVisible());
     back->click();
     QVERIFY(learn->isVisible() && !back->isVisible());

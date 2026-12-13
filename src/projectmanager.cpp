@@ -199,8 +199,8 @@ ProjectManager::ProjectManager(QWidget *parent) : QWidget(parent)
     side->addSpacing(16);
     auto *learn = button(tr("&Your First App"), Theme::Guide);
     learn->setObjectName("first-app");
-    learn->setToolTip(tr("The guide, at the chapter that makes a small app step by step"));
-    connect(learn, &QPushButton::clicked, this, [this]() { emit showGuide("tutorial.md"); });
+    learn->setToolTip(tr("A lesson: makes a small app with you, step by step"));
+    connect(learn, &QPushButton::clicked, this, &ProjectManager::firstApp);
     side->addWidget(learn);
     side->addStretch(1);
 

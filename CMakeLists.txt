@@ -142,6 +142,7 @@ add_library(studio_ui STATIC
     src/terminalview.cpp
     src/ptyshell.cpp
     src/testspanel.cpp
+    src/lesson.cpp
     src/findwidgets.cpp
     src/buildtoolsdialog.cpp
     src/mcptools.cpp
@@ -162,7 +163,7 @@ if(UNIX AND NOT APPLE)
     target_link_libraries(studio_ui PUBLIC util) # forkpty (the Terminal dock)
 endif()
 target_compile_options(studio_ui PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
-target_compile_definitions(studio_ui PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}")
+target_compile_definitions(studio_ui PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}" ALMANAC_STUDIO_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 
 # ---- The app ---------------------------------------------------------------------------
 add_executable(almanac-studio src/main.cpp)
@@ -185,7 +186,7 @@ add_dependencies(almanac-studio almanac-device)
 enable_testing()
 find_package(Qt6 COMPONENTS Test)
 if(Qt6Test_FOUND)
-    foreach(t test_project test_starters test_newversion test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode test_lsp test_apptests test_search test_buildtools test_window test_mcp test_ai test_screens test_luacode test_rename test_git test_perf test_gdb test_plugins)
+    foreach(t test_project test_starters test_newversion test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode test_lsp test_apptests test_search test_buildtools test_window test_lesson test_mcp test_ai test_screens test_luacode test_rename test_git test_perf test_gdb test_plugins)
         add_executable(${t} tests/${t}.cpp tests/testenv.cpp)
         target_link_libraries(${t} PRIVATE studio_ui Qt6::Test)
         target_compile_definitions(${t} PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}" ALMANAC_STUDIO_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

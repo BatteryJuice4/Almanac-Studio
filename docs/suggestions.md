@@ -3,7 +3,8 @@
 Ideas for Almanac Studio that came up while working, which need the user's yes first: they are
 big, cost money, reach the network, or change a file format. **Nothing here is built.** The user went
 over the list on 2026-12-12 (the OS's `docs/decisions.md`): downloads are agreed and come once the Windows and macOS builds are green; the rest is for later. On 2026-12-13 the user said yes to
-5 to 8 as well (5, speed figures in tests, and 6, Fill the Card, are built and gone from here). The OS's
+5 to 8 as well (5, speed figures in tests, 6, Fill the Card, and 8, the first-app lesson, are built and
+gone from here). The OS's
 and Desktop's are in those repositories' own `docs/suggestions.md`.
 
 ## 1. Run on a real Almanac over USB (2026-12-12)
@@ -50,11 +51,3 @@ A bar under the device with the last minute's screens and events; a click shows 
 variables were then. For "it was right a moment ago".
 
 **Needs your yes for:** a big piece of work, and for Lua only. **My advice:** later.
-
-## 8. A first app, step by step, inside Studio (2026-12-13)
-
-The guide's first chapter as a lesson: Studio says what to do next, looks whether it is done, and
-goes on. For people who never made an app.
-
-**Needs your yes for:** the text's tone and the app it makes. **My advice:** yes, once people can
-download Studio.

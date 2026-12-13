@@ -242,6 +242,8 @@ int main(int argc, char **argv)
                     w.showScreens();
                 } else if (show == "preferences") {
                     w.showPreferences(); // modal: the screenshot is taken while it's open
+                } else if (show == "lesson") {
+                    w.startLesson();
                 } else if (show == "newproject") {
                     w.newProject();
                 } else if (show == "icon") {
