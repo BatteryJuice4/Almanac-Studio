@@ -304,6 +304,12 @@ name in Studio's code; every AI, Claude included, is a provider plugin or an MCP
       sets colour. A recording starts the app on an erased device (native apps after
       their build), and its pictures come from playing it back. `SimDevice` drops a stale
       `runningChanged(false)` from a run that was restarted. `test_apptests`.
+- [x] Speed figures in tests and Fill the Card (user, 2026-12-13): `testspeed.{h,cpp}`, the
+      file `tests/ref/<name>.speed` (its format in the header; steps matched by their text;
+      instructions compared only on the same kind of computer, else the device's estimated ms,
+      less strictly). Slower is a warning, never a failure. The costs come from
+      `simlib_host_t.work` with the script's `line`. `fillcard.{h,cpp}`: always the same
+      made-up records; the device must be off. `test_apptests`.
 - [x] Code help over LSP (user, 2026-12-11): `lsp.{h,cpp}` (`LspClient`: JSON-RPC over
       stdio, whole-text sync, completion / definition / hover / publishDiagnostics; lines
       from 1, columns UTF-16 from 0), one per C or Rust project (`MainWindow::startCodeHelp`;

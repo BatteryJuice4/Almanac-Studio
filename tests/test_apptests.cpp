@@ -4,12 +4,16 @@
 // STUDIO_SHOT_DIR=<folder> saves the Tests panel and the compare dialog as pictures.
 #include <QDir>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QProcess>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTreeWidget>
 
 #include "apptests.h"
+#include "fillcard.h"
 #include "simdevice.h"
 #include "testspanel.h"
 
@@ -63,6 +67,9 @@ class TestAppTests : public QObject
     void recorder();
     void runner();
     void recordAndPlay();
+    void speedFigures();
+    void slowerApp();
+    void fullCard();
 };
 
 void TestAppTests::recorder()
@@ -229,6 +236,143 @@ void TestAppTests::recordAndPlay()
     QCOMPARE(done.last().at(0).toInt(), 1);
     QCOMPARE(done.last().at(1).toInt(), 0);
     dev.stop();
+}
+
+// testspeed.h on its own: the file, steps found again, what counts as slower.
+void TestAppTests::speedFigures()
+{
+    QTemporaryDir tmp;
+    TestSpeed was{"x", {{0, "(start)", 1000, 100, 40}, {2, "tap 1 1", 100, 10, 5}, {3, "tap 1 1", 900, 90, 0}}};
+    QVERIFY(writeSpeed(tmp.path() + "/a.speed", "a", was));
+    TestSpeed back;
+    QVERIFY(readSpeed(tmp.path() + "/a.speed", &back));
+    QCOMPARE(back.machine, QString("x"));
+    QCOMPARE(back.steps.size(), 3);
+    QCOMPARE(back.steps[2].step, QString("tap 1 1"));
+    QCOMPARE(back.steps[2].kinstr, 900.0);
+    QVERIFY(slowerSteps(back, was).isEmpty());
+
+    // the clock says slower, the instructions don't: not slower
+    TestSpeed now = was;
+    now.steps[0].cpuMs = 400;
+    QVERIFY(slowerSteps(was, now).isEmpty());
+    now.machine = "y"; // another computer: only the clock is left
+    QCOMPARE(slowerSteps(was, now).size(), 1);
+    // the second of two same steps; a line put between doesn't matter
+    now = was;
+    now.steps.insert(2, {3, "key down", 5000, 500, 0});
+    now.steps[3].kinstr = 2700;
+    now.steps[3].line = 4;
+    QList<SlowStep> s = slowerSteps(was, now);
+    QCOMPARE(s.size(), 1);
+    QCOMPARE(s[0].line, 4);
+    QCOMPARE(qRound(s[0].nowMs), 270);
+    QVERIFY(slowText(s[0]).contains("3.0 times") && slowText(s[0]).contains("270 ms instead of 90 ms"));
+    now.steps[1].kinstr = 250; // 10 -> 25 ms: nobody notices
+    QCOMPARE(slowerSteps(was, now).size(), 1);
+    now.steps[1].otherMs = 100; // the card
+    QCOMPARE(slowerSteps(was, now).size(), 2);
+    bool changed = false;
+    TestSpeed m = mergeSpeed(was, now, &changed);
+    QVERIFY(changed);
+    QCOMPARE(m.steps.size(), 4);
+    QCOMPARE(m.steps[3].kinstr, 900.0); // the old figure is kept
+    QCOMPARE(m.steps[2].kinstr, 5000.0);
+    mergeSpeed(was, was, &changed);
+    QVERIFY(!changed);
+}
+
+// A test notices that the app became slower; the panel says so and can keep the new figures.
+void TestAppTests::slowerApp()
+{
+    QTemporaryDir tmp;
+    Project p;
+    QVERIFY(tally(tmp.path(), &p));
+    QVERIFY(writeAll(testScript(p, "plus"), "# panel: ls044\nwait 100\ntap 175 190   # plus\ncheck plus_1\n"));
+    TestRunner r;
+    r.setProgram(STUDIO_BIN);
+    QList<TestResult> res = runAndWait(r, p, {"plus"}, true);
+    QCOMPARE(res[0].failed, 0);
+    TestSpeed kept;
+    QVERIFY(readSpeed(testSpeedFile(p, "plus"), &kept));
+    QCOMPARE(kept.machine, thisMachine());
+    QVERIFY(kept.steps.size() >= 2);
+    QCOMPARE(kept.steps[0].step, QString("(start)"));
+    QVERIFY(kept.steps[0].ms() > 0);
+    QByteArray file = readAll(testSpeedFile(p, "plus")).toUtf8();
+    QVERIFY(file.contains("\ttap 175 190\n"));
+    // again, unchanged: nothing is slower and the file stays as it is
+    res = runAndWait(r, p, {"plus"}, false);
+    QVERIFY(res[0].slower.isEmpty());
+    QCOMPARE(readAll(testSpeedFile(p, "plus")).toUtf8(), file);
+    // the app does a lot more at each tap
+    QString lua = readAll(p.path("main.lua"));
+    int end = lua.lastIndexOf("return app");
+    QVERIFY(end > 0);
+    lua.insert(end, "for k, f in pairs(app) do\n  if type(f) == 'function' and k ~= 'start' then\n"
+                    "    app[k] = function(...)\n      local n = 0\n      for i = 1, 1000000 do n = n + i end\n"
+                    "      return f(...)\n    end\n  end\nend\n");
+    QVERIFY(writeAll(p.path("main.lua"), lua));
+    SimDevice dev(tmp.path() + "/device");
+    TestsPanel panel(&dev);
+    panel.runner()->setProgram(STUDIO_BIN);
+    panel.setProject(p);
+    QSignalSpy done(&panel, &TestsPanel::finished);
+    panel.runTests({"plus"}, false, QString());
+    QVERIFY(done.wait(60000));
+    QCOMPARE(done.last().at(0).toInt(), 1); // it passes all the same
+    QTreeWidgetItem *it = panel.list()->topLevelItem(0);
+    QVERIFY2(it->text(1).startsWith("passed, ") && it->text(1).contains("slower"), qPrintable(it->text(1)));
+    QVERIFY(it->childCount() >= 1);
+    bool tap = false;
+    for (int i = 0; i < it->childCount(); i++) {
+        tap |= it->child(i)->text(0) == "line 3" && it->child(i)->text(1).startsWith("tap 175 190 takes ");
+    }
+    QVERIFY(tap);
+    if (qEnvironmentVariableIsSet("STUDIO_SHOT_DIR")) {
+        panel.resize(760, 200);
+        panel.show();
+        QTest::qWait(100);
+        panel.grab().save(qEnvironmentVariable("STUDIO_SHOT_DIR") + "/testsslow.png");
+    }
+}
+
+// Device > Fill the Card: the device's own apps read all of it.
+void TestAppTests::fullCard()
+{
+    QTemporaryDir tmp;
+    Project p;
+    QVERIFY(tally(tmp.path(), &p));
+    QString card = tmp.path() + "/sd", err;
+    QVERIFY(!cardHasRecords(card));
+    QVERIFY2(fillCard(card, CardFill(), &err), qPrintable(err));
+    QVERIFY(cardHasRecords(card));
+    QByteArray one = readAll(card + "/PDA/contacts.vcf").toUtf8();
+    QVERIFY(fillCard(card, CardFill(), &err));
+    QCOMPARE(readAll(card + "/PDA/contacts.vcf").toUtf8(), one); // always the same
+    QVERIFY(writeAll(tmp.path() + "/s.txt", "app address\nwait 50\napp datebook\nwait 50\napp todo\nwait 50\n"
+                                            "app memo\nwait 50\n"));
+    QByteArray dir = tmp.path().toUtf8(), script = (tmp.path() + "/s.txt").toUtf8();
+    static QStringList log;
+    simlib_options_t opt = {};
+    opt.data_dir = dir.constData();
+    simlib_script_t sc = {};
+    sc.path = script.constData();
+    simlib_host_t host = {};
+    host.log = [](void *, int level, const char *tag, const char *msg) {
+        log << QString("%1 %2: %3").arg(level).arg(tag, msg);
+    };
+    QCOMPARE(simlib_run_script(&opt, &sc, &host), 0);
+    QString l = log.join('\n');
+    QVERIFY2(l.contains("address: 2000 cards (read)"), qPrintable(l.right(3000)));
+    QVERIFY2(l.contains("datebook: 3000 events (read)"), qPrintable(l.right(3000)));
+    QCOMPARE(QJsonDocument::fromJson(readAll(card + "/PDA/todo.json").toUtf8()).array().size(), 800);
+    QVERIFY(!l.contains("read-only"));
+    if (qEnvironmentVariableIsSet("STUDIO_SHOT_DIR")) { // to look at by hand
+        QDir().mkpath(qEnvironmentVariable("STUDIO_SHOT_DIR") + "/fullcard");
+        QProcess::execute("cp", {"-r", card, qEnvironmentVariable("STUDIO_SHOT_DIR") + "/fullcard/"});
+    }
+    QVERIFY(QDir(card + "/PDA/memos").entryList({"*.md"}).size() == 500);
 }
 
 QTEST_MAIN(TestAppTests)

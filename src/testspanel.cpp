@@ -28,7 +28,7 @@ QString count(int n, const QString &one, const QString &many)
     return (n == 1 ? one : many).arg(n);
 }
 
-enum Role { NameRole = Qt::UserRole, LineRole, ActualRole, RefRole };
+enum Role { NameRole = Qt::UserRole, LineRole, ActualRole, RefRole, SlowRole };
 
 QToolButton *button(QWidget *parent, const QString &text, const QString &tip, Theme::Icon icon)
 {
@@ -151,7 +151,11 @@ TestsPanel::TestsPanel(SimDevice *device, QWidget *parent)
         if (!it->data(0, ActualRole).toString().isEmpty()) {
             m.addAction(tr("Compare Pictures..."), this, [this, it]() { compare(it); });
         }
-        if (it->parent() && aiThere_ && aiThere_()) { // a failed check
+        if (it->data(0, SlowRole).toBool()) {
+            m.addAction(tr("Keep the New Speed"), this, [this, name]() { keepSpeed(name); })
+                ->setToolTip(tr("It is meant to take this long now: compare with this run from now on"));
+        }
+        if (it->parent() && !it->data(0, SlowRole).toBool() && aiThere_ && aiThere_()) { // a failed check
             m.addAction(tr("Ask AI..."), this, [this, name, it]() {
                 const QImage ref(it->data(0, RefRole).toString()),
                     actual(it->data(0, ActualRole).toString());
@@ -182,6 +186,7 @@ TestsPanel::TestsPanel(SimDevice *device, QWidget *parent)
                      QDir(testRefDir(project_)).entryInfoList({name + "_*.png"})) {
                     QFile::remove(f.absoluteFilePath());
                 }
+                QFile::remove(testSpeedFile(project_, name));
                 refresh();
             });
         }
@@ -201,9 +206,13 @@ TestsPanel::TestsPanel(SimDevice *device, QWidget *parent)
         if (updating_) {
             status_->setText(tr("Pictures saved in tests/ref: look at them before you keep them."));
         } else {
-            status_->setText(failed_
-                                 ? tr("%1 passed, %2 failed.").arg(passed_).arg(failed_)
-                                 : count(passed_, tr("%1 test passed."), tr("%1 tests passed.")));
+            QString t = failed_ ? tr("%1 passed, %2 failed.").arg(passed_).arg(failed_)
+                                : count(passed_, tr("%1 test passed."), tr("%1 tests passed."));
+            if (slower_) {
+                t += " " + count(slower_, tr("%1 step is slower than before."),
+                                 tr("%1 steps are slower than before."));
+            }
+            status_->setText(t);
         }
         emit finished(passed_, failed_);
         updateButtons();
@@ -279,7 +288,7 @@ void TestsPanel::runTests(const QStringList &names, bool updateRefs, const QStri
     if (names.isEmpty()) {
         return;
     }
-    passed_ = failed_ = 0;
+    passed_ = failed_ = slower_ = 0;
     updating_ = updateRefs;
     runner_->run(project_, names, updateRefs, panel);
     updateButtons();
@@ -315,6 +324,46 @@ void TestsPanel::showResult(const TestResult &r)
         }
         it->setExpanded(true);
         emit note(tr("Test %1: %2").arg(r.name, it->text(1)));
+    }
+    speed_[r.name] = r.speed;
+    it->setData(0, SlowRole, !r.slower.isEmpty());
+    if (r.slower.isEmpty()) {
+        return;
+    }
+    slower_ += int(r.slower.size());
+    it->setText(1, it->text(1) + ", " +
+                       count(int(r.slower.size()), tr("%1 step slower"), tr("%1 steps slower")));
+    if (r.failed == 0) {
+        it->setIcon(0, Theme::icon(Theme::Warning));
+    }
+    for (const SlowStep &s : r.slower) {
+        auto *c = new QTreeWidgetItem(
+            it, {s.line > 0 ? tr("line %1").arg(s.line) : QString(), slowText(s)});
+        c->setData(0, NameRole, r.name);
+        c->setData(0, LineRole, s.line);
+        c->setData(0, SlowRole, true);
+        c->setIcon(0, Theme::icon(Theme::Warning));
+        c->setToolTip(1, tr("Compared with tests/ref/%1.speed. If it is meant to be so: right-click, "
+                            "Keep the New Speed.").arg(r.name));
+        emit note(tr("Test %1: %2").arg(r.name, slowText(s)));
+    }
+    it->setExpanded(true);
+}
+
+void TestsPanel::keepSpeed(const QString &name)
+{
+    if (!speed_.contains(name) ||
+        !writeSpeed(testSpeedFile(project_, name), name, speed_[name])) {
+        return;
+    }
+    if (QTreeWidgetItem *it = itemFor(name)) {
+        it->setText(1, tr("new speed kept: run again"));
+        it->setData(0, SlowRole, false);
+        for (int i = it->childCount() - 1; i >= 0; i--) {
+            if (it->child(i)->data(0, SlowRole).toBool()) {
+                delete it->takeChild(i);
+            }
+        }
     }
 }
 
@@ -404,6 +453,7 @@ QString TestsPanel::stopRecording()
     for (const QFileInfo &old : QDir(testRefDir(project_)).entryInfoList({name + "_*.png"})) {
         QFile::remove(old.absoluteFilePath()); // a replaced test's pictures
     }
+    QFile::remove(testSpeedFile(project_, name));
     refresh();
     emit note(tr("Recorded tests/%1.txt; making its pictures.").arg(name));
     // its pictures, made by playing it back the way a run will

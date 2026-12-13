@@ -18,6 +18,7 @@
 #include <QStringList>
 
 #include "project.h"
+#include "testspeed.h"
 
 // ---- Where things are -----------------------------------------------------------------
 
@@ -95,6 +96,8 @@ struct TestResult {
     bool updated = false; // the run made the pictures
     QList<TestFailure> failures;
     QStringList log;
+    TestSpeed speed;       // what this run measured
+    QList<SlowStep> slower; // steps clearly slower than tests/ref/<name>.speed says
 };
 
 class TestRunner : public QObject
@@ -129,6 +132,7 @@ class TestRunner : public QObject
 
   private:
     void next();
+    void compareSpeed(TestResult *r) const;
 
     QString program_;
     Project project_;

@@ -102,6 +102,8 @@ add_library(studio_core STATIC
     src/aiignore.cpp
     src/aichat.cpp src/aikeep.cpp
     src/apptests.cpp
+    src/testspeed.cpp
+    src/fillcard.cpp
     src/search.cpp
     src/buildtools.cpp
     src/mcpserver.cpp

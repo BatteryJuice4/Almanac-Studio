@@ -7,6 +7,7 @@
 #include "mcplink.h"
 
 #include "examples.h"
+#include "fillcard.h"
 
 #include "nativebuild.h"
 
@@ -1093,6 +1094,8 @@ void MainWindow::buildMenus()
         QSettings().remove("device/speed");
     }
     dev->addSeparator();
+    dev->addAction(tr("&Fill the Card..."), this, [this]() { fillCard(); })
+        ->setToolTip(tr("Thousands of made-up contacts, events, memos and to-dos: does the app still work?"));
     dev->addAction(tr("Erase Device..."), this, [this]() {
         if (QMessageBox::question(this, tr("Erase Device"),
                                   tr("Erase the simulated device's settings, data and apps? "
@@ -3925,6 +3928,42 @@ bool MainWindow::startOnDevice()
     statusBar()->showMessage(tr("Running. Click the device to use it: the mouse is the stylus, "
                                 "and arrows, H (Home) and Tab (Menu) are its buttons."));
     return true;
+}
+
+void MainWindow::fillCard()
+{
+    const CardFill n;
+    const bool there = cardHasRecords(device_->cardRoot());
+    QString ask = tr("Put %1 contacts, %2 events, %3 memos and %4 to-dos on the simulated device's card? "
+                     "They are made up, and always the same.")
+                      .arg(n.contacts)
+                      .arg(n.events)
+                      .arg(n.memos)
+                      .arg(n.todos);
+    if (there) {
+        ask += "\n\n" + tr("The contacts, events and to-dos on it now are replaced; its memos stay.");
+    }
+    if (QMessageBox::question(this, tr("Fill the Card"), ask) != QMessageBox::Yes) {
+        return;
+    }
+    const bool on = device_->isRunning();
+    device_->stop(); // its apps save and close the files
+    QString err;
+    QGuiApplication::setOverrideCursor(Qt::WaitCursor);
+    const bool ok = ::fillCard(device_->cardRoot(), n, &err);
+    QGuiApplication::restoreOverrideCursor();
+    if (!ok) {
+        QMessageBox::warning(this, tr("Fill the Card"), err);
+        return;
+    }
+    console_->addNote(tr("The card is full: %1 contacts, %2 events, %3 memos, %4 to-dos. Erase Device empties it.")
+                          .arg(n.contacts)
+                          .arg(n.events)
+                          .arg(n.memos)
+                          .arg(n.todos));
+    if (on && project_.isOpen()) {
+        run();
+    }
 }
 
 void MainWindow::onBuildLine(int level, const QString &text)

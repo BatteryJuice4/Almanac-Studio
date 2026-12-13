@@ -2,7 +2,8 @@
 
 Ideas for Almanac Studio that came up while working, which need the user's yes first: they are
 big, cost money, reach the network, or change a file format. **Nothing here is built.** The user went
-over the list on 2026-12-12 (the OS's `docs/decisions.md`): downloads are agreed and come once the Windows and macOS builds are green; the rest is for later. The OS's
+over the list on 2026-12-12 (the OS's `docs/decisions.md`): downloads are agreed and come once the Windows and macOS builds are green; the rest is for later. On 2026-12-13 the user said yes to
+5 to 8 as well (5, speed figures in tests, and 6, Fill the Card, are built and gone from here). The OS's
 and Desktop's are in those repositories' own `docs/suggestions.md`.
 
 ## 1. Run on a real Almanac over USB (2026-12-12)
@@ -42,24 +43,6 @@ Its texts are ready for translation (`tr()`), but there are no translations and 
 **Needs your yes for:** which languages, and who checks them: I can write them, but a person who
 speaks the language should read them.
 **My advice:** wait until someone offers.
-
-## 5. What an app costs on the device, checked by tests (2026-12-13)
-
-The OS was made faster with a list of what every step costs (instructions, display, card). Studio
-shows speed while an app runs, but nothing notices when a change makes it slower. A test could
-keep a figure for each step beside its pictures, and the Tests tab would show "opening the list: 3
-times slower than before".
-
-**Needs your yes for:** a new file beside an app's tests. **My advice:** yes, the one I'd build
-first: most app makers won't think of it, and the device's chip isn't fast.
-
-## 6. Try it with a full card (2026-12-13)
-
-Apps are tried with three records and fail with three thousand: that is how a fault in
-the OS's Find was found. Device ▸ Fill the Card would put made-up contacts, events, memos and
-to-dos on the simulated device.
-
-**Needs your yes for:** nothing but the time. **My advice:** yes, with 5.
 
 ## 7. Go back to an earlier moment (2026-12-13)
 

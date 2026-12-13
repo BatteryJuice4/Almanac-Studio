@@ -71,6 +71,27 @@ QString testPanel(const QString &script)
 
 namespace
 {
+// What each line of the script cost (testspeed.h).
+struct Costs {
+    QStringList script;
+    TestSpeed speed;
+};
+
+void onWork(void *ctx, const simlib_work_t *w)
+{
+    auto *c = static_cast<Costs *>(ctx);
+    QString step = w->line >= 1 && w->line <= c->script.size()
+                       ? c->script[w->line - 1].section(" #", 0, 0).simplified()
+                       : QStringLiteral("(start)");
+    if (c->speed.steps.isEmpty() || c->speed.steps.last().line != w->line) {
+        c->speed.steps << TestStep{w->line, step};
+    }
+    TestStep &s = c->speed.steps.last();
+    s.kinstr += w->kinstr;
+    s.cpuMs += w->cpu_ms;
+    s.otherMs += w->lcd_ms + w->storage_ms;
+}
+
 void onLog(void *, int level, const char *tag, const char *msg)
 {
     std::fprintf(stdout, "%d %s: %s\n", level, tag, msg);
@@ -102,6 +123,7 @@ int runTestCommand(const QString &script, const QString &dir, bool updateRefs, c
          QDir(out).entryInfoList({QFileInfo(script).completeBaseName() + "_*.actual.png"})) {
         QFile::remove(f.absoluteFilePath()); // what an earlier run saw
     }
+    QFile::remove(out + "/" + QFileInfo(script).completeBaseName() + ".speed");
     QByteArray dataU = data.toUtf8(), appU = p.id.toUtf8(), panelU = panel.toUtf8();
     QByteArray scriptU = QFileInfo(script).absoluteFilePath().toUtf8(), refsU = refs.toUtf8(),
                outU = out.toUtf8();
@@ -114,8 +136,16 @@ int runTestCommand(const QString &script, const QString &dir, bool updateRefs, c
     sc.ref_dir = refsU.constData();
     sc.out_dir = outU.constData();
     sc.update_refs = updateRefs;
-    simlib_host_t host = {nullptr, nullptr, &onLog, nullptr, nullptr};
+    Costs costs;
+    QFile text(script);
+    if (text.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        costs.script = QString::fromUtf8(text.readAll()).split('\n');
+    }
+    costs.speed.machine = thisMachine();
+    simlib_host_t host = {&costs, nullptr, &onLog, nullptr, nullptr, &onWork};
     int failed = simlib_run_script(&opt, &sc, &host);
+    const QString name = QFileInfo(script).completeBaseName();
+    writeSpeed(out + "/" + name + ".speed", name, costs.speed);
     return failed < 0 ? 100 : qMin(failed, 99);
 }
 
@@ -308,6 +338,40 @@ bool TestRunner::waitForDone(int ms)
     return !proc_;
 }
 
+void TestRunner::compareSpeed(TestResult *r) const
+{
+    const QString kept = testSpeedFile(project_, r->name);
+    if (r->failed < 0 || !readSpeed(testWorkDir(project_) + "/seen/" + r->name + ".speed", &r->speed)) {
+        return;
+    }
+    // the lines, which the file doesn't say: in order, as the script has them
+    QFile f(testScript(project_, r->name));
+    if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        const QStringList l = QString::fromUtf8(f.readAll()).split('\n');
+        int at = 0;
+        for (TestStep &s : r->speed.steps) {
+            for (int i = at; i < l.size() && s.step != "(start)"; i++) {
+                if (l[i].section(" #", 0, 0).simplified() == s.step) {
+                    s.line = at = i + 1;
+                    break;
+                }
+            }
+        }
+    }
+    TestSpeed was;
+    readSpeed(kept, &was);
+    if (!r->updated) {
+        r->slower = slowerSteps(was, r->speed);
+    }
+    if (r->failed == 0) {
+        bool changed = true;
+        TestSpeed keep = r->updated ? r->speed : mergeSpeed(was, r->speed, &changed);
+        if (changed) { // the first time, or the script has other steps now
+            writeSpeed(kept, r->name, keep);
+        }
+    }
+}
+
 void TestRunner::next()
 {
     if (queue_.isEmpty()) {
@@ -362,6 +426,7 @@ void TestRunner::next()
         if (r.failed < 0 && r.failures.isEmpty()) {
             r.failures << TestFailure{0, tr("The test could not run (%1).").arg(code), {}, {}};
         }
+        compareSpeed(&r);
         proc_->deleteLater();
         proc_ = nullptr;
         emit testFinished(r);

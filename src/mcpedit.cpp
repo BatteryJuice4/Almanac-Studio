@@ -1267,9 +1267,17 @@ void StudioTools::addTestTools()
              };
              st->links << connect(
                  w_->tests_->runner(), &TestRunner::testFinished, this, [st](const TestResult &r) {
+                     auto slower = [&]() {
+                         for (const SlowStep &s : r.slower) {
+                             QString at = s.line ? QString("tests/%1.txt:%2: ").arg(r.name).arg(s.line)
+                                                 : QString();
+                             st->lines << "  " + at + slowText(s);
+                         }
+                     };
                      if (r.failed == 0) {
                          st->lines << QString("%1: %2").arg(r.name, r.updated ? tr("pictures saved")
                                                                               : tr("passed"));
+                         slower();
                          return;
                      }
                      st->failed++;
@@ -1288,6 +1296,7 @@ void StudioTools::addTestTools()
                                                .toArray();
                          }
                      }
+                     slower();
                  });
              st->links << connect(w_->tests_, &TestsPanel::finished, this,
                                   [finish](int passed, int failed) {

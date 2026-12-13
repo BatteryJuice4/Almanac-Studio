@@ -8,6 +8,7 @@
 #pragma once
 
 #include <QDialog>
+#include <QHash>
 #include <QImage>
 #include <QVector>
 #include <QWidget>
@@ -68,6 +69,7 @@ class TestsPanel : public QWidget
     void showResult(const TestResult &r);
     void updateButtons();
     void compare(QTreeWidgetItem *it);
+    void keepSpeed(const QString &name); // what its last run measured is right now
 
     SimDevice *device_;
     Project project_;
@@ -77,7 +79,8 @@ class TestsPanel : public QWidget
     QLabel *status_;
     QToolButton *record_, *check_, *run_, *runAll_, *update_, *stop_;
     QString recording_; // its name while recording
-    int passed_ = 0, failed_ = 0;
+    int passed_ = 0, failed_ = 0, slower_ = 0;
+    QHash<QString, TestSpeed> speed_; // of the last runs
     bool updating_ = false;
     std::function<bool()> aiThere_;
 };

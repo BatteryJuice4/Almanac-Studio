@@ -158,6 +158,7 @@ class MainWindow : public QMainWindow
     bool confirmUnsaved();
     void updateTitle();
     void runCommand(const QString &line);
+    void fillCard(); // Device > Fill the Card (fillcard.h)
     void setSpeed(const QString &device); // "" = as fast as this computer
     QString projectsFolder() const;
     void reloadFile(const QString &rel); // an open editor, after a dialog changed the file
