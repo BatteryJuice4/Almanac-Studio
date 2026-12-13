@@ -629,7 +629,7 @@ void CodeEditor::replaceText(const QString &to)
             continue;
         }
         if (!open) {
-            parts.append({old, 0, {}});
+            parts.append(Part{old, 0, {}});
             open = true;
         }
         if (l.kind == DiffLine::Removed) {

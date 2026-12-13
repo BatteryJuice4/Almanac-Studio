@@ -2,6 +2,7 @@
 #include "gdbsession.h"
 
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
 #include <QStandardPaths>
@@ -262,6 +263,19 @@ void GdbSession::start(const QString &program, const QStringList &args, const QS
     });
 }
 
+// With STUDIO_GDB_LOG=FILE, everything said to gdb and by it: for finding out why it won't work.
+static void keepLog(const QByteArray &line)
+{
+    static const QString to = qEnvironmentVariable("STUDIO_GDB_LOG");
+    if (to.isEmpty()) {
+        return;
+    }
+    QFile f(to);
+    if (f.open(QIODevice::Append)) {
+        f.write(line + '\n');
+    }
+}
+
 void GdbSession::send(const QString &command, Done done)
 {
     if (over_) {
@@ -271,7 +285,9 @@ void GdbSession::send(const QString &command, Done done)
     if (done) {
         waiting_.insert(t, done);
     }
-    gdb_.write(QByteArray::number(t) + command.toUtf8() + '\n');
+    const QByteArray line = QByteArray::number(t) + command.toUtf8();
+    keepLog("> " + line);
+    gdb_.write(line + '\n');
 }
 
 void GdbSession::read()
@@ -281,6 +297,7 @@ void GdbSession::read()
     while ((nl = buf_.indexOf('\n')) >= 0) {
         const QByteArray line = buf_.left(nl).trimmed();
         buf_.remove(0, nl + 1);
+        keepLog(line);
         const GdbReply r = GdbReply::parse(line);
         if (r.kind == '^') {
             if (Done d = waiting_.take(r.token)) {

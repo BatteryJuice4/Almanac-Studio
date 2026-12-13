@@ -271,6 +271,9 @@ class TestFormCode : public QObject
         QVERIFY(!QFileInfo::exists(c.path("src/forms/main.c")));
 
         // Rust: mod.rs and `mod forms;`, the handler in an impl block for the app
+        if (cargoPdaPath().isEmpty()) {
+            QSKIP("no cargo-pda: Rust left out");
+        }
         Project r;
         QVERIFY2(Project::create(tmp.path(), "fr", "FR", &r, &err, Project::Lang::Rust),
                  qPrintable(err));

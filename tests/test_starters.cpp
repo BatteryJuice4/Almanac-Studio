@@ -120,6 +120,9 @@ class TestStarters : public QObject
             tap(dev, 120, 100);
             QTest::qWait(300);
             playing_ = dev.frame().copy(0, 0, 240, 240);
+            if (playing_ == before) {
+                before.save(qEnvironmentVariable("ALMANAC_TEST_PICTURES", QDir::tempPath()) + "/starter-game-before.png");
+            }
             QVERIFY(playing_ != before); // the dot is somewhere
         }
         QVERIFY2(!log.join('\n').contains("App Error"), qPrintable(log.join('\n')));
@@ -170,7 +173,8 @@ class TestStarters : public QObject
             QCOMPARE(other.size(), lua.size());
             for (int i = 0; i < lua.size(); i++) {
                 if (other[i] != lua[i]) {
-                    const QString to = QDir::tempPath() + QString("/starter-%1-%2-%3").arg(starter).arg(int(l)).arg(i);
+                    const QString to = qEnvironmentVariable("ALMANAC_TEST_PICTURES", QDir::tempPath()) +
+                                       QString("/starter-%1-%2-%3").arg(starter).arg(int(l)).arg(i);
                     lua[i].save(to + "-lua.png");
                     other[i].save(to + ".png");
                     QFAIL(qPrintable(QString("screen %1 differs from Lua's: %2.png").arg(i).arg(to)));
