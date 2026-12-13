@@ -394,7 +394,7 @@ QString TestsPanel::stopRecording()
     QString text = recorder_->stop();
     QDir().mkpath(project_.path("tests"));
     QFile f(testScript(project_, name));
-    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text) ||
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) ||
         f.write(text.toUtf8()) < 0) {
         QMessageBox::warning(this, tr("Record a Test"), tr("Cannot write %1.").arg(f.fileName()));
         updateButtons();

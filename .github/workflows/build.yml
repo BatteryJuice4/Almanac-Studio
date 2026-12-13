@@ -75,7 +75,10 @@ jobs:
       - run: brew install qtbase ninja libpng pkgconf
       - run: cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="$(brew --prefix qtbase)" && cmake --build build -- -k 0
       - run: mkdir -p seen
-      - run: ctest --test-dir build --output-on-failure
+      - run: |
+          # (a test that hangs: where it is)
+          (while sleep 5; do p=$(pgrep -x test_window) && sleep 60 && sample $p 2 -file seen/window.txt && break; done) >/dev/null 2>&1 &
+          ctest --test-dir build --output-on-failure
         env:
           QT_QPA_PLATFORM: offscreen
           QT_FORCE_STDERR_LOGGING: 1 # (Windows: else the tests' words are lost)

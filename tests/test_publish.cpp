@@ -69,10 +69,11 @@ class TestPublish : public QObject
         QCOMPARE(StoreAddress::normalize(""), QString());
         QCOMPARE(StoreAddress::normalize("a.example/?q=1"), QString());
         Project p;
-        p.dir = "/x/projects/tally.pda";
+        const QString top = QDir::rootPath() + "x/projects/"; // ("C:/" on Windows)
+        p.dir = top + "tally.pda";
         p.id = "tally";
-        QCOMPARE(storeNotesPath(p), QString("/x/projects/tally.md"));
-        QCOMPARE(storeChangesPath(p, "1.2"), QString("/x/projects/tally.1.2.changes.md"));
+        QCOMPARE(storeNotesPath(p), top + "tally.md");
+        QCOMPARE(storeChangesPath(p, "1.2"), top + "tally.1.2.changes.md");
     }
 
     void whoami()

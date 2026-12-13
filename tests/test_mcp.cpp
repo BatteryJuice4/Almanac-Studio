@@ -343,9 +343,11 @@ class TestMcp : public QObject
         for (const char *bad : {"../x.lua", "/tmp/x.lua", ".git/hooks/pre-commit", "build/x.txt"}) {
             QVERIFY2(isError(call(s, "write_file", {{"path", bad}, {"content", "x"}})), bad);
         }
+#ifndef Q_OS_WIN // (there QFile::link makes a shortcut file)
         QVERIFY(QFile::link(tmp.path(), dir + "/out"));
         QVERIFY(isError(call(s, "write_file", {{"path", "out/new/x.txt"}, {"content", "x"}})));
         QFile::remove(dir + "/out");
+#endif
         QVERIFY(isError(call(s, "edit_file",
                              {{"path", "main.lua"}, {"old_text", "not there"}, {"new_text", ""}})));
         QVERIFY(isError(call( // in it many times

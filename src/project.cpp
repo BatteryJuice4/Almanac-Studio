@@ -502,8 +502,8 @@ SourceLocation findBuildLocation(const QString &line, const QString &projectDir)
 {
     SourceLocation loc;
     static const QRegularExpression cc(
-        "^(\\S[^:]*):(\\d+):(?:\\d+:)?\\s*(?:fatal )?(error|warning|note):\\s*(.*)$");
-    static const QRegularExpression rs("^\\s*--> ([^:]+):(\\d+):\\d+");
+        "^((?:[A-Za-z]:[\\\\/])?[^\\s:][^:]*):(\\d+):(?:\\d+:)?\\s*(?:fatal )?(error|warning|note):\\s*(.*)$");
+    static const QRegularExpression rs("^\\s*--> ((?:[A-Za-z]:[\\\\/])?[^:]+):(\\d+):\\d+");
     QRegularExpressionMatch m = cc.match(line);
     QString file;
     if (m.hasMatch()) {
@@ -519,7 +519,7 @@ SourceLocation findBuildLocation(const QString &line, const QString &projectDir)
     QString abs = QDir::isAbsolutePath(file) ? file : QDir(projectDir).absoluteFilePath(file);
     abs = QDir::cleanPath(abs);
     QString rel = QDir(projectDir).relativeFilePath(abs);
-    if (rel.startsWith("..") || !QFileInfo::exists(abs)) {
+    if (rel.startsWith("..") || QDir::isAbsolutePath(rel) || !QFileInfo::exists(abs)) {
         return SourceLocation(); // not one of the project's files (the SDK's, a library's)
     }
     loc.file = rel;

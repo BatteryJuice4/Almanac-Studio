@@ -19,19 +19,26 @@ class TestStarters : public QObject
 {
     Q_OBJECT
   private:
+    QElapsedTimer clock_;
+    QStringList seen_; // what happened when, shown if a test fails
+    void saw(const QString &what)
+    {
+        seen_ << QString("%1 ms %2").arg(clock_.elapsed()).arg(what);
+    }
     QImage playing_; // the game's picture: never the same twice
     static QByteArray read(const QString &path)
     {
         QFile f(path);
         return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
     }
-    static void tap(SimDevice &dev, int x, int y)
+    void tap(SimDevice &dev, int x, int y)
     {
+        saw(QString("tap %1 %2").arg(x).arg(y));
         dev.pen(SimDevice::PenDown, x, y);
         dev.pen(SimDevice::PenUp, x, y);
     }
     // The app's screen once nothing has been drawn for a while.
-    static QImage settled(SimDevice &dev, QSignalSpy &frames)
+    QImage settled(SimDevice &dev, QSignalSpy &frames)
     {
         QElapsedTimer all, quiet;
         all.start();
@@ -55,6 +62,7 @@ class TestStarters : public QObject
             }
             QTest::qWait(20);
         }
+        saw("taken");
         return dev.frame().copy(0, 0, 240, 240);
     }
 
@@ -87,6 +95,10 @@ class TestStarters : public QObject
         SimDevice dev(tmp.path() + "/device");
         QStringList log;
         connect(&dev, &SimDevice::logLine, this, [&log](int, const QString &tag, const QString &m) { log << tag + ": " + m; });
+        seen_.clear();
+        clock_.start();
+        connect(&dev, &SimDevice::logLine, this, [this](int, const QString &tag, const QString &m) { saw(tag + ": " + m); });
+        connect(&dev, &SimDevice::frameReady, this, [this]() { saw("picture"); });
         QSignalSpy frames(&dev, &SimDevice::frameReady);
         QVERIFY2(p.installTo(dev.cardRoot(), &err), qPrintable(err));
         if (p.isNative()) {
@@ -134,13 +146,24 @@ class TestStarters : public QObject
             if (playing_ == before) {
                 before.save(qEnvironmentVariable("ALMANAC_TEST_PICTURES", QDir::tempPath()) + "/starter-game-before.png");
             }
+            if (playing_ == before) {
+                QTest::qWait(3000);
+            }
             QVERIFY(playing_ != before); // the dot is somewhere
         }
         QVERIFY2(!log.join('\n').contains("App Error"), qPrintable(log.join('\n')));
+        QTest::qWait(1000);
+        saw("a second later");
         dev.stop();
     }
 
   private slots:
+    void cleanup()
+    {
+        if (QTest::currentTestFailed()) {
+            qInfo("%s", qPrintable(seen_.join("\n")));
+        }
+    }
     void same_data()
     {
         QTest::addColumn<QString>("starter");

@@ -16,12 +16,15 @@ QProcessEnvironment buildEnv()
     // rustup's cargo and cargo-pda first: a desktop launch's PATH may lack them, and a
     // distribution's Rust (/usr/bin) has no device target.
     QString cargo = QDir::homePath() + "/.cargo/bin";
-    QStringList path = env.value("PATH").split(':', Qt::SkipEmptyParts);
+    QStringList path = env.value("PATH").split(QDir::listSeparator(), Qt::SkipEmptyParts);
+#ifdef Q_OS_WIN
+    cargo = QDir::toNativeSeparators(cargo);
+#endif
     path.removeAll(cargo);
     if (QFileInfo::exists(cargo)) {
         path.prepend(cargo);
     }
-    env.insert("PATH", path.join(':'));
+    env.insert("PATH", path.join(QDir::listSeparator()));
     env.insert("CARGO_TERM_COLOR", "never");
     // compile_commands.json in build/sim, for clangd's code help (lsp.h)
     env.insert("CMAKE_EXPORT_COMPILE_COMMANDS", "ON");
