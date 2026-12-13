@@ -100,6 +100,7 @@
 #include "buildtoolsdialog.h"
 #include "simlib.h"
 #include "simview.h"
+#include "history.h"
 #include "lesson.h"
 #include "starters.h"
 #include "newversion.h"
@@ -350,6 +351,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     auto *dl = new QVBoxLayout(deviceBox);
     dl->setContentsMargins(4, 4, 4, 4);
     dl->addWidget(view_, 1);
+    history_ = new HistoryPanel(this);
+    dl->addWidget(history_->bar());
     auto *buttons = new QHBoxLayout;
     struct {
         const char *label;
@@ -573,7 +576,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         }
     });
     perf_ = new PerfPanel(device_, this);
-    dock("perf", tr("Memory and Speed"), perf_);
+    dock("perf", tr("Performance"), perf_);
+    dock("history", tr("History"), history_);
+    connect(history_, &HistoryPanel::picked, this, [this]() { showDock("history"); });
+    connect(device_, &SimDevice::momentPassed, history_, [this](const DeviceMoment &m) {
+        if (m.run == device_->runs()) { // not one left over from the run before
+            history_->add(m);
+        }
+    });
     makeGit();
     dock("git", tr("Git"), git_);
     connect(docks_["tests"], &QDockWidget::visibilityChanged, tests_, [this](bool on) {
@@ -2011,7 +2021,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
         withGit();
         put("device", Qt::RightDockWidgetArea);
         put("output", Qt::BottomDockWidgetArea);
-        for (const char *k : {"problems", "search", "tests", "terminal", "ai", "deviceshell", "debugger", "perf"}) {
+        for (const char *k : {"problems", "search", "tests", "terminal", "ai", "deviceshell", "debugger", "history", "perf"}) {
             put(k, Qt::BottomDockWidgetArea);
             tabifyDockWidget(docks_["output"], docks_[k]);
         }
@@ -2053,7 +2063,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
         put("files", Qt::LeftDockWidgetArea);
         withGit();
         put("output", Qt::RightDockWidgetArea);
-        for (const char *k : {"problems", "search", "tests", "deviceshell", "terminal", "ai", "debugger", "perf"}) {
+        for (const char *k : {"problems", "search", "tests", "deviceshell", "terminal", "ai", "debugger", "history", "perf"}) {
             put(k, Qt::RightDockWidgetArea);
             tabifyDockWidget(docks_["output"], docks_[k]);
         }
@@ -3977,6 +3987,7 @@ bool MainWindow::startOnDevice()
     }
     device_->start(project_.id, panel_->currentData().toString(), color_->isChecked());
     perf_->begin(project_);
+    history_->begin(project_.id, project_.isNative());
     lesson_->appStarted();
     view_->setFocus();
     if (!recordName_.isEmpty()) { // Tests > Record: from the app's first screen
@@ -4678,6 +4689,7 @@ void MainWindow::onLog(int level, const QString &tag, const QString &msg)
         SourceLocation loc = findLocation(msg, project_.id);
         QString first = msg.section('\n', 0, 0).mid(project_.id.size() + 10);
         runIssues_ << Issue{3, tr("Run"), loc.file, loc.line, loc.line > 0 ? loc.message : first};
+        history_->stopped(first);
         problemsTimer_->start();
         if (loc.line > 0) {
             showError(loc.file, loc.line, loc.message);

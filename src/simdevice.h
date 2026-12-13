@@ -36,6 +36,14 @@ struct DeviceWork {
 };
 Q_DECLARE_METATYPE(DeviceWork)
 
+// What a Lua app was called with, and its screen and variables after it (history.h).
+struct DeviceMoment {
+    int run = 0;
+    QString app, calls;                   // "app.control(1, true), app.draw()"
+    QList<QPair<QString, QString>> vars;  // name, value as text
+    QByteArray png;                       // the whole panel
+};
+
 class SimDevice : public QObject
 {
     Q_OBJECT
@@ -124,6 +132,7 @@ class SimDevice : public QObject
     void paused(const DebugStop &stop); // the app stopped in the debugger
     void resumed();
     void worked(const DeviceWork &work); // after each stretch of work
+    void momentPassed(const DeviceMoment &moment); // a Lua app did something
     void crashed(const QString &why); // a C or Rust app took its device down
     void shellOutput(const QByteArray &bytes);
     // Input that reached the running device (the test recorder listens).
@@ -143,6 +152,7 @@ class SimDevice : public QObject
     static void onPaused(void *ctx, const struct simlib_stop *stop);
     static void onWork(void *ctx, const struct simlib_work *work);
     static void onShell(void *ctx, const char *s, int n);
+    static void onMoment(void *ctx, const struct simlib_moment *m);
 
     QString dataDir_;
     std::thread thread_;
@@ -152,6 +162,8 @@ class SimDevice : public QObject
     std::atomic<bool> paused_{false};
     mutable QMutex mutex_;
     QImage frame_;
+    bool frameNew_ = false; // since momentPng_
+    QByteArray momentPng_;
     QByteArray dataUtf8_, appUtf8_, panelUtf8_, speedUtf8_;
     QByteArray builtin_, without_, runBuiltin_, runWithout_; // the second two: this run's
     QString speed_;

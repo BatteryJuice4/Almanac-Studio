@@ -1,6 +1,7 @@
 // simdevice.cpp — the embedded simulator (sim/simlib.h in the OS repo).
 #include "simdevice.h"
 
+#include <QBuffer>
 #include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
@@ -271,7 +272,7 @@ void SimDevice::start(const QString &app, const QString &panel, bool color)
     emit runningChanged(true);
     thread_ = std::thread([this, opt, run]() {
         simlib_host_t host = {this, &SimDevice::onFrame, &SimDevice::onLog, &SimDevice::onPaused,
-                              &SimDevice::onShell, &SimDevice::onWork};
+                              &SimDevice::onShell, &SimDevice::onWork, &SimDevice::onMoment};
         simlib_run(&opt, &host);
         running_ = false;
         // not if it was started again meanwhile (it arrives after the new start)
@@ -398,6 +399,31 @@ void SimDevice::onWork(void *ctx, const simlib_work_t *w)
     QMetaObject::invokeMethod(self, [self, d]() { emit self->worked(d); }, Qt::QueuedConnection);
 }
 
+void SimDevice::onMoment(void *ctx, const simlib_moment_t *m)
+{
+    auto *self = static_cast<SimDevice *>(ctx);
+    DeviceMoment d;
+    d.run = self->runs_;
+    d.app = QString::fromUtf8(m->app);
+    d.calls = QString::fromUtf8(m->calls);
+    for (int i = 0; i < m->nvars; i++) {
+        d.vars << qMakePair(QString::fromUtf8(m->vars[i].name), QString::fromUtf8(m->vars[i].value));
+    }
+    {
+        // This thread draws the frames: the last one is what the app's work left. A panel has
+        // at most 8 colours, so a fast, small PNG will do (about 2 KB).
+        QMutexLocker lock(&self->mutex_);
+        if (self->frameNew_) {
+            self->frameNew_ = false;
+            QBuffer b(&self->momentPng_);
+            b.open(QIODevice::WriteOnly | QIODevice::Truncate);
+            self->frame_.convertToFormat(QImage::Format_Indexed8, Qt::ThresholdDither).save(&b, "PNG", 85);
+        }
+        d.png = self->momentPng_;
+    }
+    QMetaObject::invokeMethod(self, [self, d]() { emit self->momentPassed(d); }, Qt::QueuedConnection);
+}
+
 bool SimDevice::erase()
 {
     stop();
@@ -474,6 +500,7 @@ void SimDevice::takeFrame(const uint32_t *rgb, int w, int h)
     for (int y = 0; y < h; y++) {
         memcpy(frame_.scanLine(y), rgb + (size_t)y * w, (size_t)w * 4);
     }
+    frameNew_ = true;
 }
 
 void SimDevice::onFrame(void *ctx, const uint32_t *rgb, int w, int h)

@@ -256,7 +256,7 @@ class MainWindow : public QMainWindow
     void applyDefaultLayout(Workspace w);
     static QString workspaceName(Workspace w);
     static bool inWorkspace(QWidget *tab, Workspace w);
-    static constexpr int kLayoutVersion = 9;
+    static constexpr int kLayoutVersion = 10;
     Workspace ws_ = Script;
     bool wsSet_ = false;
     QMap<QString, QByteArray> states_; // workspace -> its docks (saveState)
@@ -323,6 +323,7 @@ class MainWindow : public QMainWindow
     QLabel *state_;
     QLabel *speedLabel_ = nullptr;
     class PerfPanel *perf_ = nullptr;
+    class HistoryPanel *history_ = nullptr;
     bool gdbNoted_ = false;
     Plugins *plugins_ = nullptr;
     class PluginWindow *pluginWindow_ = nullptr;

@@ -1,4 +1,4 @@
-// test_perf.cpp — the Memory and Speed dock: what a running app does shows with its time
+// test_perf.cpp — the Performance dock: what a running app does shows with its time
 // on the device and its memory. STUDIO_SHOT_DIR=<folder> saves pictures.
 #include <QDir>
 #include <QDockWidget>

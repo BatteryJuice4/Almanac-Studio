@@ -210,7 +210,7 @@ no force pushes, no rewriting; looking never takes Git's locks), `gitpanel.{h,cp
 dock and the Git Changes tab), `diffview.{h,cpp}` (shared with AI Changes),
 `CodeEditor::setCommittedText` (the marks), `MainWindow::reloadFromDisk` (after a pull).
 Discarded files go to the trash first. Branches are shown, not switched: that is the
-Terminal's. `tests/test_git.cpp` uses a home folder of its own. **The Memory and Speed
+Terminal's. `tests/test_git.cpp` uses a home folder of its own. **The Performance
 tab done 2026-12-11:** `perfpanel.{h,cpp}` on `SimDevice::worked` (simlib's
 `simlib_host_t.work`: each stretch of work in the device's time, what caused it, the
 memory after it). Only the project's app from its last Run counts (not form previews).
@@ -304,6 +304,11 @@ name in Studio's code; every AI, Claude included, is a provider plugin or an MCP
       sets colour. A recording starts the app on an erased device (native apps after
       their build), and its pictures come from playing it back. `SimDevice` drops a stale
       `runningChanged(false)` from a run that was restarted. `test_apptests`.
+- [x] Going back to an earlier moment (user, 2026-12-13): `history.{h,cpp}` (`MomentBar` under the
+      device, `HistoryPanel` in the History dock), fed by `SimDevice::momentPassed` from
+      `simlib_host_t.moment` (what was called, the variables as text). At most 500; the same call
+      with nothing new is counted, not kept. Lua only; looking, not turning the app back.
+      `test_history`. A new dock needs `kLayoutVersion` raised.
 - [x] First App Lesson (user, 2026-12-13): `lesson.{h,cpp}`, a dock shown only while the lesson's
       project is open; text and checks in `lessons/first-app/steps.md`, main.lua after each step
       in `N.lua` (the test holds every quoted line to it, and plays the whole lesson in the

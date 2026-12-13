@@ -1,4 +1,4 @@
-// perfpanel.h — the Memory and Speed dock: the running app's memory as it goes, and how
+// perfpanel.h — the Performance dock: the running app's memory as it goes, and how
 // long each thing it did would take on the device (simlib_host_t.work, os/docs/speed.md).
 // The times are the device's even while the app runs at this computer's speed.
 #pragma once
