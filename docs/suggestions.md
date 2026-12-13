@@ -42,3 +42,36 @@ Its texts are ready for translation (`tr()`), but there are no translations and 
 **Needs your yes for:** which languages, and who checks them: I can write them, but a person who
 speaks the language should read them.
 **My advice:** wait until someone offers.
+
+## 5. What an app costs on the device, checked by tests (2026-12-13)
+
+The OS was made faster with a list of what every step costs (instructions, display, card). Studio
+shows speed while an app runs, but nothing notices when a change makes it slower. A test could
+keep a figure for each step beside its pictures, and the Tests tab would show "opening the list: 3
+times slower than before".
+
+**Needs your yes for:** a new file beside an app's tests. **My advice:** yes, the one I'd build
+first: most app makers won't think of it, and the device's chip isn't fast.
+
+## 6. Try it with a full card (2026-12-13)
+
+Apps are tried with three records and fail with three thousand: that is how a fault in
+the OS's Find was found. Device ▸ Fill the Card would put made-up contacts, events, memos and
+to-dos on the simulated device.
+
+**Needs your yes for:** nothing but the time. **My advice:** yes, with 5.
+
+## 7. Go back to an earlier moment (2026-12-13)
+
+A bar under the device with the last minute's screens and events; a click shows what the app's
+variables were then. For "it was right a moment ago".
+
+**Needs your yes for:** a big piece of work, and for Lua only. **My advice:** later.
+
+## 8. A first app, step by step, inside Studio (2026-12-13)
+
+The guide's first chapter as a lesson: Studio says what to do next, looks whether it is done, and
+goes on. For people who never made an app.
+
+**Needs your yes for:** the text's tone and the app it makes. **My advice:** yes, once people can
+download Studio.
