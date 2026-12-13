@@ -37,7 +37,18 @@ class TestStarters : public QObject
         all.start();
         quiet.start();
         qsizetype n = frames.count();
-        while (all.elapsed() < 6000 && quiet.elapsed() < 400) {
+        const auto blank = [&dev]() { // the first frame, before the app is loaded (slow on a Mac)
+            const QImage f = dev.frame();
+            for (int y = 0; y < f.height() && y < 240; y++) {
+                for (int x = 1; x < f.width(); x++) {
+                    if (f.pixel(x, y) != f.pixel(0, 0)) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        };
+        while (all.elapsed() < 15000 && (quiet.elapsed() < 400 || blank())) {
             if (frames.count() != n) {
                 n = frames.count();
                 quiet.start();
@@ -82,7 +93,7 @@ class TestStarters : public QObject
             dev.setNativeApp(p.dir, p.id, lang == Project::Lang::Rust);
         }
         dev.start(p.id);
-        QTRY_VERIFY2_WITH_TIMEOUT(frames.count() > 0, qPrintable(log.join('\n')), 10000);
+        QTRY_VERIFY2_WITH_TIMEOUT(frames.count() > 0, qPrintable(log.join('\n')), 30000);
         *out << settled(dev, frames);
         if (starter == "list") {
             const QString saved = dev.cardRoot() + "/PDA/appdata/mine/list.txt";

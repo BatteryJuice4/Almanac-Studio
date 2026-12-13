@@ -19,6 +19,7 @@ jobs:
       - run: ctest --test-dir build --output-on-failure
         env:
           QT_QPA_PLATFORM: offscreen
+          QT_FORCE_STDERR_LOGGING: 1 # (Windows: else the tests' words are lost)
           STUDIO_GDB_LOG: ${{ github.workspace }}/seen/gdb.txt
           ALMANAC_TEST_PICTURES: ${{ github.workspace }}/seen
       - uses: actions/upload-artifact@v4 # what a failed test saw
@@ -53,6 +54,7 @@ jobs:
       - run: ctest --test-dir build --output-on-failure
         env:
           QT_QPA_PLATFORM: offscreen
+          QT_FORCE_STDERR_LOGGING: 1 # (Windows: else the tests' words are lost)
           STUDIO_GDB_LOG: ${{ github.workspace }}/seen/gdb.txt
           ALMANAC_TEST_PICTURES: ${{ github.workspace }}/seen
       - uses: actions/upload-artifact@v4 # what a failed test saw
@@ -76,6 +78,7 @@ jobs:
       - run: ctest --test-dir build --output-on-failure
         env:
           QT_QPA_PLATFORM: offscreen
+          QT_FORCE_STDERR_LOGGING: 1 # (Windows: else the tests' words are lost)
           STUDIO_GDB_LOG: ${{ github.workspace }}/seen/gdb.txt
           ALMANAC_TEST_PICTURES: ${{ github.workspace }}/seen
       - uses: actions/upload-artifact@v4 # what a failed test saw

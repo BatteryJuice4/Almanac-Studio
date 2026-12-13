@@ -8,6 +8,7 @@
 #include <QDialog>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QTimer>
 #include <QListWidget>
 #include <QPushButton>
@@ -114,6 +115,16 @@ void TestWindow::starter()
         }
         d->accept();
     });
+    QTimer stuck; // a question nobody expects would hang the test: say which, and close it
+    connect(&stuck, &QTimer::timeout, &w, []() {
+        if (QWidget *m = QApplication::activeModalWidget()) {
+            const auto *box = qobject_cast<QMessageBox *>(m);
+            qWarning("still open: %s \"%s\" %s", m->metaObject()->className(), qPrintable(m->windowTitle()),
+                     box ? qPrintable(box->text()) : "");
+            m->close();
+        }
+    });
+    stuck.start(20000);
     w.newProject();
     QVERIFY(QFileInfo::exists(tmp.path() + "/myapp.pda/forms/main.lua"));
     QVERIFY(qobject_cast<FormDesigner *>(w.currentTab()));

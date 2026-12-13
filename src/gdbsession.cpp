@@ -246,7 +246,9 @@ void GdbSession::start(const QString &program, const QStringList &args, const QS
     }
     QStringList a;
     for (const QString &s : args) {
-        a << quoted(s);
+        // quoted only if it must be: without a shell, gdb before 16 or so hands the marks on
+        static const QRegularExpression plain("^[A-Za-z0-9_./:=+-]+$");
+        a << (plain.match(s).hasMatch() ? s : quoted(s));
     }
     send("-exec-arguments " + a.join(' '));
     const auto asked = wanted_; // before there was a gdb to tell
