@@ -277,7 +277,9 @@ name in Studio's code; every AI, Claude included, is a provider plugin or an MCP
       (os-release's ID/ID_LIKE); `readToolOutput`; `BuildToolsCheck` runs them all at
       once through `nativeBuildEnv()`), `buildtoolsdialog.{h,cpp}` (Help ▸ Build Tools...;
       `--show buildtools` saves OUT-buildtools.png). The device target is cargo-pda's
-      `thumbv8m.main-none-eabihf`: keep it in step. `test_buildtools`.
+      `thumbv8m.main-none-eabihf`: keep it in step. `test_buildtools`. RISC-V (2026-12-13):
+      Project ▸ Also Build for RISC-V Devices (`Project::setRiscv`, Studio's setting
+      `riscvProjects`) adds `app.riscv32.bin`; left out of packages when it is off.
 - [x] Finding (user, 2026-12-11): `search.{h,cpp}` (patterns, matches with line/column,
       `searchableFiles`, `replaceAll` with `\N` groups, `fuzzyScore`), `findwidgets.{h,cpp}`
       (`FindBar` under the editor tabs in `editorPage_`, with highlights from

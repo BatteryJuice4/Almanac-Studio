@@ -16,6 +16,7 @@ struct Project {
     QString name; // the manifest's "name" (or the id)
     Lang lang = Lang::Lua;
     QString native; // the manifest's "native" (app.bin) for C and Rust apps
+    bool riscv = false;  // native apps: also built for devices with a RISC-V processor (setRiscv)
     bool plugin = false; // a plugin for Studio, not an app (its language is Lua)
 
     bool isOpen() const
@@ -35,6 +36,10 @@ struct Project {
     QString mainFile() const;        // main.lua, src/main.c, src/lib.rs
     // The simulator's file for a native app (app.so for app.bin).
     QString hostBinary() const;
+    // The device's file for RISC-V (app.riscv32.bin for app.bin; os/firmware/os/native_bin.c).
+    QString riscvBinary() const;
+    // Also build for RISC-V: Studio's own setting, kept for each project.
+    void setRiscv(bool on);
     // The files that make up the installed app, package-relative: everything but build
     // folders, sources and build files of native apps, the other target's binary, and
     // dot files.

@@ -787,7 +787,7 @@ void StudioTools::addDeviceTools()
     server_->addTool(
         {"device_command", tr("Simulator command"),
          "A command for the simulated device, as typed under Studio's Output: e.g. \"settime "
-         "2026-12-25T09:00\", \"power battery 3500\", \"power source usb\", \"wait 500\", \"mode "
+         "2026-12-25T09:00\", \"power battery 3700\", \"power source usb\", \"wait 500\", \"mode "
          "color\". "
          "Answers with any output it caused.",
          schema({{"command", prop("string", "The command line")}}, {"command"}), false, false,

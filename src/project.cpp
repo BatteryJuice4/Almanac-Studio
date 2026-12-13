@@ -7,6 +7,7 @@
 
 #include <QDir>
 #include <QProcess>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QDirIterator>
 #include <QFile>
@@ -192,6 +193,24 @@ QString Project::hostBinary() const
     return n.left(n.size() - 4) + ".so";
 }
 
+QString Project::riscvBinary() const
+{
+    QString n = native.isEmpty() ? QStringLiteral("app.bin") : native;
+    return n.left(n.size() - 4) + ".riscv32.bin";
+}
+
+void Project::setRiscv(bool on)
+{
+    riscv = on;
+    QSettings s;
+    QStringList dirs = s.value("riscvProjects").toStringList();
+    dirs.removeAll(dir);
+    if (on) {
+        dirs << dir;
+    }
+    s.setValue("riscvProjects", dirs);
+}
+
 QStringList Project::packageFiles(bool forDevice) const
 {
     // The form designer's files (forms/<name>.form), the app's tests (tests/, apptests.h)
@@ -208,6 +227,9 @@ QStringList Project::packageFiles(bool forDevice) const
     QStringList out;
     QString bin = native.isEmpty() ? QStringLiteral("app.bin") : native;
     QStringList skip{"CMakeLists.txt", "Cargo.toml", "Cargo.lock", forDevice ? hostBinary() : bin};
+    if (!forDevice || !riscv) {
+        skip << riscvBinary(); // when it isn't built now, it would be an older version's
+    }
     for (const QString &rel : treeFiles(dir, kBuildDirs + QStringList{"src"})) {
         if (!skip.contains(rel) && !design(rel)) {
             out << rel;
@@ -261,6 +283,7 @@ bool Project::open(const QString &path, Project *out, QString *error)
     p.dir = fi.canonicalFilePath(); // not through a link: paths are compared with it everywhere
     p.id = id;
     p.name = id;
+    p.riscv = p.isNative() && QSettings().value("riscvProjects").toStringList().contains(p.dir);
     QFile m(p.path("manifest.json"));
     if (m.open(QIODevice::ReadOnly)) {
         QJsonObject o = QJsonDocument::fromJson(m.readAll()).object();
@@ -428,6 +451,7 @@ bool Project::copyTo(const QString &parent, QString *error) const
     QStringList files = treeFiles(dir, kBuildDirs);
     files.removeAll(bin);
     files.removeAll(hostBinary());
+    files.removeAll(riscvBinary());
     return copyFiles(dir, files, parent + "/" + folderName(), error);
 }
 

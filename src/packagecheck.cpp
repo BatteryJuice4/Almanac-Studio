@@ -177,7 +177,7 @@ QVector<PackageIssue> checkPackage(const Project &p, bool forDevice)
     qint64 total = 0;
     for (const QString &rel : p.packageFiles(forDevice)) {
         QFileInfo fi(p.path(rel));
-        if (!p.isNative() || (rel != p.native && rel != p.hostBinary())) {
+        if (!p.isNative() || (rel != p.native && rel != p.hostBinary() && rel != p.riscvBinary())) {
             total += fi.size(); // the app's code isn't read into its memory like data
         }
         if (rel.count('/') > kMaxDepth) {

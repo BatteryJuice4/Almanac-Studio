@@ -257,9 +257,9 @@ class TestMcp : public QObject
         QVERIFY(after != before);
         QVERIFY(!ai.tool("key", {{"name", "up"}})["isError"].toBool());
         QVERIFY(ai.tool("key", {{"name", "jump"}})["isError"].toBool());
-        QVERIFY(textOf(ai.tool("device_command", {{"command", "power battery 3500"}}))
-                    .contains("3500"));
-        QVERIFY(textOf(ai.tool("output", {{"lines", 50}})).contains("3500"));
+        QVERIFY(textOf(ai.tool("device_command", {{"command", "power battery 3700"}}))
+                    .contains("3700"));
+        QVERIFY(textOf(ai.tool("output", {{"lines", 50}})).contains("3700"));
         QVERIFY(textOf(ai.tool("stop")).contains("Stopped"));
 
         // turned off: programs are dropped, and told Studio is gone
@@ -272,6 +272,26 @@ class TestMcp : public QObject
         QVERIFY(early.p.waitForFinished(5000));
         QCOMPARE(ai.p.exitCode(), 0);
         QCOMPARE(early.p.exitCode(), 0);
+    }
+
+    // Studio closed while a program is still connected: it is dropped, nothing else
+    void closedWhileConnected()
+    {
+        Program ai;
+        {
+            MainWindow w;
+            QString err;
+            QVERIFY(w.setAiAccess(true, &err));
+            ai.p.start(STUDIO_BIN, {"--mcp"});
+            QVERIFY(ai.p.waitForStarted());
+            QVERIFY(!ai.call("initialize", {{"protocolVersion", "2025-06-18"},
+                                            {"clientInfo", QJsonObject{{"name", "left"}}}})
+                         .isEmpty());
+            QVERIFY(ai.tool("project_info").contains("content")); // it went through Studio
+        }
+        QVERIFY(ai.tool("project_info")["isError"].toBool());
+        ai.p.closeWriteChannel();
+        QVERIFY(ai.p.waitForFinished(5000));
     }
 
     void diffs()

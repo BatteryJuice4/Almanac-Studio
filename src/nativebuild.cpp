@@ -1,6 +1,7 @@
 // nativebuild.cpp — runs os/tools/pdabuild.sh.
 #include "nativebuild.h"
 
+#include <QRegularExpression>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
@@ -73,11 +74,47 @@ NativeBuild::~NativeBuild()
     cancel();
 }
 
+QString riscvCompiler()
+{
+    const QString set = qEnvironmentVariable("PDA_RISCV_GCC");
+    if (!set.isEmpty() && QFileInfo::exists(set)) {
+        return set;
+    }
+    // os/sdk/native/riscv32.cmake's names
+    for (const char *n : {"riscv-none-elf-gcc", "riscv32-unknown-elf-gcc", "riscv64-unknown-elf-gcc"}) {
+        const QString p = findTool(n);
+        if (!p.isEmpty()) {
+            return p;
+        }
+    }
+    return QString();
+}
+
+// Whether rustup has a target. Yes when there is no asking: the build says what is wrong.
+static bool rustTargetAdded(const QString &target)
+{
+    const QString rustup = findNativeTool("rustup");
+    if (rustup.isEmpty()) {
+        return true;
+    }
+    QProcess p;
+    p.setProcessEnvironment(buildEnv());
+    p.start(rustup, {"target", "list", "--installed"});
+    if (!p.waitForFinished(5000) || p.exitCode() != 0) {
+        return true;
+    }
+    return QString::fromUtf8(p.readAllStandardOutput()).split(QRegularExpression("\\s+")).contains(target);
+}
+
 QString NativeBuild::missingTool(const Project &p, bool forDevice)
 {
     if (p.lang == Project::Lang::Rust) {
         if (findTool("cargo").isEmpty()) {
             return tr("Rust apps need Rust (rustup.rs).");
+        }
+        if (forDevice && p.riscv && !rustTargetAdded("riscv32imac-unknown-none-elf")) {
+            return tr("Building for RISC-V devices needs Rust's target: \"rustup target add "
+                      "riscv32imac-unknown-none-elf\".");
         }
         if (cargoPdaPath().isEmpty()) {
             return tr("Rust apps need the Almanac Rust SDK: \"cargo install --path cargo-pda\" "
@@ -89,6 +126,9 @@ QString NativeBuild::missingTool(const Project &p, bool forDevice)
         }
         if (forDevice && findTool("arm-none-eabi-gcc").isEmpty()) {
             return tr("Building for the device needs the Arm GNU toolchain (arm-none-eabi-gcc).");
+        }
+        if (forDevice && p.riscv && riscvCompiler().isEmpty()) {
+            return tr("Building for RISC-V devices needs a RISC-V compiler (riscv-none-elf-gcc).");
         }
     }
     return QString();
@@ -134,8 +174,11 @@ bool NativeBuild::start(const Project &p, bool forDevice)
     });
     emit line(1, forDevice ? tr("Building %1 for the device...").arg(p.name)
                            : tr("Building %1 for the simulator...").arg(p.name));
-    proc_->start("sh", {QStringLiteral(ALMANAC_OS_DIR "/tools/pdabuild.sh"),
-                        forDevice ? "--device" : "--sim", p.dir});
+    QStringList args{QStringLiteral(ALMANAC_OS_DIR "/tools/pdabuild.sh"), forDevice ? "--device" : "--sim"};
+    if (forDevice && p.riscv) {
+        args << "--for" << "arm,riscv32";
+    }
+    proc_->start("sh", args << p.dir);
     return true;
 }
 

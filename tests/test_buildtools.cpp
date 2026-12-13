@@ -37,7 +37,7 @@ void TestBuildTools::hints()
         keys << t.key;
     }
     QCOMPARE(keys, QStringList({"cmake", "cc", "ninja", "arm", "clangd", "clang-format", "cargo", "target",
-                                "cargo-pda", "rust-analyzer", "rustfmt", "gdb"}));
+                                "riscv", "target-riscv", "cargo-pda", "rust-analyzer", "rustfmt", "gdb"}));
     QCOMPARE(tool(buildTools("arch"), "arm").install,
              QString("sudo pacman -S arm-none-eabi-gcc arm-none-eabi-newlib"));
     QCOMPARE(tool(buildTools("debian"), "arm").install,
@@ -77,6 +77,13 @@ void TestBuildTools::reading()
     readToolOutput(target, 0, "x86_64-unknown-linux-gnu\n");
     QVERIFY(!target.found);
     QCOMPARE(target.problem, QString("not added"));
+
+    BuildTool rv = tool(buildTools("other"), "target-riscv");
+    QVERIFY(rv.optional);
+    readToolOutput(rv, 0, "thumbv8m.main-none-eabihf\n");
+    QVERIFY(!rv.found);
+    readToolOutput(rv, 0, "riscv32imac-unknown-none-elf\nthumbv8m.main-none-eabihf\n");
+    QVERIFY(rv.found);
 
     BuildTool pda = tool(buildTools("other"), "cargo-pda");
     readToolOutput(pda, 0, "/home/me/Almanac-Rust\n");

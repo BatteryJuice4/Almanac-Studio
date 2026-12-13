@@ -170,6 +170,20 @@ class TestNative : public QObject
         for (const PackageIssue &i : checkPackage(p, true)) {
             QVERIFY2(i.level != PackageIssue::Error, qPrintable(i.file + ": " + i.message));
         }
+
+        // With RISC-V devices too: both files, until it is turned off again.
+        p.setRiscv(true);
+        Project again;
+        QVERIFY(Project::open(p.dir, &again, &err));
+        QVERIFY(again.riscv);
+        if (NativeBuild::missingTool(p, true).isEmpty()) {
+            out = build(p, true, &ok);
+            QVERIFY2(ok, qPrintable(out.join('\n')));
+            QCOMPARE(p.packageFiles(true), QStringList({"app.bin", "app.riscv32.bin", "icon.pbm", "manifest.json"}));
+            QCOMPARE(p.packageFiles(false), QStringList({"app.so", "icon.pbm", "manifest.json"}));
+        }
+        p.setRiscv(false);
+        QCOMPARE(p.packageFiles(true), QStringList({"app.bin", "icon.pbm", "manifest.json"}));
     }
 
     void rustProject()
@@ -200,6 +214,20 @@ class TestNative : public QObject
 
         out = build(p, true, &ok, 600000);
         QVERIFY2(ok, qPrintable(out.join('\n')));
+        QCOMPARE(p.packageFiles(true), QStringList({"app.bin", "icon.pbm", "manifest.json"}));
+
+        // With RISC-V devices too: both files, until it is turned off again.
+        p.setRiscv(true);
+        Project again;
+        QVERIFY(Project::open(p.dir, &again, &err));
+        QVERIFY(again.riscv);
+        if (NativeBuild::missingTool(p, true).isEmpty()) {
+            out = build(p, true, &ok, 600000);
+            QVERIFY2(ok, qPrintable(out.join('\n')));
+            QCOMPARE(p.packageFiles(true), QStringList({"app.bin", "app.riscv32.bin", "icon.pbm", "manifest.json"}));
+            QCOMPARE(p.packageFiles(false), QStringList({"app.so", "icon.pbm", "manifest.json"}));
+        }
+        p.setRiscv(false);
         QCOMPARE(p.packageFiles(true), QStringList({"app.bin", "icon.pbm", "manifest.json"}));
     }
 };

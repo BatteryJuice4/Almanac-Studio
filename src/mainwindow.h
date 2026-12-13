@@ -321,6 +321,7 @@ class MainWindow : public QMainWindow
     QStringList pluginsSeen_;      // new ones spoken of
     QAction *runAct_, *stopAct_;
     QAction *installPluginAct_ = nullptr;
+    QAction *riscvAct_ = nullptr; // Also Build for RISC-V Devices (C and Rust apps)
     QList<QAction *> appOnly_; // not for a plugin's project
     bool startingPlugin_ = false;
     QPointer<QProcess> pluginTests_;

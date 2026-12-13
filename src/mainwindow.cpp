@@ -308,7 +308,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     });
     command_ = new QLineEdit;
     command_->setPlaceholderText(
-        tr("Simulator command, e.g. settime 2026-12-25T09:00, power battery 3500"));
+        tr("Simulator command, e.g. settime 2026-12-25T09:00, power battery 3700"));
     connect(command_, &QLineEdit::returnPressed, this, [this]() {
         runCommand(command_->text());
         command_->clear();
@@ -735,6 +735,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 MainWindow::~MainWindow()
 {
     stopCodeHelp();
+    delete mcpListen_; // it drops its programs, which still updates this window's label
+    mcpListen_ = nullptr;
     device_->stop();
     delete plugins_; // while there is a window for their panels to leave
     plugins_ = nullptr;
@@ -849,6 +851,16 @@ void MainWindow::buildMenus()
     installPluginAct_->setVisible(false);
     appOnly_ << proj->addAction(tr("Install to &Card..."), this, &MainWindow::installToCard);
     appOnly_ << proj->addAction(tr("Make Package &File..."), this, &MainWindow::makePackageFile);
+    riscvAct_ = proj->addAction(tr("Also Build for &RISC-V Devices"));
+    riscvAct_->setCheckable(true);
+    riscvAct_->setToolTip(tr("Put code for devices with a RISC-V processor in the package too"));
+    connect(riscvAct_, &QAction::triggered, this, [this](bool on) {
+        project_.setRiscv(on);
+        const QString missing = on ? NativeBuild::missingTool(project_, true) : QString();
+        if (!missing.isEmpty()) {
+            statusBar()->showMessage(missing, 10000);
+        }
+    });
     proj->addAction(tr("&Publish to Store..."), this, &MainWindow::publishToStore);
 
     QMenu *runMenu = menuBar()->addMenu(tr("&Run"));
@@ -963,8 +975,9 @@ void MainWindow::buildMenus()
     });
     QMenu *batt = dev->addMenu(tr("Battery"));
     batt->addAction(tr("Full"), this, [this]() { runCommand("power battery 4150"); });
-    batt->addAction(tr("Half"), this, [this]() { runCommand("power battery 3750"); });
-    batt->addAction(tr("Low"), this, [this]() { runCommand("power battery 3450"); });
+    batt->addAction(tr("Half"), this, [this]() { runCommand("power battery 3820"); });
+    batt->addAction(tr("Low"), this, [this]() { runCommand("power battery 3700"); });
+    batt->addAction(tr("Empty (turns off)"), this, [this]() { runCommand("power battery 3450"); });
     batt->addAction(tr("Unknown"), this, [this]() { runCommand("power battery -1"); });
     QMenu *src = dev->addMenu(tr("Power Source"));
     src->addAction(tr("Battery"), this, [this]() { runCommand("power source battery"); });
@@ -2395,6 +2408,8 @@ bool MainWindow::openProject(const QString &dir)
         a->setEnabled(!p.plugin);
     }
     installPluginAct_->setVisible(p.plugin);
+    riscvAct_->setVisible(p.isNative());
+    riscvAct_->setChecked(p.riscv);
     updateRunActions();
     tests_->setProject(p);
     search_->setRoot(p.dir);

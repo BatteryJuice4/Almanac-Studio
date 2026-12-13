@@ -12,6 +12,8 @@
 QProcessEnvironment nativeBuildEnv();
 // A tool on that PATH (an absolute path), or empty.
 QString findNativeTool(const QString &name);
+// A compiler for RISC-V devices (or $PDA_RISCV_GCC), or empty.
+QString riscvCompiler();
 
 class NativeBuild : public QObject
 {

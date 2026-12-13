@@ -77,7 +77,7 @@ void BuildToolsDialog::showRows()
             state = tr("checking...");
         } else if (good) {
             state = t.version.toHtmlEscaped() +
-                    (t.program.isEmpty() || t.key == "cargo-pda" || t.key == "target"
+                    (t.program.isEmpty() || t.key == "cargo-pda" || t.key.startsWith("target")
                          ? QString()
                          : QString(" &nbsp;<span style='opacity:0.7'>%1</span>")
                                .arg(t.program.toHtmlEscaped()));

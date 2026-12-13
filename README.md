@@ -55,7 +55,8 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   there). **Install to Card** builds `app.bin` for the device and copies only what the
   device needs (no sources or build folders). Needs CMake for C (and the Arm GNU
   toolchain for the device), and for Rust rustup with the `thumbv8m.main-none-eabihf`
-  target and `cargo-pda` (`cargo install --path cargo-pda` in the Rust SDK). They
+  target and `cargo-pda` (`cargo install --path cargo-pda` in the Rust SDK). **Project ▸ Also
+  Build for RISC-V Devices** puts code for those in the same package. Native apps
   run in a process of their own, so a crash doesn't take Studio along.
 
   ![A Rust app running](docs/rust.png)
@@ -177,7 +178,7 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   ![The guide in Studio](docs/guide.png)
 - **Console**: the app's `print()` output and errors (red; click one to open the file at
   the line). Untick "App output only" for the whole OS log. The command line under it
-  takes any simulator command (`settime 2026-12-25T09:00`, `power battery 3500`,
+  takes any simulator command (`settime 2026-12-25T09:00`, `power battery 3700`,
   `power source usb`, `nfc tag ntag213`...: `os/sim/README.md`); the Device menu has the
   common ones.
 - **Form designer** (Project ▸ New Form, or open a file in `forms/`): choose a control

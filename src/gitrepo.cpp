@@ -420,7 +420,7 @@ void GitRepo::init(Done done)
             // what builds make isn't the project's (a Rust app comes with this file)
             QFile f(dir_ + "/.gitignore");
             if (r.code == 0 && !f.exists() && f.open(QIODevice::WriteOnly)) {
-                f.write("/build\n/target\n/app.so\n/app.bin\n");
+                f.write("/build\n/target\n/app.so\n/app.bin\n/app.*.bin\n");
             }
             f.close();
             ending(done)(r.code == 0 ? QString() : said(r));

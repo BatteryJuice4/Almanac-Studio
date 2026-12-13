@@ -14,6 +14,7 @@
 namespace
 {
 const char *const kTarget = "thumbv8m.main-none-eabihf"; // cargo-pda's device target
+const char *const kRiscvTarget = "riscv32imac-unknown-none-elf"; // and for --for riscv32
 
 QString osRelease(const QString &key)
 {
@@ -154,6 +155,20 @@ QList<BuildTool> buildTools(const QString &system)
                    find("rustup"),
                    {"target", "list", "--installed"},
                    QString("rustup target add %1").arg(kTarget)};
+    t << BuildTool{"riscv",
+                   QObject::tr("RISC-V compiler"),
+                   QObject::tr("C apps: builds them for devices with a RISC-V processor too"),
+                   true,
+                   riscvCompiler(),
+                   {"--version"},
+                   QString()};
+    t << BuildTool{"target-riscv",
+                   QObject::tr("Rust's RISC-V target"),
+                   QObject::tr("Rust apps: builds them for devices with a RISC-V processor too"),
+                   true,
+                   find("rustup"),
+                   {"target", "list", "--installed"},
+                   QString("rustup target add %1").arg(kRiscvTarget)};
     t << BuildTool{"cargo-pda",
                    QObject::tr("Almanac Rust SDK (cargo-pda)"),
                    QObject::tr("Rust apps: builds and packs them; its examples"),
@@ -193,6 +208,9 @@ QList<BuildTool> buildTools(const QString &system)
                                   "developer.arm.com.")
                 : b.key == "clangd"
                     ? QObject::tr("From your system's packages (often in clang or clang-tools).")
+                : b.key == "riscv"
+                    ? QObject::tr("xPack's riscv-none-elf-gcc (xpack.github.io), or one with newlib "
+                                  "from your system's packages.")
                 : b.key == "cmake" ? QObject::tr("From your system's packages, or cmake.org.")
                 : b.key == "cc"    ? QObject::tr("gcc or clang from your system's packages.")
                                    : QObject::tr("From your system's packages.");
@@ -205,9 +223,10 @@ void readToolOutput(BuildTool &t, int exitCode, const QString &output)
 {
     t.checked = true;
     const QString first = output.trimmed().section('\n', 0, 0).trimmed();
-    if (t.key == "target") {
-        t.found = exitCode == 0 && output.split('\n').contains(kTarget);
-        t.version = t.found ? QString(kTarget) : QString();
+    if (t.key == "target" || t.key == "target-riscv") {
+        const QString name = t.key == "target" ? kTarget : kRiscvTarget;
+        t.found = exitCode == 0 && output.split('\n').contains(name);
+        t.version = t.found ? name : QString();
         if (!t.found) {
             t.problem =
                 exitCode == 0 ? QObject::tr("not added") : QObject::tr("rustup did not answer");
