@@ -108,6 +108,10 @@ void GitRepo::next()
     env.insert("GIT_TERMINAL_PROMPT", "0"); // no terminal here to ask in
     env.insert("GIT_EDITOR", "true");
     env.insert("LC_ALL", "C.UTF-8");
+#ifdef Q_OS_WIN
+    // MSYS2's git would expand * [ ] { } in what it is given, as a shell does: @{upstream}, a[1].lua
+    env.insert("MSYS", (env.value("MSYS") + " noglob").trimmed());
+#endif
     if (!job.asked) {
         env.insert("GIT_OPTIONAL_LOCKS", "0"); // reading never gets in the way of another git
     }
