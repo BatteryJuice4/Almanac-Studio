@@ -141,4 +141,6 @@ class TestRunner : public QObject
     QString panel_;
     QProcess *proc_ = nullptr;
     QString current_;
+    bool again_ = false; // the same test once more: some steps were slow
+    QList<SlowStep> slowBefore_;
 };

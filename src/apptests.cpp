@@ -10,6 +10,7 @@
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <cstdio>
+#include <utility>
 
 extern "C" {
 #include "simlib.h"
@@ -318,6 +319,8 @@ void TestRunner::run(const Project &p, const QStringList &names, bool updateRefs
 
 void TestRunner::cancel()
 {
+    again_ = false;
+    slowBefore_.clear();
     queue_.clear();
     if (proc_) {
         proc_->disconnect(this);
@@ -379,7 +382,9 @@ void TestRunner::next()
         return;
     }
     current_ = queue_.takeFirst();
-    emit testStarted(current_);
+    if (!again_) {
+        emit testStarted(current_);
+    }
     QString panel = testPanel(testScript(project_, current_)); // the panel it was made on
     if (panel.isEmpty()) {
         panel = panel_;
@@ -429,6 +434,27 @@ void TestRunner::next()
         compareSpeed(&r);
         proc_->deleteLater();
         proc_ = nullptr;
+        if (again_) { // only what was slow both times, as slow as the faster of the two
+            again_ = false;
+            const QList<SlowStep> before = std::exchange(slowBefore_, {});
+            QList<SlowStep> both;
+            for (SlowStep s : std::as_const(r.slower)) {
+                for (const SlowStep &b : before) {
+                    if (b.line == s.line && b.step == s.step) {
+                        s.nowMs = qMin(s.nowMs, b.nowMs);
+                        both << s;
+                        break;
+                    }
+                }
+            }
+            r.slower = both;
+        } else if (r.failed == 0 && !r.slower.isEmpty()) {
+            again_ = true; // measured once more: the computer may only have been busy
+            slowBefore_ = r.slower;
+            queue_.prepend(current_);
+            next();
+            return;
+        }
         emit testFinished(r);
         next();
     });

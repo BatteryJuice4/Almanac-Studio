@@ -165,8 +165,8 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   Studio never installs or packs `tests/`. The script and its pictures also work with
   pda-sim (the guide's "Testing your app"). Each run also measures what every step would
   cost on the device and compares it with `tests/ref/<name>.speed`: a step that takes
-  clearly longer than it did is listed with a warning ("3.1 times as long"), and the test
-  still passes. Right-click, **Keep the New Speed**, if it is meant to be so.
+  clearly longer than it did, twice in a row, is listed with a warning ("3.1 times as
+  long"), and the test still passes. Right-click, **Keep the New Speed**, if it is meant to be so.
 - **Run (F5)** saves, checks every `.lua` file with the device's own Lua compiler, copies
   the package onto the simulated device's card and starts it. **Restart** runs it again
   from the top; **Stop** (Shift+F5) closes it (its `stop()` runs, as on the device).
