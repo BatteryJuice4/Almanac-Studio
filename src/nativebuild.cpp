@@ -1,5 +1,6 @@
 // nativebuild.cpp — runs os/tools/pdabuild.sh.
 #include "nativebuild.h"
+#include "places.h"
 
 #include <QRegularExpression>
 #include <QDir>
@@ -174,7 +175,7 @@ bool NativeBuild::start(const Project &p, bool forDevice)
     });
     emit line(1, forDevice ? tr("Building %1 for the device...").arg(p.name)
                            : tr("Building %1 for the simulator...").arg(p.name));
-    QStringList args{QStringLiteral(ALMANAC_OS_DIR "/tools/pdabuild.sh"), forDevice ? "--device" : "--sim"};
+    QStringList args{osDir() + "/tools/pdabuild.sh", forDevice ? "--device" : "--sim"};
     if (forDevice && p.riscv) {
         args << "--for" << "arm,riscv32";
     }

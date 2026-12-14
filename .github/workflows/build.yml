@@ -1,8 +1,13 @@
 name: build
 
 # Linux, Windows and macOS: build Almanac Studio and run its tests.
+# Every run keeps what people download (packaging/), and starts it once. A tag such as v0.7.0
+# also puts them on a *draft* release, which somebody looks at and publishes by hand.
 
 on: [push, workflow_dispatch]
+
+permissions:
+  contents: read
 
 jobs:
   linux:
@@ -13,8 +18,8 @@ jobs:
           submodules: true
       - name: The OS's submodules that the simulated device needs (all public)
         run: git -C os submodule update --init third_party/sht4x-driver third_party/bme280-driver third_party/scd4x-driver third_party/libssh2
-      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build qt6-base-dev libgl-dev libpng-dev pkg-config gdb
-      - run: cmake -S . -B build -G Ninja && cmake --build build -- -k 0
+      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build qt6-base-dev libgl-dev libpng-dev pkg-config gdb xvfb libxcb-cursor0 libxkbcommon-x11-0 desktop-file-utils
+      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build -- -k 0
       - run: mkdir -p seen
       - run: ctest --test-dir build --output-on-failure
         env:
@@ -22,6 +27,25 @@ jobs:
           QT_FORCE_STDERR_LOGGING: 1 # (Windows: else the tests' words are lost)
           STUDIO_GDB_LOG: ${{ github.workspace }}/seen/gdb.txt
           ALMANAC_TEST_PICTURES: ${{ github.workspace }}/seen
+      - name: Package
+        run: packaging/appimage.sh build dist
+      - name: The package starts, and an app runs in it
+        run: |
+          cp dist/*.AppImage /tmp/studio.AppImage
+          mv os os-away && mv starters starters-away
+          APPIMAGE_EXTRACT_AND_RUN=1 timeout 180 xvfb-run -a /tmp/studio.AppImage --example tally.pda --run --screenshot "$PWD/shot.png" --wait 8000
+          mv os-away os && mv starters-away starters
+          file shot.png | grep PNG
+          test -f "$HOME/.local/share/Almanac/Almanac Studio/files/os/sdk/include/pda.h"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shot-linux
+          path: shot.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: almanac-studio-linux
+          path: dist/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4 # what a failed test saw
         if: failure()
         with:
@@ -49,7 +73,8 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-qt6-base
             mingw-w64-ucrt-x86_64-libpng mingw-w64-ucrt-x86_64-pkgconf
-      - run: cmake -S . -B build -G Ninja && cmake --build build -- -k 0
+            mingw-w64-ucrt-x86_64-nsis zip git
+      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build -- -k 0
       - run: mkdir -p seen
       - run: ctest --test-dir build --output-on-failure
         env:
@@ -57,6 +82,32 @@ jobs:
           QT_FORCE_STDERR_LOGGING: 1 # (Windows: else the tests' words are lost)
           STUDIO_GDB_LOG: ${{ github.workspace }}/seen/gdb.txt
           ALMANAC_TEST_PICTURES: ${{ github.workspace }}/seen
+      - name: Package
+        run: git config --global --add safe.directory '*' && packaging/windows.sh build dist
+      - name: It installs, starts without MSYS2, and goes away again
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          Rename-Item os os-away
+          $dir = "$env:LOCALAPPDATA\Programs\Almanac Studio"
+          $p = Start-Process (Get-Item dist\*-setup.exe) /S -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "the installer said $($p.ExitCode)" }
+          $p = Start-Process "$dir\almanac-studio.exe" "--example tally.pda --run --wait 8000 --screenshot $PWD\shot.png" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "it did not finish" }
+          if (-not (Test-Path shot.png)) { throw "no window, exit code $($p.ExitCode)" }
+          Start-Process "$dir\uninstall.exe" /S -Wait
+          for ($i = 0; (Test-Path $dir) -and $i -lt 30; $i++) { Start-Sleep 1 }
+          if (Test-Path $dir) { throw "the folder is still there" }
+          Rename-Item os-away os
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shot-windows
+          path: shot.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: almanac-studio-windows
+          path: dist/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4 # what a failed test saw
         if: failure()
         with:
@@ -73,7 +124,7 @@ jobs:
       - name: The OS's submodules that the simulated device needs (all public)
         run: git -C os submodule update --init third_party/sht4x-driver third_party/bme280-driver third_party/scd4x-driver third_party/libssh2
       - run: brew install qtbase ninja libpng pkgconf
-      - run: cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="$(brew --prefix qtbase)" && cmake --build build -- -k 0
+      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix qtbase)" && cmake --build build -- -k 0
       - run: mkdir -p seen
       - run: |
           # (a test that hangs: where it is)
@@ -84,9 +135,55 @@ jobs:
           QT_FORCE_STDERR_LOGGING: 1 # (Windows: else the tests' words are lost)
           STUDIO_GDB_LOG: ${{ github.workspace }}/seen/gdb.txt
           ALMANAC_TEST_PICTURES: ${{ github.workspace }}/seen
+      - name: Package
+        run: packaging/macos.sh build dist
+      - name: The packaged app starts without Homebrew's Qt
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/dmg dist/*.dmg
+          cp -R "/tmp/dmg/Almanac Studio.app" /tmp/ && hdiutil detach /tmp/dmg
+          find "/tmp/Almanac Studio.app" -type f -perm +111 -exec otool -L {} + |
+            grep -E '^\s+(/opt/homebrew|/usr/local)' && { echo "still uses Homebrew"; exit 1; }
+          mv os os-away
+          sudo mv /opt/homebrew /opt/homebrew-away # as on a Mac that has none
+          "/tmp/Almanac Studio.app/Contents/MacOS/almanac-studio" --example tally.pda --run --wait 8000 --screenshot "$PWD/shot.png" &
+          for i in $(seq 120); do [ -s shot.png ] && break; sleep 1; done
+          sudo mv /opt/homebrew-away /opt/homebrew
+          mv os-away os
+          file shot.png | grep PNG
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shot-macos
+          path: shot.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: almanac-studio-macos
+          path: dist/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4 # what a failed test saw
         if: failure()
         with:
           name: seen-${{ github.job }}
           path: seen/
           if-no-files-found: ignore
+
+  release: # a tag: the three systems' files on a draft release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag is the version in CMakeLists.txt
+        run: grep -qF "project(almanac_studio VERSION ${GITHUB_REF_NAME#v} " CMakeLists.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: almanac-studio-*
+          path: dist
+          merge-multiple: true
+      - run: cd dist && sha256sum Almanac* > SHA256SUMS && cat SHA256SUMS
+      - run: >
+          gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag
+          --title "Almanac Studio ${GITHUB_REF_NAME#v}" --notes-file packaging/release.md
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,5 +1,6 @@
 // mcptools.cpp — see mcptools.h.
 #include "mcptools.h"
+#include "places.h"
 
 #include <QComboBox>
 #include <QDir>
@@ -403,7 +404,7 @@ void StudioTools::addGuideTools()
                  {"query", prop("string", "Words to find, or an API name like pda.list")}}),
          true, false, [this](const QJsonObject &a, McpReply reply) {
              if (!guide_) {
-                 guide_ = new Guide(QStringLiteral(ALMANAC_OS_DIR));
+                 guide_ = new Guide(osDir());
              }
              if (!guide_->isValid()) {
                  reply(McpServer::error(tr("The SDK guide was not found with this Studio.")));

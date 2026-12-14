@@ -77,6 +77,10 @@ tests/      test_project (template, ids, install, syntax, error locations),
             test_native (C and Rust projects: template, build, errors, install, run;
             the Rust part needs cargo-pda), test_settings (Project Settings),
             test_examples (the examples list, Rust copies, the language filter)
+packaging/  the downloads for three systems, as Almanac Desktop's; files.sh: what goes beside Studio.
+            A file read at run time must be committed, listed there, and found through
+            `osDir()` / `studioDir()` (src/places.h), never through the build's path
+assets/     the icon (icon.svg; tools/mkicons.py makes the others)
 os/         the Almanac OS repo (submodule, pinned)
 ```
 

@@ -2,7 +2,7 @@
 
 Ideas for Almanac Studio that came up while working, which need the user's yes first: they are
 big, cost money, reach the network, or change a file format. **Nothing here is built.** The user went
-over the list on 2026-12-12 (the OS's `docs/decisions.md`): downloads are agreed and come once the Windows and macOS builds are green; the rest is for later. On 2026-12-13 the user said yes to
+over the list on 2026-12-12 (the OS's `docs/decisions.md`): downloads were agreed and are built; the rest is for later. On 2026-12-13 the user said yes to
 5 to 8 as well; they are built and gone from here. The OS's
 and Desktop's are in those repositories' own `docs/suggestions.md`.
 
@@ -18,16 +18,14 @@ it on the device (a new setting, off by default), or any PC it charges from coul
 **Needs your yes for:** the console commands and the setting.
 **My advice:** yes, once the Rev 0 board works. It's what app makers will use most.
 
-## 2. Downloads people can install (2026-12-12)
+## 2. Signed downloads, and the first release (2026-12-13)
 
-Studio has to be built from source today, which most app makers won't do. An AppImage for Linux,
-an installer for Windows and a disk image for macOS, made by GitHub when a version is tagged.
+The downloads are made by every build now (README, "Download"), unsigned: Windows warns, and macOS
+refuses until the user allows it by hand. An Apple developer account is about $99 a year, a Windows
+certificate often more.
 
-**Needs your yes for:** publishing releases; and signing, which costs money: without it Windows
-warns and macOS refuses until the user allows it by hand (an Apple developer account is about
-$99 a year, a Windows certificate often more). Linux needs neither.
-**My advice:** after the Windows and macOS builds are
-green, start unsigned, and say so on the download page.
+**Needs your yes for:** publishing a first release (a tag makes a draft; you press Publish), and paying
+for signing. **My advice:** publish unsigned first; sign when people use it.
 
 ## 3. A project's screens in one picture (2026-12-12)
 

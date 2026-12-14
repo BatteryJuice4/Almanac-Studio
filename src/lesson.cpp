@@ -1,5 +1,6 @@
 // lesson.cpp — see lesson.h.
 #include "lesson.h"
+#include "places.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -19,7 +20,7 @@ const int kStillRunning = 700; // ms: an app with a mistake has stopped by then
 
 QString readText(const QString &name)
 {
-    QFile f(QStringLiteral(ALMANAC_STUDIO_DIR "/lessons/first-app/") + name);
+    QFile f(studioDir() + "/lessons/first-app/" + name);
     return f.open(QIODevice::ReadOnly | QIODevice::Text) ? QString::fromUtf8(f.readAll()) : QString();
 }
 } // namespace

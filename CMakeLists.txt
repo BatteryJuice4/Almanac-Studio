@@ -71,6 +71,7 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PDA_ROOT}/sdk/i
 
 # ---- Studio's own code, without windows (tested on its own) -----------------------------
 add_library(studio_core STATIC
+    src/places.cpp
     src/project.cpp
     src/luacheck.cpp
     src/luacode.cpp
@@ -164,10 +165,15 @@ if(UNIX AND NOT APPLE)
     target_link_libraries(studio_ui PUBLIC util) # forkpty (the Terminal dock)
 endif()
 target_compile_options(studio_ui PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
-target_compile_definitions(studio_ui PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}" ALMANAC_STUDIO_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 
 # ---- The app ---------------------------------------------------------------------------
-add_executable(almanac-studio src/main.cpp)
+add_executable(almanac-studio src/main.cpp assets/icons.qrc)
+set_target_properties(almanac-studio PROPERTIES AUTORCC ON)
+if(WIN32) # its icon and version in Explorer
+    enable_language(RC)
+    configure_file(packaging/app.rc.in ${CMAKE_CURRENT_BINARY_DIR}/app.rc @ONLY)
+    target_sources(almanac-studio PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/app.rc)
+endif()
 target_link_libraries(almanac-studio PRIVATE studio_ui)
 target_compile_options(almanac-studio PRIVATE -Wall -Wextra)
 target_include_directories(almanac-studio PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/gen)
@@ -182,12 +188,15 @@ if(NOT MSVC AND NOT APPLE)
 endif()
 target_compile_definitions(almanac-studio PRIVATE STUDIO_VERSION="${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}")
 add_dependencies(almanac-studio almanac-device)
+if(WIN32) # no console window beside either of them
+    set_target_properties(almanac-studio almanac-device PROPERTIES WIN32_EXECUTABLE TRUE)
+endif()
 
 # ---- Tests -------------------------------------------------------------------------------
 enable_testing()
 find_package(Qt6 COMPONENTS Test)
 if(Qt6Test_FOUND)
-    foreach(t test_project test_starters test_newversion test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode test_lsp test_apptests test_search test_buildtools test_window test_lesson test_history test_mcp test_ai test_screens test_luacode test_rename test_git test_perf test_gdb test_plugins)
+    foreach(t test_places test_project test_starters test_newversion test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode test_lsp test_apptests test_search test_buildtools test_window test_lesson test_history test_mcp test_ai test_screens test_luacode test_rename test_git test_perf test_gdb test_plugins)
         add_executable(${t} tests/${t}.cpp tests/testenv.cpp)
         target_link_libraries(${t} PRIVATE studio_ui Qt6::Test)
         target_compile_definitions(${t} PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}" ALMANAC_STUDIO_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

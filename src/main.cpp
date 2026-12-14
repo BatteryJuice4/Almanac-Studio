@@ -25,6 +25,7 @@
 #include <cstring>
 #include <QDir>
 #include <QFileInfo>
+#include <QIcon>
 #include <QCommandLineParser>
 #include <QDockWidget>
 #include <QSettings>
@@ -39,6 +40,7 @@
 #include "formdesigner.h"
 #include "mainwindow.h"
 #include "mcplink.h"
+#include "places.h"
 #include "plugintest.h"
 #include "screencheck.h"
 #include "screensdialog.h"
@@ -50,6 +52,7 @@ static int runTest(int argc, char **argv)
     QCoreApplication app(argc, argv);
     QCoreApplication::setOrganizationName("Almanac");
     QCoreApplication::setApplicationName("Almanac Studio");
+    placesInit();
     QCommandLineParser cli;
     cli.addOption({"run-test", "Runs an app test.", "script"});
     cli.addOption({"project", "The app's project folder.", "dir"});
@@ -78,6 +81,9 @@ static int runTest(int argc, char **argv)
 static int drawScreen(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
+    QCoreApplication::setOrganizationName("Almanac");
+    QCoreApplication::setApplicationName("Almanac Studio");
+    placesInit();
     QCommandLineParser cli;
     cli.addOption({"draw-screen", "Draws a package's first screen.", "png"});
     cli.addOption({"project", "The package's folder.", "dir"});
@@ -100,6 +106,9 @@ int main(int argc, char **argv)
         }
         if (std::strcmp(argv[i], "--run-plugin-tests") == 0) {
             QCoreApplication app(argc, argv);
+            QCoreApplication::setOrganizationName("Almanac");
+            QCoreApplication::setApplicationName("Almanac Studio");
+            placesInit();
             return runPluginTestsCommand(QString::fromLocal8Bit(i + 1 < argc ? argv[i + 1] : "."));
         }
         if (std::strcmp(argv[i], "--draw-screen") == 0) {
@@ -110,6 +119,8 @@ int main(int argc, char **argv)
     QApplication::setOrganizationName("Almanac");
     QApplication::setApplicationName("Almanac Studio");
     QApplication::setApplicationVersion(STUDIO_VERSION);
+    QApplication::setWindowIcon(QIcon(":/icon.png"));
+    placesInit();
 
     QCommandLineParser cli;
     cli.setApplicationDescription("The app-making tool for the Almanac handheld.");

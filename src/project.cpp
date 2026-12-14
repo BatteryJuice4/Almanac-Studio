@@ -1,5 +1,6 @@
 // project.cpp — app projects: open, create from the template, install into a card.
 #include "project.h"
+#include "places.h"
 #include "plugins.h"
 
 #include <algorithm>
@@ -354,7 +355,7 @@ bool Project::createPlugin(const QString &parent, const QString &id, const QStri
     }
     const QString dir = QDir(parent).absoluteFilePath(id);
     const QString shown = name.trimmed().isEmpty() ? id : name.trimmed();
-    return copyTemplate(QStringLiteral(ALMANAC_STUDIO_DIR "/plugins/template"), dir, id, shown, error) &&
+    return copyTemplate(studioDir() + "/plugins/template", dir, id, shown, error) &&
            open(dir, out, error);
 }
 
@@ -405,7 +406,7 @@ bool Project::create(const QString &parent, const QString &id, const QString &na
         return open(dir, out, error);
     }
     if (lang == Lang::C) {
-        QString tpl = QStringLiteral(ALMANAC_OS_DIR "/sdk/templates/c");
+        QString tpl = osDir() + "/sdk/templates/c";
         QStringList files = treeFiles(tpl, kBuildDirs);
         if (files.isEmpty()) {
             *error = QObject::tr("The C template is missing (%1).").arg(tpl);

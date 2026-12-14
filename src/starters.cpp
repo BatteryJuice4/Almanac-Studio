@@ -1,5 +1,6 @@
 // starters.cpp — see starters.h.
 #include "starters.h"
+#include "places.h"
 
 #include "formcode.h"
 
@@ -13,7 +14,7 @@ namespace
 {
 QString folder(const QString &starter)
 {
-    return QStringLiteral(ALMANAC_STUDIO_DIR "/starters/") + starter;
+    return studioDir() + "/starters/" + starter;
 }
 
 // Every file under `from` into the project, over what is there.

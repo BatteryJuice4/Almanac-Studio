@@ -1,5 +1,6 @@
 // mainwindow.cpp — Almanac Studio's main window.
 #include "mainwindow.h"
+#include "places.h"
 #include "aichat.h"
 #include "aipanel.h"
 #include "mcptools.h"
@@ -1151,7 +1152,7 @@ void MainWindow::buildMenus()
     help->addSeparator();
     help->addAction(tr("Simulator Commands"), this, []() {
         QDesktopServices::openUrl(
-            QUrl::fromLocalFile(QStringLiteral(ALMANAC_OS_DIR "/sim/README.md")));
+            QUrl::fromLocalFile(osDir() + "/sim/README.md"));
     });
 
     // Icons in the theme's colours (drawn again when it changes).
@@ -2418,7 +2419,7 @@ bool MainWindow::openExampleNamed(const QString &dir, bool ask)
     Example e;
     QString target, err;
     // A bare folder name is one of the OS's examples ("tally.pda").
-    QString from = QDir::isAbsolutePath(dir) ? dir : QStringLiteral(ALMANAC_OS_DIR "/sdk/examples/") + dir;
+    QString from = QDir::isAbsolutePath(dir) ? dir : osDir() + "/sdk/examples/" + dir;
     if (!exampleAt(from, &e)) {
         QMessageBox::warning(this, tr("Open Example"), tr("%1 is not an example.").arg(from));
         return false;
@@ -2734,7 +2735,7 @@ void MainWindow::startCodeHelp()
         args << "--compile-commands-dir=" + cdb << "--background-index=false" << "--header-insertion=never"
              << "--pch-storage=memory" << "--log=error";
         // before the first build: the SDK's headers, as pda_app.cmake gives them
-        init["fallbackFlags"] = QJsonArray{"-std=c11", "-Wall", "-I" + QStringLiteral(ALMANAC_OS_DIR "/sdk/include"),
+        init["fallbackFlags"] = QJsonArray{"-std=c11", "-Wall", "-I" + osDir() + "/sdk/include",
                                            "-I" + project_.path("src")};
     }
     lsp_ = new LspClient(this);
@@ -4485,7 +4486,7 @@ void MainWindow::saveBreakpoints()
 GuideView *MainWindow::showGuide(const QString &page)
 {
     if (!guide_) {
-        guide_ = new GuideView(QStringLiteral(ALMANAC_OS_DIR));
+        guide_ = new GuideView(osDir());
         guidePage_->layout()->addWidget(guide_);
     }
     setWorkspace(Guide);

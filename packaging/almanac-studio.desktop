@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Almanac Studio
+Comment=Make apps for the Almanac handheld
+Exec=almanac-studio
+Icon=almanac-studio
+Categories=Development;IDE;
+Terminal=false

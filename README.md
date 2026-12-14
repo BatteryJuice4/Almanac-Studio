@@ -274,6 +274,19 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   kept, the status bar shows it, How Slow? prints the estimate in the console. The
   RP2350's figure is an estimate until it is measured on a board.
 
+## Download
+
+Each build on GitHub (Actions ▸ build ▸ Artifacts) has an AppImage for Linux, an installer and a zip
+for Windows, and a disk image for macOS; a version tag (`v0.7.0`) puts them on a draft release. They
+aren't signed, so Windows and macOS warn the first time (`packaging/release.md`). Apps in Lua need
+nothing else; C and Rust need the tools in Help ▸ Build Tools.
+
+`packaging/` makes them from a finished build: `appimage.sh`, `windows.sh`, `macos.sh` (`BUILD OUT`).
+`files.sh` gathers what Studio reads while it runs, the OS's SDK, guide and examples among it, into
+the package's share folder, where `src/places.cpp` finds it; built from source, Studio reads this
+checkout. An AppImage copies those files to `~/.local/share/Almanac/Almanac Studio/files`, since it is mounted
+at another place each time.
+
 ## Build
 
 ```bash

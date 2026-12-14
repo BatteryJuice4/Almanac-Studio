@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- An app being made: the calendar sheet of Almanac Desktop's icon as a window, with code. -->
+  <rect x="28" y="36" width="200" height="196" rx="24" fill="#f5f1e6"/>
+  <path d="M28 92V60a24 24 0 0 1 24-24h152a24 24 0 0 1 24 24v32z" fill="#3e7fcb"/>
+  <rect x="28" y="36" width="200" height="196" rx="24" fill="none" stroke="#262c36" stroke-width="16"/>
+  <g fill="#f5f1e6"><circle cx="60" cy="68" r="9"/><circle cx="88" cy="68" r="9"/><circle cx="116" cy="68" r="9"/></g>
+  <g fill="none" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M90 126 58 158l32 32M166 126l32 32-32 32" stroke="#262c36"/>
+    <path d="M142 118 114 198" stroke="#e0962f"/>
+  </g>
+</svg>

@@ -1,5 +1,6 @@
 // examples.cpp — see examples.h.
 #include "examples.h"
+#include "places.h"
 #include "plugins.h"
 
 #include <QDir>
@@ -15,7 +16,7 @@ namespace
 {
 QString osExamples()
 {
-    return QStringLiteral(ALMANAC_OS_DIR "/sdk/examples");
+    return osDir() + "/sdk/examples";
 }
 
 QString readText(const QString &path)
@@ -159,7 +160,7 @@ QList<Example> listExamples()
     if (!sdk.isEmpty()) {
         dirs << folders(sdk + "/examples") << folders(sdk + "/tests");
     }
-    QDirIterator plugins(QStringLiteral(ALMANAC_STUDIO_DIR "/plugins/examples"), QDir::Dirs | QDir::NoDotAndDotDot);
+    QDirIterator plugins(studioDir() + "/plugins/examples", QDir::Dirs | QDir::NoDotAndDotDot);
     while (plugins.hasNext()) {
         dirs << plugins.next();
     }
@@ -349,7 +350,7 @@ QStringList scriptPictures(const QString &script, const QString &source, const Q
 
 QStringList examplePictures(const Example &e, bool color, int max)
 {
-    const QString os = QStringLiteral(ALMANAC_OS_DIR);
+    const QString os = osDir();
     const QString folder = QFileInfo(e.dir).fileName(); // birds.pda
     const QString base = folder.chopped(4);
     QStringList out;
