@@ -233,7 +233,7 @@ void GitRepo::refresh()
         }
     };
     run(
-        {"rev-parse", "--show-toplevel", "--show-prefix"},
+        {"rev-parse", "--show-prefix", "--show-cdup"},
         [this, s, over](const Result &r) {
             if (r.code != 0) {
                 over();
@@ -241,8 +241,9 @@ void GitRepo::refresh()
             }
             const QStringList l = QString::fromUtf8(r.out).split('\n');
             s->isRepo = true;
-            s->top = l.value(0);
-            s->prefix = l.value(1);
+            s->prefix = l.value(0);
+            // the way up, not --show-toplevel: MSYS2's git names Windows folders /c/Users/...
+            s->top = QDir::cleanPath(QFileInfo(dir_).canonicalFilePath() + "/" + l.value(1));
             run(
                 {"remote"},
                 [this, s, over](const Result &r) {
