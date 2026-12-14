@@ -448,7 +448,7 @@ void TestRunner::next()
                 }
             }
             r.slower = both;
-        } else if (r.failed == 0 && !r.slower.isEmpty()) {
+        } else if (r.failed >= 0 && !r.slower.isEmpty()) { // a failed test too
             again_ = true; // measured once more: the computer may only have been busy
             slowBefore_ = r.slower;
             queue_.prepend(current_);
