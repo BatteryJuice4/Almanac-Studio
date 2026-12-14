@@ -94,7 +94,7 @@ class TestPerf : public QObject
                 "function app.control(id)\n"
                 "  if id == 1 then\n"
                 "    local n = 0\n"
-                "    for i = 1, 3000000 do n = n + i % 7 end\n"
+                "    for i = 1, 8000000 do n = n + i % 7 end\n"
                 "  else\n"
                 "    for i = 1, 500 do keep[#keep + 1] = ('x'):rep(1000) .. i end\n"
                 "    pda.set(2, 'Kept ' .. #keep)\n"

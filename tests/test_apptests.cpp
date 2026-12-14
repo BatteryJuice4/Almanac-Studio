@@ -310,7 +310,7 @@ void TestAppTests::slowerApp()
     int end = lua.lastIndexOf("return app");
     QVERIFY(end > 0);
     lua.insert(end, "for k, f in pairs(app) do\n  if type(f) == 'function' and k ~= 'start' then\n"
-                    "    app[k] = function(...)\n      local n = 0\n      for i = 1, 1000000 do n = n + i end\n"
+                    "    app[k] = function(...)\n      local n = 0\n      for i = 1, 5000000 do n = n + i end\n"
                     "      return f(...)\n    end\n  end\nend\n");
     QVERIFY(writeAll(p.path("main.lua"), lua));
     SimDevice dev(tmp.path() + "/device");
