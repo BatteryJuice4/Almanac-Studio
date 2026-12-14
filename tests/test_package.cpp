@@ -159,6 +159,9 @@ class TestPackage : public QObject
         m.mic = true; // revision 39
         QVERIFY(m.save(path, &err));
         QVERIFY(Manifest::load(path, &back, &err) && back.mic);
+        m.find = {"log.txt", "*.md"}; // revision 41
+        QVERIFY2(m.save(path, &err), qPrintable(err));
+        QVERIFY(Manifest::load(path, &back, &err) && back.find == m.find);
         QCOMPARE(o.value("categories").toArray().size(), 2);
         // Languages and names (revision 33), kept in order.
         m.languages = QStringList{"en", "de", "fr"};
@@ -279,6 +282,10 @@ class TestPackage : public QObject
         write(p.path("a/map.lua"), "local m = pda.documents('map')\n");
         v = checkPackage(p);
         QVERIFY(!has(v, PackageIssue::Warning, "a/map.lua", "tracks"));
+        // Find in its files (revision 41).
+        write(p.path("a/map.lua"), "return pda.find_target()\n");
+        v = checkPackage(p);
+        QVERIFY(has(v, PackageIssue::Warning, "a/map.lua", "\"find\""));
         // The microphone (revision 39).
         write(p.path("a/map.lua"), "return pda.mic_open()\n");
         v = checkPackage(p);

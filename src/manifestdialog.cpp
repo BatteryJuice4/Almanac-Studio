@@ -114,6 +114,12 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
     mic_->setToolTip(tr("Needed for pda.mic_open (revision 39): the device asks the user the "
                         "first time; without it the call answers \"not allowed\"."));
 
+    find_ = new QLineEdit(base_.find.join(", "));
+    find_->setPlaceholderText(tr("log.txt, *.md"));
+    find_->setToolTip(tr("The app's own text files that the device's Find button looks in "
+                         "(revision 41), up to four, * for any characters. A match tapped opens "
+                         "the app, which asks pda.find_target() what to show."));
+
     auto features = Manifest::features(); // those it uses first
     std::stable_partition(features.begin(), features.end(),
                           [this](const auto &f) { return base_.uses.contains(f.first); });
@@ -184,6 +190,7 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
     form->addRow(tr("Records:"), records_);
     form->addRow(tr("Tracks:"), tracks_);
     form->addRow(tr("Microphone:"), mic_);
+    form->addRow(tr("Find looks in:"), find_);
     form->addRow(tr("Device parts:"), uses_);
     form->addRow(tr("Languages:"), langs_);
     form->addRow(tr("Names:"), names_);
@@ -225,6 +232,8 @@ Manifest ManifestDialog::current() const
     m.records = records_->isChecked();
     m.tracks = tracks_->isChecked();
     m.mic = mic_->isChecked();
+    static const QRegularExpression gap(R"([\s,]+)");
+    m.find = find_->text().split(gap, Qt::SkipEmptyParts);
     for (int r = 0; r < uses_->rowCount(); r++) {
         const QString key = uses_->item(r, 0)->data(Qt::UserRole).toString();
         const QString how = static_cast<QComboBox *>(uses_->cellWidget(r, 1))->currentData().toString();

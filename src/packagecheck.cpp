@@ -221,6 +221,11 @@ QVector<PackageIssue> checkPackage(const Project &p, bool forDevice)
                                           "\"tracks\": true (App Details: Tracks): every call "
                                           "will answer \"not allowed\"."));
                 }
+                if (haveManifest && m.find.isEmpty() && text.contains("pda.find_target")) {
+                    warn(rel, QObject::tr("It asks what the Find button found, but the manifest "
+                                          "doesn't list its files in \"find\" (App Details: Find "
+                                          "looks in): Find will never look in them."));
+                }
                 if (haveManifest && !m.mic && text.contains("pda.mic_open")) {
                     warn(rel, QObject::tr("It listens to the microphone, but the manifest "
                                           "doesn't say \"mic\": true (App Details: "

@@ -24,6 +24,7 @@ struct Manifest {
     bool net = false;       // "net": true, the network (revision 29)
     bool records = false;   // "records": true, the built-in apps' records (revision 31)
     bool mic = false;       // "mic": true, hearing the microphone (revision 39)
+    QStringList find;       // "find": its files the Find button looks in (revision 41)
     bool tracks = false;    // "tracks": true, reading the GPS app's tracks (revision 32)
     // "languages" (revision 33): the tags the app's text comes in, its default first
     // (empty: the key is left out, English only); "names": its name in other languages.
