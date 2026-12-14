@@ -221,6 +221,11 @@ QVector<PackageIssue> checkPackage(const Project &p, bool forDevice)
                                           "\"tracks\": true (App Details: Tracks): every call "
                                           "will answer \"not allowed\"."));
                 }
+                if (haveManifest && !m.mic && text.contains("pda.mic_open")) {
+                    warn(rel, QObject::tr("It listens to the microphone, but the manifest "
+                                          "doesn't say \"mic\": true (App Details: "
+                                          "Microphone): the call will answer \"not allowed\"."));
+                }
             }
         }
     }

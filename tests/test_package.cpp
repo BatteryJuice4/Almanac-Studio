@@ -155,7 +155,10 @@ class TestPackage : public QObject
         QVERIFY(Manifest::load(path, &back, &err) && back.records && !back.tracks);
         m.tracks = true; // revision 32
         QVERIFY(m.save(path, &err));
-        QVERIFY(Manifest::load(path, &back, &err) && back.tracks);
+        QVERIFY(Manifest::load(path, &back, &err) && back.tracks && !back.mic);
+        m.mic = true; // revision 39
+        QVERIFY(m.save(path, &err));
+        QVERIFY(Manifest::load(path, &back, &err) && back.mic);
         QCOMPARE(o.value("categories").toArray().size(), 2);
         // Languages and names (revision 33), kept in order.
         m.languages = QStringList{"en", "de", "fr"};
@@ -276,6 +279,10 @@ class TestPackage : public QObject
         write(p.path("a/map.lua"), "local m = pda.documents('map')\n");
         v = checkPackage(p);
         QVERIFY(!has(v, PackageIssue::Warning, "a/map.lua", "tracks"));
+        // The microphone (revision 39).
+        write(p.path("a/map.lua"), "return pda.mic_open()\n");
+        v = checkPackage(p);
+        QVERIFY(has(v, PackageIssue::Warning, "a/map.lua", "\"mic\": true"));
         // Where it is (revision 37): "uses" says so.
         write(p.path("a/map.lua"), "return pda.location()\n");
         v = checkPackage(p);

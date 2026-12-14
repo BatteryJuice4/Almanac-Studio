@@ -788,7 +788,7 @@ const QSet<QString> &callbacks()
                                     "pen_up",    "key",   "key_up",  "char",     "menu",
                                     "control",   "timer", "sort",    "cell",     "row_menu",
                                     "row_moved", "net",   "fetched", "module",
-                                    "feature"};
+                                    "feature",   "mic"};
     return k;
 }
 } // namespace

@@ -59,6 +59,7 @@ bool Manifest::load(const QString &path, Manifest *out, QString *error)
     m.net = o.take("net").toBool();
     m.records = o.take("records").toBool();
     m.tracks = o.take("tracks").toBool();
+    m.mic = o.take("mic").toBool();
     for (const QJsonValue &v : o.take("languages").toArray()) {
         m.languages << v.toString();
     }
@@ -92,6 +93,9 @@ QByteArray Manifest::toJson() const
     }
     if (tracks) {
         o["tracks"] = true;
+    }
+    if (mic) {
+        o["mic"] = true;
     }
     if (!languages.isEmpty()) {
         o["languages"] = QJsonArray::fromStringList(languages);

@@ -109,6 +109,11 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
                            "the user has been, so the device asks the first time; without it "
                            "the calls answer \"not allowed\"."));
 
+    mic_ = new QCheckBox(tr("Listens to the microphone"));
+    mic_->setChecked(base_.mic);
+    mic_->setToolTip(tr("Needed for pda.mic_open (revision 39): the device asks the user the "
+                        "first time; without it the call answers \"not allowed\"."));
+
     auto features = Manifest::features(); // those it uses first
     std::stable_partition(features.begin(), features.end(),
                           [this](const auto &f) { return base_.uses.contains(f.first); });
@@ -178,6 +183,7 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
     form->addRow(tr("Network:"), net_);
     form->addRow(tr("Records:"), records_);
     form->addRow(tr("Tracks:"), tracks_);
+    form->addRow(tr("Microphone:"), mic_);
     form->addRow(tr("Device parts:"), uses_);
     form->addRow(tr("Languages:"), langs_);
     form->addRow(tr("Names:"), names_);
@@ -218,6 +224,7 @@ Manifest ManifestDialog::current() const
     m.net = net_->isChecked();
     m.records = records_->isChecked();
     m.tracks = tracks_->isChecked();
+    m.mic = mic_->isChecked();
     for (int r = 0; r < uses_->rowCount(); r++) {
         const QString key = uses_->item(r, 0)->data(Qt::UserRole).toString();
         const QString how = static_cast<QComboBox *>(uses_->cellWidget(r, 1))->currentData().toString();
