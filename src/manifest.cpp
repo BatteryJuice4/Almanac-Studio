@@ -61,6 +61,12 @@ bool Manifest::load(const QString &path, Manifest *out, QString *error)
     m.tracks = o.take("tracks").toBool();
     m.mic = o.take("mic").toBool();
     m.background = o.take("background").toBool();
+    for (const QJsonValue &v : o.take("opens").toArray()) {
+        m.opens << v.toString();
+    }
+    for (const QJsonValue &v : o.take("receives").toArray()) {
+        m.receivesText = m.receivesText || v.toString() == "text";
+    }
     for (const QJsonValue &v : o.take("find").toArray()) {
         m.find << v.toString();
     }
@@ -103,6 +109,12 @@ QByteArray Manifest::toJson() const
     }
     if (background) {
         o["background"] = true;
+    }
+    if (!opens.isEmpty()) {
+        o["opens"] = QJsonArray::fromStringList(opens);
+    }
+    if (receivesText) {
+        o["receives"] = QJsonArray{"text"};
     }
     if (!find.isEmpty()) {
         o["find"] = QJsonArray::fromStringList(find);

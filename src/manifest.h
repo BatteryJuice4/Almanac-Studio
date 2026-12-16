@@ -26,6 +26,8 @@ struct Manifest {
     bool mic = false;       // "mic": true, hearing the microphone (revision 39)
     bool background = false; // "background": true, running while the device is off (revision 44)
     QStringList find;       // "find": its files the Find button looks in (revision 41)
+    QStringList opens;      // "opens": links ("postcard:") and files (".card") it opens (revision 45)
+    bool receivesText = false; // "receives": ["text"], offered in Send To (revision 45)
     bool tracks = false;    // "tracks": true, reading the GPS app's tracks (revision 32)
     // "languages" (revision 33): the tags the app's text comes in, its default first
     // (empty: the key is left out, English only); "names": its name in other languages.

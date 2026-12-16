@@ -155,6 +155,27 @@ QVector<PackageIssue> checkPackage(const Project &p, bool forDevice)
             }
         }
     }
+    // "opens" (revision 45), by the device's rules (os/pkg.c read_opens).
+    if (haveManifest && !m.opens.isEmpty()) {
+        static const QRegularExpression ok(R"(^(\.[a-z0-9]{1,14}|[a-z0-9+.\-]{1,14}:)$)");
+        QStringList bad;
+        for (const QString &o : m.opens) {
+            if (!ok.match(o).hasMatch()) {
+                bad << o;
+            }
+        }
+        if (!bad.isEmpty()) {
+            warn("manifest.json",
+                 QObject::tr("\"opens\" has %1, which the device leaves out: a link's scheme "
+                             "and its colon (\"postcard:\") or a file's extension and its dot "
+                             "(\".card\"), in small letters.")
+                     .arg(bad.join(", ")));
+        }
+        if (m.opens.size() - bad.size() > 8) {
+            warn("manifest.json", QObject::tr("\"opens\" lists more than eight: the device "
+                                              "keeps the first eight."));
+        }
+    }
     // String files (revision 33)
     if (haveManifest) {
         out += langfiles::check(p, m);
@@ -220,6 +241,12 @@ QVector<PackageIssue> checkPackage(const Project &p, bool forDevice)
                     warn(rel, QObject::tr("It reads the GPS tracks, but the manifest doesn't say "
                                           "\"tracks\": true (App Details: Tracks): every call "
                                           "will answer \"not allowed\"."));
+                }
+                if (haveManifest && m.opens.isEmpty() && !m.receivesText &&
+                    (text.contains("pda.launch_text") || text.contains("launch_text("))) {
+                    warn(rel, QObject::tr("It asks what it was opened with, but the manifest has "
+                                          "neither \"opens\" nor \"receives\" (App Details: "
+                                          "Opens, Send To): no app will ever hand it anything."));
                 }
                 if (haveManifest && m.find.isEmpty() && text.contains("pda.find_target")) {
                     warn(rel, QObject::tr("It asks what the Find button found, but the manifest "

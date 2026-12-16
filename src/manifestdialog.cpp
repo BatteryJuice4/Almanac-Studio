@@ -121,6 +121,17 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
                                "dark. The device asks the user the first time; without it the call "
                                "answers \"not allowed\"."));
 
+    opens_ = new QLineEdit(base_.opens.join(", "));
+    opens_->setPlaceholderText(tr("postcard:, .card"));
+    opens_->setToolTip(tr("Links (a scheme and its colon) and files (an extension and its dot) the "
+                          "app opens, up to eight (revision 45): pda.open in other apps and Files "
+                          "offer it for them, and it starts with pda.launch_reason() \"open\"."));
+    receives_ = new QCheckBox(tr("Takes text sent to it"));
+    receives_->setChecked(base_.receivesText);
+    receives_->setToolTip(tr("Offered in Send To (pda.share, Memo Pad's Record menu; revision 45): "
+                             "it starts with pda.launch_reason() \"share\" and the text in "
+                             "pda.launch_text()."));
+
     find_ = new QLineEdit(base_.find.join(", "));
     find_->setPlaceholderText(tr("log.txt, *.md"));
     find_->setToolTip(tr("The app's own text files that the device's Find button looks in "
@@ -199,6 +210,8 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
     form->addRow(tr("Microphone:"), mic_);
     form->addRow(tr("Background:"), background_);
     form->addRow(tr("Find looks in:"), find_);
+    form->addRow(tr("Opens:"), opens_);
+    form->addRow(tr("Send To:"), receives_);
     form->addRow(tr("Device parts:"), uses_);
     form->addRow(tr("Languages:"), langs_);
     form->addRow(tr("Names:"), names_);
@@ -243,6 +256,8 @@ Manifest ManifestDialog::current() const
     m.background = background_->isChecked();
     static const QRegularExpression gap(R"([\s,]+)");
     m.find = find_->text().split(gap, Qt::SkipEmptyParts);
+    m.opens = opens_->text().split(gap, Qt::SkipEmptyParts);
+    m.receivesText = receives_->isChecked();
     for (int r = 0; r < uses_->rowCount(); r++) {
         const QString key = uses_->item(r, 0)->data(Qt::UserRole).toString();
         const QString how = static_cast<QComboBox *>(uses_->cellWidget(r, 1))->currentData().toString();
