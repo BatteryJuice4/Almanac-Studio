@@ -226,6 +226,13 @@ QVector<PackageIssue> checkPackage(const Project &p, bool forDevice)
                                           "doesn't list its files in \"find\" (App Details: Find "
                                           "looks in): Find will never look in them."));
                 }
+                if (haveManifest && !m.background &&
+                    (text.contains("pda.background(") || text.contains("pda_background_every") ||
+                     text.contains("background_every("))) {
+                    warn(rel, QObject::tr("It asks to run in the background, but the manifest "
+                                          "doesn't say \"background\": true (App Details: "
+                                          "Background): the call will answer \"not allowed\"."));
+                }
                 if (haveManifest && !m.mic && text.contains("pda.mic_open")) {
                     warn(rel, QObject::tr("It listens to the microphone, but the manifest "
                                           "doesn't say \"mic\": true (App Details: "

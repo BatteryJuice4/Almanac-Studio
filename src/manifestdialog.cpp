@@ -114,6 +114,13 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
     mic_->setToolTip(tr("Needed for pda.mic_open (revision 39): the device asks the user the "
                         "first time; without it the call answers \"not allowed\"."));
 
+    background_ = new QCheckBox(tr("Runs while the device is off"));
+    background_->setChecked(base_.background);
+    background_->setToolTip(tr("Needed for pda.background (revision 44): the app runs by itself "
+                               "every 15 minutes or more while the device is off, with the screen "
+                               "dark. The device asks the user the first time; without it the call "
+                               "answers \"not allowed\"."));
+
     find_ = new QLineEdit(base_.find.join(", "));
     find_->setPlaceholderText(tr("log.txt, *.md"));
     find_->setToolTip(tr("The app's own text files that the device's Find button looks in "
@@ -190,6 +197,7 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
     form->addRow(tr("Records:"), records_);
     form->addRow(tr("Tracks:"), tracks_);
     form->addRow(tr("Microphone:"), mic_);
+    form->addRow(tr("Background:"), background_);
     form->addRow(tr("Find looks in:"), find_);
     form->addRow(tr("Device parts:"), uses_);
     form->addRow(tr("Languages:"), langs_);
@@ -232,6 +240,7 @@ Manifest ManifestDialog::current() const
     m.records = records_->isChecked();
     m.tracks = tracks_->isChecked();
     m.mic = mic_->isChecked();
+    m.background = background_->isChecked();
     static const QRegularExpression gap(R"([\s,]+)");
     m.find = find_->text().split(gap, Qt::SkipEmptyParts);
     for (int r = 0; r < uses_->rowCount(); r++) {
