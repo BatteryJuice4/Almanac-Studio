@@ -176,6 +176,22 @@ QVector<PackageIssue> checkPackage(const Project &p, bool forDevice)
                                               "keeps the first eight."));
         }
     }
+    // "sync" (Almanac Desktop): paths inside the app's folder, never out of it or hidden.
+    if (haveManifest) {
+        QStringList bad;
+        for (const QString &s : m.sync) {
+            if (s.isEmpty() || s.startsWith('/') || s.contains("..") || s.contains('\\') ||
+                s.startsWith('.') || s.contains("/.")) {
+                bad << s;
+            }
+        }
+        if (!bad.isEmpty()) {
+            warn("manifest.json", QObject::tr("\"sync\" has %1, which Almanac Desktop leaves "
+                                              "out: name files inside the app's folder, not "
+                                              "hidden ones (\"*.md\", \"notes/*.txt\").")
+                                      .arg(bad.join(", ")));
+        }
+    }
     // String files (revision 33)
     if (haveManifest) {
         out += langfiles::check(p, m);

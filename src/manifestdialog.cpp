@@ -132,6 +132,12 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
                              "it starts with pda.launch_reason() \"share\" and the text in "
                              "pda.launch_text()."));
 
+    sync_ = new QLineEdit(base_.sync.join(", "));
+    sync_->setPlaceholderText(tr("*.md, notes/*.txt"));
+    sync_->setToolTip(tr("The app's own files that Almanac Desktop keeps in step with the PC "
+                         "when it syncs the card (* and ?, * within a folder). If both sides "
+                         "changed a file, both copies are kept. The device ignores this."));
+
     find_ = new QLineEdit(base_.find.join(", "));
     find_->setPlaceholderText(tr("log.txt, *.md"));
     find_->setToolTip(tr("The app's own text files that the device's Find button looks in "
@@ -212,6 +218,7 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
     form->addRow(tr("Find looks in:"), find_);
     form->addRow(tr("Opens:"), opens_);
     form->addRow(tr("Send To:"), receives_);
+    form->addRow(tr("Desktop syncs:"), sync_);
     form->addRow(tr("Device parts:"), uses_);
     form->addRow(tr("Languages:"), langs_);
     form->addRow(tr("Names:"), names_);
@@ -258,6 +265,7 @@ Manifest ManifestDialog::current() const
     m.find = find_->text().split(gap, Qt::SkipEmptyParts);
     m.opens = opens_->text().split(gap, Qt::SkipEmptyParts);
     m.receivesText = receives_->isChecked();
+    m.sync = sync_->text().split(gap, Qt::SkipEmptyParts);
     for (int r = 0; r < uses_->rowCount(); r++) {
         const QString key = uses_->item(r, 0)->data(Qt::UserRole).toString();
         const QString how = static_cast<QComboBox *>(uses_->cellWidget(r, 1))->currentData().toString();
