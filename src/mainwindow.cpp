@@ -1011,6 +1011,48 @@ void MainWindow::buildMenus()
     src->addAction(tr("Battery"), this, [this]() { runCommand("power source battery"); });
     src->addAction(tr("USB"), this, [this]() { runCommand("power source usb"); });
     src->addAction(tr("Charging Pad"), this, [this]() { runCommand("power source pad"); });
+    // Where sound plays (os/docs/audio-out.md): the jack needs "Speaker and Headphone Jack"
+    // ticked in Parts; the Bluetooth headphones are paired in the device's Settings > Bluetooth.
+    QMenu *snd = dev->addMenu(tr("Sound"));
+    snd->addAction(tr("Plug In Headphones"), this, [this]() { runCommand("jack in"); });
+    snd->addAction(tr("Unplug Headphones"), this, [this]() { runCommand("jack out"); });
+    snd->addSeparator();
+    snd->addAction(tr("Bluetooth Headphones Nearby"), this, [this]() { runCommand("btaudio near"); });
+    snd->addAction(tr("Bluetooth Headphones Away"), this, [this]() { runCommand("btaudio away"); });
+    QMenu *keys = snd->addMenu(tr("Press on the Headphones"));
+    const QList<QPair<QString, QString>> btnKeys = {
+        {"play", tr("Play")}, {"pause", tr("Pause")}, {"next", tr("Next")}, {"prev", tr("Previous")}};
+    for (const auto &k : btnKeys) {
+        keys->addAction(k.second, this, [this, k]() { runCommand("btaudio key " + k.first); });
+    }
+    // The pretend heart-rate band that apps' pda.ble_* calls find (revision 50).
+    QMenu *band = dev->addMenu(tr("Fitness Band"));
+    band->addAction(tr("Heart Rate..."), this, [this]() {
+        bool ok;
+        int bpm = QInputDialog::getInt(this, tr("Fitness Band"), tr("Beats a minute:"), 72, 30, 220, 1,
+                                       &ok);
+        if (ok) {
+            runCommand(QString("ble heart %1").arg(bpm));
+        }
+    });
+    band->addAction(tr("Battery..."), this, [this]() {
+        bool ok;
+        int pct = QInputDialog::getInt(this, tr("Fitness Band"), tr("Its battery, in percent:"), 80, 0,
+                                       100, 1, &ok);
+        if (ok) {
+            runCommand(QString("ble battery %1").arg(pct));
+        }
+    });
+    band->addAction(tr("Out of Range"), this, [this]() { runCommand("ble away"); });
+    band->addAction(tr("Back in Range"), this, [this]() { runCommand("ble near"); });
+    // Glance cards (revision 51) show only when the user turns them on in Settings.
+    QAction *glance = dev->addAction(tr("Show Glance Cards"));
+    glance->setCheckable(true);
+    glance->setToolTip(tr("Turns on the launcher's glance cards, off on a new device (Settings > Glance Cards)"));
+    connect(glance, &QAction::toggled, this, [this](bool on) {
+        runCommand(QString("setting glance.on %1").arg(on ? 1 : 0));
+        runCommand("app launcher");
+    });
     // Parts (os/docs/porting.md): the module that is in, and what the device itself has.
     QMenu *mod = dev->addMenu(tr("&Module"));
     mod->addAction(tr("Take Out"), this, [this]() { runCommand("exp remove"); });
@@ -1055,6 +1097,7 @@ void MainWindow::buildMenus()
         };
         auto kinds = modules;
         kinds.removeLast(); // the Maker is only ever a module
+        kinds.append({"speaker", tr("Speaker and Headphone Jack")}); // never a module
         auto *has = list(kinds, QSettings().value("device/builtin").toStringList());
         auto *hasNot = list(Manifest::features(), QSettings().value("device/without").toStringList());
         auto *grid = new QGridLayout(&d);

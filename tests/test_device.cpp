@@ -97,6 +97,28 @@ class TestDevice : public QObject
         QVERIFY(shots[0] != shots[1]); // "needs GPS" over the app, then not
     }
 
+    void soundOutputs()
+    {
+        // Device > Parts' "Speaker and Headphone Jack" and Device > Sound's headphones
+        // (os/docs/audio-out.md): plugging them in moves the sound there, unplugging back.
+        QTemporaryDir tmp;
+        SimDevice dev(tmp.path() + "/device");
+        connect(&dev, &SimDevice::logLine, this,
+                [this](int, const QString &tag, const QString &m) { log_ << tag + ": " + m; });
+        log_.clear();
+        dev.setParts({"speaker"}, {});
+        dev.start("memo");
+        QVERIFY(waitLog("os: starting app 'memo'"));
+        QVERIFY2(log_.filter("unknown part").isEmpty(), qPrintable(log_.join('\n')));
+        log_.clear();
+        dev.command("jack in");
+        QVERIFY2(waitLog("aout: sound now goes to Headphones"), qPrintable(log_.join('\n')));
+        log_.clear();
+        dev.command("jack out");
+        QVERIFY2(waitLog("aout: sound now goes to Speaker"), qPrintable(log_.join('\n')));
+        dev.stop();
+    }
+
     void runsAnApp()
     {
         QTemporaryDir tmp;

@@ -789,7 +789,7 @@ void StudioTools::addDeviceTools()
         {"device_command", tr("Simulator command"),
          "A command for the simulated device, as typed under Studio's Output: e.g. \"settime "
          "2026-12-25T09:00\", \"power battery 3700\", \"power source usb\", \"wait 500\", \"mode "
-         "color\". "
+         "color\", \"jack in\", \"btaudio near\", \"ble heart 90\", \"setting glance.on 1\". "
          "Answers with any output it caused.",
          schema({{"command", prop("string", "The command line")}}, {"command"}), false, false,
          [this, w, self](const QJsonObject &a, McpReply reply) {

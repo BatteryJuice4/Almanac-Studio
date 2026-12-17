@@ -454,6 +454,12 @@ name in Studio's code; every AI, Claude included, is a provider plugin or an MCP
       languages' screens; after changing one, run it with `ALMANAC_UPDATE_PICTURES=1` and look
       at `starters/*/picture.png`. Found by them: a C form's text fields couldn't be read by
       the app (now `main_name_text`, in the form's header).
+- [x] The device's newer parts in the Device menu (2026-12-16, os d3ebb30): **Sound** (plug in or
+      unplug headphones, Bluetooth headphones nearby or away, their buttons), **Fitness Band** (the
+      pretend BLE band of revision 50: heart rate, battery, range), **Show Glance Cards** (revision
+      51, off on a new device) and Parts' **Speaker and Headphone Jack** (`speaker`). `test_device`
+      `soundOutputs`, `test_window` (the palette finds them). A new simulated part or fake device in
+      the OS gets its line here too.
 - [x] New versions (user, 2026-12-12): `src/newversion.{h,cpp}` asks GitHub's latest release once
       a week, only after a yes on the start page or in Preferences (`updates/look`); it sends
       the name Almanac-Studio and nothing else. A release's tag is `v<version>`; the version is

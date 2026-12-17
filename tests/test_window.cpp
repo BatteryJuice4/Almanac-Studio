@@ -183,6 +183,16 @@ void TestWindow::window()
     QVERIFY2(pal->list()->item(0)->text().startsWith(QString::fromUtf8("Run ▸ Run Tests")),
              qPrintable(pal->list()->item(0)->text()));
     pal->hide();
+    w.openPalette(">headphones");
+    QVERIFY(pal->list()->count() >= 1);
+    QVERIFY2(pal->list()->item(0)->text().startsWith(QString::fromUtf8("Device ▸ Sound ▸")),
+             qPrintable(pal->list()->item(0)->text()));
+    pal->hide();
+    w.openPalette(">heart rate");
+    QVERIFY(pal->list()->count() >= 1);
+    QVERIFY2(pal->list()->item(0)->text().startsWith(QString::fromUtf8("Device ▸ Fitness Band ▸ Heart Rate")),
+             qPrintable(pal->list()->item(0)->text()));
+    pal->hide();
     w.openPalette("manif");
     QVERIFY(pal->list()->count() >= 1);
     QCOMPARE(pal->list()->item(0)->text(), QString("manifest.json"));
