@@ -156,6 +156,7 @@ add_library(studio_ui STATIC
     src/gitpanel.cpp
     src/perfpanel.cpp
     src/screensdialog.cpp
+    src/languagesdialog.cpp
     src/renamedialog.cpp
     src/pluginsdialog.cpp
     src/pluginbrowse.cpp
@@ -197,7 +198,7 @@ endif()
 enable_testing()
 find_package(Qt6 COMPONENTS Test)
 if(Qt6Test_FOUND)
-    foreach(t test_places test_project test_starters test_newversion test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode test_lsp test_apptests test_search test_buildtools test_window test_lesson test_history test_mcp test_ai test_screens test_luacode test_rename test_git test_perf test_gdb test_plugins)
+    foreach(t test_places test_project test_starters test_newversion test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode test_lsp test_apptests test_search test_buildtools test_window test_lesson test_history test_mcp test_ai test_screens test_luacode test_rename test_git test_perf test_gdb test_plugins test_languages)
         add_executable(${t} tests/${t}.cpp tests/testenv.cpp)
         target_link_libraries(${t} PRIVATE studio_ui Qt6::Test)
         target_compile_definitions(${t} PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}" ALMANAC_STUDIO_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
@@ -212,6 +213,8 @@ if(Qt6Test_FOUND)
     add_dependencies(test_plugins almanac-studio)
     target_compile_definitions(test_screens PRIVATE STUDIO_BIN="$<TARGET_FILE:almanac-studio>")
     add_dependencies(test_screens almanac-studio)
+    target_compile_definitions(test_languages PRIVATE STUDIO_BIN="$<TARGET_FILE:almanac-studio>")
+    add_dependencies(test_languages almanac-studio)
     foreach(t test_native test_starters test_perf test_gdb test_window)
         add_dependencies(${t} almanac-device) # it runs the C and Rust apps
     endforeach()

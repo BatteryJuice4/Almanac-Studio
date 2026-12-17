@@ -50,6 +50,7 @@ class MainWindow : public QMainWindow
         studioProgram_ = program;
     }
     void showScreens(); // Device > On Every Screen (screensdialog.h)
+    void showLanguages(); // Device > In Every Language (languagesdialog.h)
     // The device's screen as <project>/screenshots/<id>-<time>.png, also copied; its path
     // (empty if nothing is shown yet). The Device dock's picture button, Device > Screenshot.
     QString saveDeviceScreenshot();
@@ -176,6 +177,7 @@ class MainWindow : public QMainWindow
     void reloadFile(const QString &rel); // an open editor, after a dialog changed the file
     bool anyScreen() const; // the manifest says "screen": "any"
     QPointer<class ScreensDialog> screens_;
+    QPointer<class LanguagesDialog> languages_;
     void previewForm(FormDesigner *d);   // shows the form on the device, as it draws it
     void endPreview();
     QWidget *addDocTab(QWidget *w, const QString &rel);

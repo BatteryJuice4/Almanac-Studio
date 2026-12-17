@@ -77,6 +77,12 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   mono and in color, and draws it again as you change the form. It lists cut text,
   controls that don't follow a bigger screen and controls that would overlap there; an
   open form's are in Problems too.
+- **In every language** (2026-12-17): Device ▸ In Every Language... draws the app's first
+  screen, as saved, once for each language in its manifest (that language first in the
+  device's list), and lists each text the device cut short there: with "..." where it is
+  wider than its place, or longer than the 63 bytes a control holds. The device tells
+  (the simulator's `cuts` command, `os/sim/README.md`); `almanac-studio --draw-screen OUT
+  --lang TAG` prints `cut X,Y WIDTH "TEXT"` lines.
 - **Format and Rename** (2026-12-11): Edit ▸ Format Document (Ctrl+Shift+I) lays a Lua, C
   or Rust file out evenly, or each changed file as it is saved (Preferences). Edit ▸
   Rename... (F2) gives a variable, function or field another name everywhere it is, after

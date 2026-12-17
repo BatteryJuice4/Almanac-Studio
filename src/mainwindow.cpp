@@ -113,6 +113,7 @@
 #include "renamedialog.h"
 #include "screencheck.h"
 #include "screensdialog.h"
+#include "languagesdialog.h"
 #include "projectmanager.h"
 
 namespace
@@ -999,6 +1000,8 @@ void MainWindow::buildMenus()
     appOnly_ << dev->addAction(tr("On &Every Screen..."), QKeySequence(Qt::CTRL | Qt::Key_E), this,
                                [this]() { showScreens(); });
     appOnly_.last()->setToolTip(tr("The open form, or the app's first screen, on every screen an Almanac may have"));
+    appOnly_ << dev->addAction(tr("In Every &Language..."), this, [this]() { showLanguages(); });
+    appOnly_.last()->setToolTip(tr("The app's first screen in each of its languages, with the text that is cut short"));
     dev->addAction(tr("Save a &Screenshot"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S), this,
                    [this]() { saveDeviceScreenshot(); });
     dev->addSeparator();
@@ -2661,6 +2664,9 @@ bool MainWindow::openProject(const QString &dir)
     }
     project_ = p;
     repo_->setFolder(p.dir);
+    if (languages_) {
+        languages_->close();
+    }
     if (screens_) {
         screens_->close();
     }
@@ -3710,6 +3716,23 @@ void MainWindow::showScreens()
     screens_->setForm(qobject_cast<FormDesigner *>(tabs_->currentWidget()));
     screens_->show();
     screens_->raise();
+}
+
+// The app's first screen in each of its languages, and what is cut short there; saved first.
+void MainWindow::showLanguages()
+{
+    if (!project_.isOpen()) {
+        return;
+    }
+    saveAll();
+    if (!languages_) {
+        languages_ = new LanguagesDialog(this);
+        languages_->setAttribute(Qt::WA_DeleteOnClose);
+    }
+    languages_->setProject(project_);
+    languages_->show();
+    languages_->raise();
+    languages_->draw();
 }
 
 void MainWindow::showBuildTools(bool modal)

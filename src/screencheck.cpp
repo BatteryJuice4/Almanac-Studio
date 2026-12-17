@@ -219,6 +219,10 @@ struct DrawLog {
 };
 void onDrawLog(void *ctx, int level, const char *tag, const char *msg)
 {
+    if (std::strcmp(tag, "cut") == 0 && msg[0] != '\0' && std::strchr(msg, '"')) {
+        std::printf("cut %s\n", msg); // the language check reads these (os/sim/README.md `cuts`)
+        return;
+    }
     const char *stop = std::strstr(msg, " stopped: ");
     if (level >= 3 && std::strcmp(tag, "lua") == 0 && stop) {
         static_cast<DrawLog *>(ctx)->failed = true;
@@ -228,7 +232,7 @@ void onDrawLog(void *ctx, int level, const char *tag, const char *msg)
 } // namespace
 
 int drawScreenCommand(const QString &dir, const QString &panel, bool color, const QString &out,
-                      const QString &work)
+                      const QString &work, const QString &lang)
 {
     Project p;
     QString err;
@@ -250,8 +254,15 @@ int drawScreenCommand(const QString &dir, const QString &panel, bool color, cons
     // A one-line test whose picture is saved, not compared: the test code's virtual clock
     // makes this quick and the same every time.
     QString script = work + "/draw.txt";
-    if (!writeFile(script, QByteArray("mode ") + (color ? "color" : "mono") +
-                               "\nwait 600\ncheck screen\n")) {
+    QByteArray steps = QByteArray("mode ") + (color ? "color" : "mono") + "\nwait 600\ncheck screen\n";
+    if (!lang.isEmpty()) {
+        // The user's language first; the packages read again (a card app's language is chosen
+        // then), the app started again, and what is cut short told (`cuts`).
+        steps = "setting lang " + lang.toLatin1() + (lang == "en" ? "" : ",en") +
+                "\nusb connect\nusb eject\nwait 100\ncuts clear\napp " + p.id.toUtf8() + "\n" + steps +
+                "cuts show\n";
+    }
+    if (!writeFile(script, steps)) {
         std::fprintf(stderr, "Cannot write %s\n", qPrintable(script));
         return 100;
     }

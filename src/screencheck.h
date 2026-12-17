@@ -40,8 +40,10 @@ bool writeFormPreview(const QString &dir, const Form &form, const QString &formN
 // The command line's side: runs the package at `dir` on a fresh device in `work` and saves
 // its first screen as `out`. 0, or 1 (the app failed) or 100 (it couldn't start), with
 // the reason on stderr.
+// With lang, the app is shown in that language and each text cut short is printed on stdout
+// as `cut X,Y WIDTH "TEXT"` (WIDTH -1: too long for its control).
 int drawScreenCommand(const QString &dir, const QString &panel, bool color, const QString &out,
-                      const QString &work);
+                      const QString &work, const QString &lang = QString());
 
 struct ScreenPicture {
     QImage image;  // null if it couldn't be drawn

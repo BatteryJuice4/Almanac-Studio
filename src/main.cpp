@@ -90,9 +90,10 @@ static int drawScreen(int argc, char **argv)
     cli.addOption({"work", "Where the device goes.", "dir"});
     cli.addOption({"panel", "The panel.", "name"});
     cli.addOption({"color", "In color."});
+    cli.addOption({"lang", "In this language, telling what is cut short.", "tag"});
     cli.process(app);
     return drawScreenCommand(cli.value("project"), cli.value("panel"), cli.isSet("color"), cli.value("draw-screen"),
-                             cli.value("work"));
+                             cli.value("work"), cli.value("lang"));
 }
 
 int main(int argc, char **argv)
