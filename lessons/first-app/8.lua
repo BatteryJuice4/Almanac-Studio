@@ -5,7 +5,7 @@ local count = 0
 local app = {}
 
 function app.start()
-  count = tonumber(pda.read("tally.txt")) or 0
+  count = tonumber(pda.read("tally.txt") or "") or 0
   pda.title("My Tally")
   pda.button{id = ID_MINUS, x = 20, y = 170, w = 90, h = 40, text = "-", font = "large"}
   pda.button{id = ID_PLUS, x = 130, y = 170, w = 90, h = 40, text = "+", font = "large"}

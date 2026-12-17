@@ -132,10 +132,11 @@ end
 And read it back as the first thing in `app.start()`, above `pda.title`:
 
 ```lua
-  count = tonumber(pda.read("tally.txt")) or 0
+  count = tonumber(pda.read("tally.txt") or "") or 0
 ```
 
-The first time there is no such file. `or 0` says what to use then.
+The first time there is no such file: `pda.read` gives back nothing (and a message saying why),
+so `or ""` hands `tonumber` an empty text instead, and `or 0` says what to use then.
 
 @code function\s+app\.stop\s*\(\s*\)[\s\S]*pda\.write\s*\( :: Write the count in app.stop()
 @code pda\.read\s*\( :: Read it in app.start()

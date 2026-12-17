@@ -1,6 +1,8 @@
 // simdevice.cpp — the embedded simulator (sim/simlib.h in the OS repo).
 #include "simdevice.h"
 
+#include <QFile>
+
 #include <QBuffer>
 #include <QCoreApplication>
 #include <QDir>
@@ -247,6 +249,10 @@ SimDevice::~SimDevice()
 void SimDevice::start(const QString &app, const QString &panel, bool color)
 {
     stop();
+    // Studio stops the device by ending it, and an app being made crashes now and then: the
+    // OS would count those as starts that went wrong and come up in safe mode (os/safe.c, no
+    // card apps) after two. Each Run here is a fresh start.
+    QFile::remove(dataDir_ + "/flash/starting.txt");
     dataUtf8_ = dataDir_.toUtf8();
     appUtf8_ = app.toUtf8();
     panelUtf8_ = (panel.isEmpty() ? QStringLiteral("ls044") : panel).toUtf8();
