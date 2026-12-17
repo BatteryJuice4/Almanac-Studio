@@ -36,6 +36,7 @@ class SimView;
 
 class Plugins;
 
+class AppLogPanel;
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -165,6 +166,10 @@ class MainWindow : public QMainWindow
     bool confirmUnsaved();
     void updateTitle();
     void runCommand(const QString &line);
+    void skipAhead(int minutes);
+    QString tabFile(QWidget *tab) const; // a tab's file, relative to the project
+    void saveTabs();
+    void restoreTabs();
     void fillCard(); // Device > Fill the Card (fillcard.h)
     void setSpeed(const QString &device); // "" = as fast as this computer
     QString projectsFolder() const;
@@ -302,6 +307,9 @@ class MainWindow : public QMainWindow
     void onBuildDone(bool ok);
 
     Project project_;
+    AppLogPanel *appLog_ = nullptr;
+    QTimer *skipTimer_ = nullptr;
+    int skipLeft_ = 0, skipDone_ = 0, skipStep_ = 1; // minutes (Device > Skip Ahead)
     class NativeBuild *build_;
     enum class AfterBuild { Nothing, Run, Install, Pack, Publish, Tests } afterBuild_ = AfterBuild::Nothing;
     QString buildCard_;           // the card for AfterBuild::Install, the file for Pack/Publish

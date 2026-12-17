@@ -17,8 +17,10 @@
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QTabWidget>
 #include <QTest>
 
+#include "applogpanel.h"
 #include "codeeditor.h"
 #include "findwidgets.h"
 #include "formdesigner.h"
@@ -43,6 +45,8 @@ class TestWindow : public QObject
     void starter();
     void window();
     void newcomer();
+    void appLog();
+    void tabsKept();
 };
 
 // The first minutes: the start page, the guide from it, a project and a mistake in it.
@@ -201,4 +205,80 @@ void TestWindow::window()
 }
 
 QTEST_MAIN(TestWindow)
+// The App Log dock: pda.log lines as they come, and the crash report when the app stops
+// (os/sdk/examples/oops.pda: Take a Step logs, Crash stops it with an error).
+void TestWindow::appLog()
+{
+    QTemporaryDir tmp;
+    Project src;
+    QString err;
+    QVERIFY(Project::open(QStringLiteral(ALMANAC_OS_DIR "/sdk/examples/oops.pda"), &src, &err));
+    QVERIFY(src.copyTo(tmp.path(), &err));
+    MainWindow w;
+    w.show();
+    QVERIFY(w.openProject(tmp.path() + "/oops.pda"));
+    auto *log = w.findChild<AppLogPanel *>();
+    QVERIFY(log);
+    QSignalSpy crashes(log, &AppLogPanel::crashReport);
+    QSignalSpy frames(w.device(), &SimDevice::frameReady);
+    QVERIFY(w.run());
+    QVERIFY(frames.wait(10000));
+    QTest::qWait(500);
+    auto tap = [&](int x, int y) {
+        w.device()->pen(SimDevice::PenDown, x, y);
+        QTest::qWait(60);
+        w.device()->pen(SimDevice::PenUp, x, y);
+        QTest::qWait(300);
+    };
+    tap(30, 36); // Take a Step
+    QTRY_VERIFY2_WITH_TIMEOUT(log->text().contains("step 1"), qPrintable(log->text()), 5000);
+    tap(125, 36); // Crash
+    QTRY_VERIFY2_WITH_TIMEOUT(crashes.count() == 1, qPrintable(log->text()), 8000);
+    QVERIFY2(log->text().contains("about to crash"), qPrintable(log->text()));
+    QVERIFY2(crashes.at(0).at(0).toString().contains("Reason:"), qPrintable(crashes.at(0).at(0).toString()));
+    w.device()->stop();
+}
+
+// A project's open files, their order and the one shown come back when it opens again.
+void TestWindow::tabsKept()
+{
+    QTemporaryDir tmp;
+    Project src;
+    QString err;
+    for (const char *ex : {"tally", "units"}) {
+        QVERIFY(Project::open(QString(ALMANAC_OS_DIR "/sdk/examples/%1.pda").arg(ex), &src, &err));
+        QVERIFY(src.copyTo(tmp.path(), &err));
+    }
+    auto shown = [](MainWindow &w) {
+        auto *ed = qobject_cast<CodeEditor *>(w.currentTab());
+        return ed ? QFileInfo(ed->path()).fileName() : QString();
+    };
+    {
+        MainWindow w;
+        w.show();
+        QVERIFY(w.openProject(tmp.path() + "/tally.pda"));
+        QCOMPARE(shown(w), QString("main.lua")); // a first opening: the main file
+        QVERIFY(w.openFile("manifest.json"));
+        QCOMPARE(shown(w), QString("manifest.json"));
+        QVERIFY(w.openProject(tmp.path() + "/units.pda")); // tally's tabs are kept
+        QCOMPARE(shown(w), QString("main.lua"));
+        QVERIFY(w.openProject(tmp.path() + "/tally.pda"));
+        QCOMPARE(shown(w), QString("manifest.json"));
+        QVERIFY(w.openFile("main.lua"));
+        w.close(); // and on closing Studio
+    }
+    MainWindow w;
+    w.show();
+    QVERIFY(w.openProject(tmp.path() + "/tally.pda"));
+    QCOMPARE(shown(w), QString("main.lua"));
+    QVERIFY(w.openFile("manifest.json")); // still open: shown, not opened twice
+    auto *tabs = w.findChild<QTabWidget *>("documents");
+    QVERIFY(tabs);
+    int editors = 0;
+    for (int i = 0; i < tabs->count(); i++) {
+        editors += qobject_cast<CodeEditor *>(tabs->widget(i)) != nullptr;
+    }
+    QCOMPARE(editors, 2);
+}
+
 #include "test_window.moc"

@@ -1,5 +1,6 @@
 // mainwindow.cpp — Almanac Studio's main window.
 #include "mainwindow.h"
+#include "applogpanel.h"
 #include "places.h"
 #include "aichat.h"
 #include "aipanel.h"
@@ -62,6 +63,7 @@
 #include <QStatusBar>
 #include <QTabWidget>
 #include <QTextCursor>
+#include <QTime>
 #include <QTimer>
 #include <QToolBar>
 #include <QTreeView>
@@ -521,6 +523,19 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         m.exec(problems_->viewport()->mapToGlobal(pos));
     });
     dock("problems", tr("Problems"), problems_);
+    appLog_ = new AppLogPanel(this);
+    dock("applog", tr("App Log"), appLog_);
+    connect(appLog_, &AppLogPanel::crashReport, this, [this](const QString &report) {
+        // A Lua error in Run is shown at its line already; this also tells of crashes in
+        // background runs and of native apps' reports.
+        console_->addNote(tr("%1 wrote a crash report: see App Log.").arg(project_.name));
+        const SourceLocation loc = findLocation(report, project_.id);
+        if (loc.line > 0 && !errorShown_) {
+            showError(loc.file, loc.line, loc.message);
+        }
+        docks_["applog"]->show();
+        docks_["applog"]->raise();
+    });
     makeTerminals();
     search_ = new SearchPanel(this);
     dock("search", tr("Search"), search_);
@@ -1053,6 +1068,67 @@ void MainWindow::buildMenus()
         runCommand(QString("setting glance.on %1").arg(on ? 1 : 0));
         runCommand("app launcher");
     });
+    // Turning off and time going by: apps' reminders and background runs (revision 44).
+    dev->addSeparator();
+    QAction *pwr = dev->addAction(tr("Press the Power Button"), this, [this]() { runCommand("key power"); });
+    pwr->setToolTip(tr("Turns the device off, or on again"));
+    QMenu *skip = dev->addMenu(tr("Skip Ahead"));
+    skip->setToolTip(tr("Moves the device's clock on, a few minutes at a time: alarms, reminders and "
+                        "background runs happen as they fall due"));
+    const QList<QPair<int, QString>> skips = {
+        {15, tr("15 Minutes")}, {60, tr("1 Hour")}, {6 * 60, tr("6 Hours")}, {24 * 60, tr("1 Day")}};
+    for (const auto &k : skips) {
+        skip->addAction(k.second, this, [this, k]() { skipAhead(k.first); });
+    }
+    // Things handed to the device as another app would (revision 45): an app's "opens" and
+    // "receives" without writing a second app.
+    QMenu *give = dev->addMenu(tr("Hand to the Device"));
+    give->addAction(tr("Open a Link..."), this, [this]() {
+        QString first = "https://example.com/";
+        Manifest m;
+        QString err;
+        if (project_.isOpen()) {
+            Manifest::load(project_.path("manifest.json"), &m, &err);
+        }
+        for (const QString &o : m.opens) {
+            if (o.endsWith(':')) {
+                first = o + "hello";
+                break;
+            }
+        }
+        bool ok;
+        QString link = QInputDialog::getText(this, tr("Open a Link"),
+                                             tr("A link, as an app's pda.open would give it:"),
+                                             QLineEdit::Normal, first, &ok);
+        if (ok && !link.trimmed().isEmpty()) {
+            runCommand("open " + link.trimmed());
+        }
+    });
+    give->addAction(tr("Open a File..."), this, [this]() {
+        QString f = QFileDialog::getOpenFileName(this, tr("Open a File on the Device"));
+        if (f.isEmpty()) {
+            return;
+        }
+        // Onto the card first, where an app's file would be.
+        const QString dir = device_->cardRoot() + "/Studio";
+        const QString name = QFileInfo(f).fileName();
+        QDir().mkpath(dir);
+        QFile::remove(dir + "/" + name);
+        if (!QFile::copy(f, dir + "/" + name)) {
+            console_->addNote(tr("Could not copy %1 to the device's card.").arg(name));
+            return;
+        }
+        runCommand("open /sd/Studio/" + name);
+    });
+    give->addAction(tr("Send Text..."), this, [this]() {
+        bool ok;
+        QString text = QInputDialog::getText(this, tr("Send Text"),
+                                             tr("Text, as an app's pda.share would send it:"),
+                                             QLineEdit::Normal, tr("Meet at the harbour, 6pm"), &ok);
+        if (ok && !text.trimmed().isEmpty()) {
+            runCommand("share " + text.trimmed());
+        }
+    });
     // Parts (os/docs/porting.md): the module that is in, and what the device itself has.
     QMenu *mod = dev->addMenu(tr("&Module"));
     mod->addAction(tr("Take Out"), this, [this]() { runCommand("exp remove"); });
@@ -1254,8 +1330,8 @@ void MainWindow::buildMenus()
                     [this]() { showPalette(">"); })
         ->setToolTip(tr("Run any command by typing part of its name"));
     view->addSeparator();
-    for (const char *k : {"files", "git", "scene", "controls", "inspector", "output", "problems", "search", "tests",
-                          "terminal", "ai",
+    for (const char *k : {"files", "git", "scene", "controls", "inspector", "output", "problems", "applog", "search",
+                          "tests", "terminal", "ai",
                           "deviceshell", "debugger", "perf", "device"}) {
         view->addAction(docks_[k]->toggleViewAction());
     }
@@ -1881,6 +1957,78 @@ QString MainWindow::workspaceName(Workspace w)
     return w == Design ? "design" : w == Device ? "device" : w == Guide ? "guide" : "script";
 }
 
+// Each project's open files, in their order, and the file each workspace showed, kept for
+// the next time it opens (QSettings "tabs/<folder>").
+QString MainWindow::tabFile(QWidget *tab) const
+{
+    QString path;
+    if (auto *ed = qobject_cast<CodeEditor *>(tab)) {
+        path = ed->path();
+    } else if (auto *fd = qobject_cast<FormDesigner *>(tab)) {
+        path = fd->path();
+    }
+    if (path.isEmpty() || !project_.isOpen()) {
+        return QString();
+    }
+    const QString rel = QDir(project_.dir).relativeFilePath(path);
+    return rel.startsWith("..") ? QString() : rel;
+}
+
+void MainWindow::saveTabs()
+{
+    if (!project_.isOpen()) {
+        return;
+    }
+    QStringList files;
+    for (int i = 0; i < tabs_->count(); i++) {
+        if (const QString rel = tabFile(tabs_->widget(i)); !rel.isEmpty() && !files.contains(rel)) {
+            files << rel;
+        }
+    }
+    QSettings set;
+    set.beginGroup("tabs/" + QDir::cleanPath(project_.dir));
+    set.setValue("files", files);
+    if (QWidget *cur = tabs_->currentWidget(); cur && wsSet_ && inWorkspace(cur, ws_)) {
+        lastTab_[ws_] = cur;
+    }
+    for (Workspace w : {Script, Design}) {
+        set.setValue(workspaceName(w), tabFile(lastTab_.value(w)));
+    }
+    set.endGroup();
+}
+
+void MainWindow::restoreTabs()
+{
+    QSettings set;
+    set.beginGroup("tabs/" + QDir::cleanPath(project_.dir));
+    const QStringList files = set.value("files").toStringList();
+    QMap<Workspace, QString> current;
+    for (Workspace w : {Script, Design}) {
+        current[w] = set.value(workspaceName(w)).toString();
+    }
+    set.endGroup();
+    int opened = 0;
+    for (const QString &rel : files) {
+        if (QFileInfo::exists(project_.path(rel))) {
+            openFile(rel);
+            opened++;
+        }
+    }
+    if (opened == 0) {
+        openFile(project_.mainFile());
+    }
+    for (Workspace w : {Script, Design}) {
+        lastTab_.remove(w);
+        for (int i = 0; i < tabs_->count(); i++) {
+            if (!current[w].isEmpty() && tabFile(tabs_->widget(i)) == current[w]) {
+                lastTab_[w] = tabs_->widget(i);
+            }
+        }
+    }
+    setWorkspace(Script);
+    showWorkspaceFiles();
+}
+
 bool MainWindow::inWorkspace(QWidget *tab, Workspace w)
 {
     bool form = qobject_cast<FormDesigner *>(tab) != nullptr;
@@ -2065,7 +2213,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
         withGit();
         put("device", Qt::RightDockWidgetArea);
         put("output", Qt::BottomDockWidgetArea);
-        for (const char *k : {"problems", "search", "tests", "terminal", "ai", "deviceshell", "debugger", "history", "perf"}) {
+        for (const char *k : {"problems", "applog", "search", "tests", "terminal", "ai", "deviceshell", "debugger", "history", "perf"}) {
             put(k, Qt::BottomDockWidgetArea);
             tabifyDockWidget(docks_["output"], docks_[k]);
         }
@@ -2107,7 +2255,7 @@ void MainWindow::applyDefaultLayout(Workspace w)
         put("files", Qt::LeftDockWidgetArea);
         withGit();
         put("output", Qt::RightDockWidgetArea);
-        for (const char *k : {"problems", "search", "tests", "deviceshell", "terminal", "ai", "debugger", "history", "perf"}) {
+        for (const char *k : {"problems", "applog", "search", "tests", "deviceshell", "terminal", "ai", "debugger", "history", "perf"}) {
             put(k, Qt::RightDockWidgetArea);
             tabifyDockWidget(docks_["output"], docks_[k]);
         }
@@ -2505,6 +2653,7 @@ bool MainWindow::openProject(const QString &dir)
     endPreview();
     build_->cancel();
     afterBuild_ = AfterBuild::Nothing;
+    saveTabs(); // the project being left: its tabs come back when it opens again
     while (tabs_->count()) {
         QWidget *w = tabs_->widget(0);
         tabs_->removeTab(0);
@@ -2550,7 +2699,7 @@ bool MainWindow::openProject(const QString &dir)
     }
     setWorkspace(Script);
     ProjectManager::addRecent(p.dir);
-    openFile(p.mainFile());
+    restoreTabs();
     runIssues_.clear();
     packageIssues_.clear();
     if (pluginWindow_) {
@@ -4029,6 +4178,8 @@ bool MainWindow::startOnDevice()
         gdbNoted_ = true;
         console_->addNote(tr("Breakpoints in C and Rust apps need gdb: see Help > Build Tools."));
     }
+    appLog_->setApp(device_->cardRoot(), project_.id);
+    appLog_->addMarker(tr("Run, %1").arg(QTime::currentTime().toString("HH:mm:ss")));
     device_->start(project_.id, panel_->currentData().toString(), color_->isChecked());
     perf_->begin(project_);
     history_->begin(project_.id, project_.isNative());
@@ -4706,6 +4857,42 @@ void MainWindow::stopDevice()
     console_->addNote(tr("Stopped."));
 }
 
+// Device > Skip Ahead: the clock moves on a step at a time (the simulator's `skip`), so each
+// alarm, reminder and background run on the way happens once, as on a device left alone.
+void MainWindow::skipAhead(int minutes)
+{
+    if (!device_->isRunning()) {
+        console_->addNote(tr("Start the device first (Run)."));
+        return;
+    }
+    if (!skipTimer_) {
+        skipTimer_ = new QTimer(this);
+        skipTimer_->setInterval(400); // time for what falls due to run
+        connect(skipTimer_, &QTimer::timeout, this, [this]() {
+            if (skipLeft_ <= 0 || !device_->isRunning()) {
+                skipTimer_->stop();
+                if (skipDone_ > 0) {
+                    console_->addNote(tr("The clock moved on %1 minutes.").arg(skipDone_));
+                }
+                skipDone_ = 0;
+                return;
+            }
+            const int step = qMin(skipStep_, skipLeft_);
+            device_->command(QString("skip %1m").arg(step));
+            skipLeft_ -= step;
+            skipDone_ += step;
+            statusBar()->showMessage(tr("Skipping ahead: %1 minutes to go").arg(skipLeft_), 1000);
+        });
+    }
+    // Short steps for short skips; a day goes in 15-minute steps (the shortest background
+    // interval), about 40 seconds.
+    skipStep_ = minutes <= 60 ? 5 : 15;
+    skipLeft_ += minutes;
+    if (!skipTimer_->isActive()) {
+        skipTimer_->start();
+    }
+}
+
 void MainWindow::onLog(int level, const QString &tag, const QString &msg)
 {
     emit outputLine(level, tag, msg);
@@ -4724,6 +4911,17 @@ void MainWindow::onLog(int level, const QString &tag, const QString &msg)
         return;
     }
     console_->addLine(level, tag, msg);
+    if (!project_.id.isEmpty()) {
+        if (tag == "app" && msg.startsWith(project_.id + ": ")) { // a card app's name is its id
+            appLog_->addLine(msg.mid(project_.id.size() + 2));       // pda.log
+        } else if (tag == "os" && msg == QString("background run: '%1'").arg(project_.id)) {
+            appLog_->addMarker(tr("Background run, %1").arg(QTime::currentTime().toString("HH:mm:ss")));
+            console_->addNote(tr("%1 ran in the background.").arg(project_.name));
+        } else if ((tag == "lua" && msg.startsWith(project_.id + " stopped: ")) ||
+                   (tag == "os" && msg.startsWith("background run of '"))) {
+            appLog_->checkCrash(); // the report may be written now
+        }
+    }
     if (tag == "lua" && level >= 3) {
         if (const QString hint = luaHint(msg, CodeEditor::apiNames()); !hint.isEmpty()) {
             console_->addNote(hint);
@@ -4862,6 +5060,7 @@ void MainWindow::closeEvent(QCloseEvent *e)
         return;
     }
     device_->stop();
+    saveTabs();
     if (!managerShown_) {
         states_[workspaceName(ws_)] = saveState(kLayoutVersion);
     }

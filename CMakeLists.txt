@@ -132,6 +132,7 @@ add_library(studio_ui STATIC
     src/luahighlighter.cpp
     src/codehighlighter.cpp
     src/consoleview.cpp
+    src/applogpanel.cpp
     src/iconeditor.cpp
     src/manifestdialog.cpp
     src/formdesigner.cpp

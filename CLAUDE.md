@@ -460,6 +460,14 @@ name in Studio's code; every AI, Claude included, is a provider plugin or an MCP
       51, off on a new device) and Parts' **Speaker and Headphone Jack** (`speaker`). `test_device`
       `soundOutputs`, `test_window` (the palette finds them). A new simulated part or fake device in
       the OS gets its line here too.
+- [x] Testing what happens with nobody there, and the app's own log (user, 2026-12-16, os 356e7ac):
+      **Device ▸ Press the Power Button**, **Skip Ahead** (15 min to a day, the simulator's `skip`
+      in 5- or 15-minute steps so each background run happens once), **Hand to the Device** (Open
+      a Link, Open a File, Send Text: the simulator's `open` and `share`); the **App Log** dock
+      (`src/applogpanel.{h,cpp}`: `pda.log` lines live, the card's `PDA/logs/<id>.log` of earlier
+      runs, a new `<id>.crash.txt` shown and its line marked); each project's open tabs, their order
+      and each workspace's current one come back when it opens (`tabs/<folder>` in the settings).
+      `test_device` `handsThingsOver`, `test_window` `appLog`, `tabsKept`.
 - [x] New versions (user, 2026-12-12): `src/newversion.{h,cpp}` asks GitHub's latest release once
       a week, only after a yes on the start page or in Preferences (`updates/look`); it sends
       the name Almanac-Studio and nothing else. A release's tag is `v<version>`; the version is

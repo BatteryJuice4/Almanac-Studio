@@ -119,6 +119,31 @@ class TestDevice : public QObject
         dev.stop();
     }
 
+    void handsThingsOver()
+    {
+        // Device > Hand to the Device (os/sim/README.md: open, share): an app's "opens" and
+        // "receives" (revision 45) tried without a second app; Skip Ahead's `skip`.
+        QTemporaryDir tmp;
+        SimDevice dev(tmp.path() + "/device");
+        connect(&dev, &SimDevice::logLine, this,
+                [this](int, const QString &tag, const QString &m) { log_ << tag + ": " + m; });
+        Project postcard;
+        QString err;
+        QVERIFY2(Project::open(ALMANAC_OS_DIR "/sdk/examples/postcard.pda", &postcard, &err), qPrintable(err));
+        QVERIFY2(postcard.installTo(dev.cardRoot(), &err), qPrintable(err));
+        log_.clear();
+        dev.start("memo");
+        QVERIFY(waitLog("os: starting app 'memo'"));
+        log_.clear();
+        dev.command("open postcard:hello");
+        QVERIFY2(waitLog("open: link to 'postcard'"), qPrintable(log_.join('\n')));
+        QVERIFY(waitLog("os: starting app 'postcard'"));
+        log_.clear();
+        dev.command("skip 2h");
+        QVERIFY2(waitLog("sim: clock skipped ahead 7200 s"), qPrintable(log_.join('\n')));
+        dev.stop();
+    }
+
     void runsAnApp()
     {
         QTemporaryDir tmp;
