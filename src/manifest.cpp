@@ -60,6 +60,7 @@ bool Manifest::load(const QString &path, Manifest *out, QString *error)
     m.records = o.take("records").toBool();
     m.tracks = o.take("tracks").toBool();
     m.mic = o.take("mic").toBool();
+    m.bluetooth = o.take("bluetooth").toBool();
     m.background = o.take("background").toBool();
     for (const QJsonValue &v : o.take("sync").toArray()) {
         m.sync << v.toString();
@@ -109,6 +110,9 @@ QByteArray Manifest::toJson() const
     }
     if (mic) {
         o["mic"] = true;
+    }
+    if (bluetooth) {
+        o["bluetooth"] = true;
     }
     if (background) {
         o["background"] = true;

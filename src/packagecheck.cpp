@@ -281,6 +281,13 @@ QVector<PackageIssue> checkPackage(const Project &p, bool forDevice)
                                           "doesn't say \"mic\": true (App Details: "
                                           "Microphone): the call will answer \"not allowed\"."));
                 }
+                if (haveManifest && !m.bluetooth &&
+                    (text.contains("pda.ble_scan") || text.contains("ble::scan") ||
+                     text.contains("pda_ble_scan"))) {
+                    warn(rel, QObject::tr("It looks for Bluetooth devices, but the manifest "
+                                          "doesn't say \"bluetooth\": true (App Details: "
+                                          "Bluetooth): the call will answer \"not allowed\"."));
+                }
             }
         }
     }

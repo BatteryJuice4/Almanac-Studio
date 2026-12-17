@@ -24,6 +24,7 @@ struct Manifest {
     bool net = false;       // "net": true, the network (revision 29)
     bool records = false;   // "records": true, the built-in apps' records (revision 31)
     bool mic = false;       // "mic": true, hearing the microphone (revision 39)
+    bool bluetooth = false; // "bluetooth": true, Bluetooth LE devices (revision 50)
     bool background = false; // "background": true, running while the device is off (revision 44)
     QStringList find;       // "find": its files the Find button looks in (revision 41)
     QStringList opens;      // "opens": links ("postcard:") and files (".card") it opens (revision 45)

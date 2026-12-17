@@ -114,6 +114,12 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
     mic_->setToolTip(tr("Needed for pda.mic_open (revision 39): the device asks the user the "
                         "first time; without it the call answers \"not allowed\"."));
 
+    bluetooth_ = new QCheckBox(tr("Talks to Bluetooth devices"));
+    bluetooth_->setChecked(base_.bluetooth);
+    bluetooth_->setToolTip(tr("Needed for pda.ble_scan and pda.ble_connect (revision 50): the "
+                              "device asks the user the first time; without it the calls answer "
+                              "\"not allowed\"."));
+
     background_ = new QCheckBox(tr("Runs while the device is off"));
     background_->setChecked(base_.background);
     background_->setToolTip(tr("Needed for pda.background (revision 44): the app runs by itself "
@@ -214,6 +220,7 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
     form->addRow(tr("Records:"), records_);
     form->addRow(tr("Tracks:"), tracks_);
     form->addRow(tr("Microphone:"), mic_);
+    form->addRow(tr("Bluetooth:"), bluetooth_);
     form->addRow(tr("Background:"), background_);
     form->addRow(tr("Find looks in:"), find_);
     form->addRow(tr("Opens:"), opens_);
@@ -260,6 +267,7 @@ Manifest ManifestDialog::current() const
     m.records = records_->isChecked();
     m.tracks = tracks_->isChecked();
     m.mic = mic_->isChecked();
+    m.bluetooth = bluetooth_->isChecked();
     m.background = background_->isChecked();
     static const QRegularExpression gap(R"([\s,]+)");
     m.find = find_->text().split(gap, Qt::SkipEmptyParts);

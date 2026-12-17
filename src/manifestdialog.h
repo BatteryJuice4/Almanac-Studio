@@ -39,6 +39,7 @@ class ManifestDialog : public QDialog
     QCheckBox *records_;
     QCheckBox *tracks_;
     QCheckBox *mic_;
+    QCheckBox *bluetooth_;
     QCheckBox *background_;
     QLineEdit *find_;
     QLineEdit *opens_;

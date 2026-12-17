@@ -158,7 +158,10 @@ class TestPackage : public QObject
         QVERIFY(Manifest::load(path, &back, &err) && back.tracks && !back.mic);
         m.mic = true; // revision 39
         QVERIFY(m.save(path, &err));
-        QVERIFY(Manifest::load(path, &back, &err) && back.mic);
+        QVERIFY(Manifest::load(path, &back, &err) && back.mic && !back.bluetooth);
+        m.bluetooth = true; // revision 50
+        QVERIFY(m.save(path, &err));
+        QVERIFY(Manifest::load(path, &back, &err) && back.bluetooth);
         m.find = {"log.txt", "*.md"}; // revision 41
         QVERIFY2(m.save(path, &err), qPrintable(err));
         QVERIFY(Manifest::load(path, &back, &err) && back.find == m.find);
@@ -290,6 +293,10 @@ class TestPackage : public QObject
         write(p.path("a/map.lua"), "return pda.mic_open()\n");
         v = checkPackage(p);
         QVERIFY(has(v, PackageIssue::Warning, "a/map.lua", "\"mic\": true"));
+        // Bluetooth devices (revision 50).
+        write(p.path("a/map.lua"), "return pda.ble_scan('180d')\n");
+        v = checkPackage(p);
+        QVERIFY(has(v, PackageIssue::Warning, "a/map.lua", "\"bluetooth\": true"));
         // Where it is (revision 37): "uses" says so.
         write(p.path("a/map.lua"), "return pda.location()\n");
         v = checkPackage(p);
