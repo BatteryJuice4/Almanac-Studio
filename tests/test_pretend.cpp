@@ -14,6 +14,12 @@
 #include "pretendweb.h"
 #include "project.h"
 #include "simdevice.h"
+#include "storeclient.h"
+#include "storepreview.h"
+
+#include <QAction>
+#include <QJsonDocument>
+#include <QJsonObject>
 
 class TestPretend : public QObject
 {
@@ -53,7 +59,7 @@ class TestPretend : public QObject
         QString err;
         QVERIFY2(PretendWeb::save(dir, list, true, &err), qPrintable(err));
         QFile f(PretendWeb::listPath(dir));
-        QVERIFY(f.open(QIODevice::ReadOnly));
+        QVERIFY(f.open(QIODevice::ReadOnly | QIODevice::Text)); // (CR LF on Windows)
         const QString text = QString::fromUtf8(f.readAll());
         QVERIFY(text.contains("web pretend https://api.example.com/v1/forecast pretend/forecast.json\n"));
         QVERIFY(text.contains("web pretend https://api.example.com/v1/down - 503\n"));
@@ -167,6 +173,62 @@ class TestPretend : public QObject
         QVERIFY(w.run());
         QTRY_VERIFY2_WITH_TIMEOUT(log.join('\n').contains("answer 200 {\"sky\":\"snow\"}"), qPrintable(log.join('\n')), 20000);
         QVERIFY(log.join('\n').contains("pretend: GET api.example.com/v1/forecast: 200"));
+        dev->stop();
+    }
+
+    void storePreview()
+    {
+        QSettings().clear();
+        QTemporaryDir tmp;
+        Project p;
+        QString err;
+        QVERIFY2(Project::create(tmp.path(), "counter", "Counter", &p, &err), qPrintable(err));
+        QFile notes(storeNotesPath(p));
+        QVERIFY(notes.open(QIODevice::WriteOnly));
+        notes.write("Counts things\nfor you.\n\nA longer description, in **Markdown**.\n");
+        notes.close();
+        QString summary, description;
+        StorePreview::splitNotes("One\ntwo\n\nRest\n\nmore", &summary, &description);
+        QCOMPARE(summary, QString("One two"));
+        QCOMPARE(description, QString("Rest\n\nmore"));
+
+        MainWindow w;
+        w.resize(1200, 800);
+        w.show();
+        QVERIFY(w.openProject(p.dir));
+        auto *dev = w.findChild<SimDevice *>();
+        QStringList log;
+        connect(dev, &SimDevice::logLine, this,
+                [&log](int, const QString &tag, const QString &msg) { log << tag + ": " + msg; });
+        QAction *act = nullptr;
+        for (QAction *a : w.findChildren<QAction *>()) {
+            if (a->text() == "Pre&view Store Page") {
+                act = a;
+            }
+        }
+        QVERIFY(act);
+        act->trigger();
+        QTRY_VERIFY_WITH_TIMEOUT(log.join('\n').contains("starting app 'store'"), 20000);
+        QTest::qWait(800);
+        QVERIFY2(!log.join('\n').contains("isn't signed"), qPrintable(log.join('\n')));
+        QVERIFY2(!log.join('\n').contains("not a store list"), qPrintable(log.join('\n')));
+        const QJsonObject store =
+            QJsonDocument::fromJson([&]() {
+                QFile f(dev->dataDir() + "/flash/store.json");
+                return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+            }()).object();
+        QVERIFY(QJsonDocument(store).toJson().contains("https://www.test/studio-preview/"));
+        shot(&w, "storepreview-list.png");
+        // its page, fetched from the pretend source and checked against the signed list
+        dev->pen(SimDevice::PenDown, 100, 70);
+        dev->pen(SimDevice::PenUp, 100, 70);
+        QTest::qWait(1500);
+        shot(&w, "storepreview-page.png");
+        log.clear();
+        dev->command("web asked GET /studio-preview/apps/counter.json");
+        dev->command("log asked");
+        QTRY_VERIFY_WITH_TIMEOUT(log.join('\n').contains("asked"), 5000);
+        QVERIFY2(!log.join('\n').contains("lacks"), qPrintable(log.join('\n')));
         dev->stop();
     }
 };

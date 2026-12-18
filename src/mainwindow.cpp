@@ -87,6 +87,7 @@
 #include "publishdialog.h"
 #include "storeclient.h"
 #include "packagecheck.h"
+#include "storepreview.h"
 #include "pretendweb.h"
 #include "perfpanel.h"
 #include "plugins.h"
@@ -906,6 +907,8 @@ void MainWindow::buildMenus()
             statusBar()->showMessage(missing, 10000);
         }
     });
+    proj->addAction(tr("Pre&view Store Page"), this, &MainWindow::previewStorePage)
+        ->setToolTip(tr("The app in the simulated device's Store, listed and with its page, as it will be published"));
     proj->addAction(tr("&Publish to Store..."), this, &MainWindow::publishToStore);
 
     QMenu *runMenu = menuBar()->addMenu(tr("&Run"));
@@ -4330,6 +4333,8 @@ void MainWindow::onBuildDone(bool ok)
         packTo(buildCard_);
     } else if (next == AfterBuild::Publish) {
         uploadPackage(buildCard_);
+    } else if (next == AfterBuild::Preview) {
+        showStorePreview(buildCard_);
     } else if (next == AfterBuild::Tests) {
         tests_->runTests(testsToRun_, testsUpdate_, panel_->currentData().toString());
     } else {
@@ -4634,6 +4639,69 @@ void MainWindow::publishToStore()
         return;
     }
     uploadPackage(out);
+}
+
+void MainWindow::previewStorePage()
+{
+    if (project_.dir.isEmpty()) {
+        statusBar()->showMessage(tr("Open or make a project first."), 4000);
+        return;
+    }
+    if (project_.plugin) {
+        statusBar()->showMessage(tr("A plugin's page is in Studio's Browse tab, not the device's Store."), 6000);
+        return;
+    }
+    saveAll();
+    previewDir_.reset(new QTemporaryDir);
+    const QString out = previewDir_->path() + "/" + project_.packageFileName();
+    if (project_.isNative()) {
+        buildCard_ = out;
+        afterBuild_ = AfterBuild::Preview;
+        if (!build_->start(project_, true)) {
+            afterBuild_ = AfterBuild::Nothing;
+            QMessageBox::warning(this, tr("Preview Store Page"), NativeBuild::missingTool(project_, true));
+        }
+        return;
+    }
+    showStorePreview(out);
+}
+
+void MainWindow::showStorePreview(const QString &pda)
+{
+    if (!previewDir_ || !packTo(pda, true)) {
+        return;
+    }
+    StorePreview::Source s;
+    QString err;
+    const QString dir = previewDir_->path() + "/source";
+    if (!StorePreview::make(project_, pda, &s, &err) || !StorePreview::write(s, project_, pda, dir, &err)) {
+        QMessageBox::warning(this, tr("Preview Store Page"), err);
+        return;
+    }
+    device_->stop(); // its files are written while it is off
+    if (!StorePreview::addToDevice(s, device_->dataDir(), &err)) {
+        QMessageBox::warning(this, tr("Preview Store Page"), err);
+        return;
+    }
+    QString where = dir;
+    where.replace('%', "%25").replace(' ', "%20");
+    device_->setStartCommands({"web pretend-clear", "wifi join HomeNet secret123",
+                               "web serve-dir www.test /studio-preview " + where});
+    const QString version = s.entry.value("version").toString();
+    console_->addNote(tr("The simulated device's Store lists %1 as it will be published, from the source \"%2\": tap it "
+                         "for its page. Its summary (the first paragraph) and description come from %3, what's new "
+                         "from %4.")
+                          .arg(project_.name, StorePreview::sourceName(),
+                               QFileInfo(storeNotesPath(project_)).fileName(),
+                               QFileInfo(storeChangesPath(project_, version)).fileName()));
+    if (s.entry.value("summary").toString().isEmpty()) {
+        console_->addNote(tr("It has no summary yet: Publish to Store... writes the notes, or put them in %1 beside "
+                             "the project.")
+                              .arg(QFileInfo(storeNotesPath(project_)).fileName()));
+    }
+    device_->start("store", panel_->currentData().toString(), color_->isChecked());
+    view_->setFocus();
+    showDock("device");
 }
 
 void MainWindow::uploadPackage(const QString &file)

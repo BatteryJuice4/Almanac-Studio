@@ -322,6 +322,11 @@ name in Studio's code; every AI, Claude included, is a provider plugin or an MCP
       Side, Slide Between, Blink and The Change, Enlarged (`ComparePicture`, the choice kept in
       `tests/compareView`); Use the New Picture (then the next) and Use All New Pictures, applied by
       `TestsPanel::compare` from `kept()`; `test_apptests` compareViews.
+- [x] Store page preview (2026-12-18, plan item 9): `storepreview.{h,cpp}` (Project ▸ Preview Store Page; the
+      entry and page as Almanac-Store's core/src/lib.rs writes them, signed by the OS's `simlib_sign` with a
+      fixed throwaway seed, `web serve-dir www.test /studio-preview`, the source and the Store's cache written into
+      the device's flash/sd while it is off, then Store started); `test_pretend` storePreview. A change to the
+      store's catalog or page format goes into `StorePreview::make` too.
 - [x] Going back to an earlier moment (user, 2026-12-13): `history.{h,cpp}` (`MomentBar` under the
       device, `HistoryPanel` in the History dock), fed by `SimDevice::momentPassed` from
       `simlib_host_t.moment` (what was called, the variables as text). At most 500; the same call

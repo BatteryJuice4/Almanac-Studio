@@ -305,6 +305,8 @@ class MainWindow : public QMainWindow
     void makePackageFile();              // Project > Make Package File...
     bool packTo(const QString &file, bool quiet = false); // after a device build for native apps
     void publishToStore();               // Project > Publish to Store...
+    void previewStorePage();             // Project > Preview Store Page
+    void showStorePreview(const QString &pda);
     void uploadPackage(const QString &file); // after a device build for native apps
     void onBuildLine(int level, const QString &text);
     void onBuildDone(bool ok);
@@ -314,11 +316,12 @@ class MainWindow : public QMainWindow
     QTimer *skipTimer_ = nullptr;
     int skipLeft_ = 0, skipDone_ = 0, skipStep_ = 1; // minutes (Device > Skip Ahead)
     class NativeBuild *build_;
-    enum class AfterBuild { Nothing, Run, Install, Pack, Publish, Tests } afterBuild_ = AfterBuild::Nothing;
+    enum class AfterBuild { Nothing, Run, Install, Pack, Publish, Tests, Preview } afterBuild_ = AfterBuild::Nothing;
     QString buildCard_;           // the card for AfterBuild::Install, the file for Pack/Publish
     class StoreClient *store_;
     QString publishStore_, publishToken_, publishNotes_, publishChanges_;
     QScopedPointer<class QTemporaryDir> publishDir_; // the package file being published
+    QScopedPointer<class QTemporaryDir> previewDir_; // the Store page preview's package and source
     QString buildError_;          // the last compiler error line (rustc puts the place after it)
     bool buildShown_ = false;     // the build's first error is already in an editor
     bool checkForDevice_ = false; // checkPackageNow: the device's files (app.bin)

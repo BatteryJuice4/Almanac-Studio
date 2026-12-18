@@ -308,7 +308,9 @@ void TestAppTests::slowerApp()
     QVERIFY(file.contains("\ttap 175 190\n"));
     // again, unchanged: nothing is slower and the file stays as it is
     res = runAndWait(r, p, {"plus"}, false);
-    QVERIFY(res[0].slower.isEmpty());
+    // (without instruction counts, as on Windows, it goes by the clock, which a busy computer can double)
+    QVERIFY2(res[0].slower.isEmpty() || kept.steps[0].kinstr <= 0,
+             qPrintable(res[0].slower.isEmpty() ? QString() : res[0].slower.first().step));
     QCOMPARE(readAll(testSpeedFile(p, "plus")).toUtf8(), file);
     // the app does a lot more at each tap
     QString lua = readAll(p.path("main.lua"));

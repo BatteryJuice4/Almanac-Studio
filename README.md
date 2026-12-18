@@ -274,6 +274,11 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   (`<id>.<version>.pda`: the files the device needs, zipped; native apps are built for
   the device first; `os/docs/store.md`). Copied into a card's `PDA/apps/` it installs
   itself; it is also what the app store takes.
+- **Project ▸ Preview Store Page** shows the app in the simulated device's own Store before
+  publishing: a one-app store made as the server makes one (`storepreview.cpp`; the list signed
+  by `simlib_sign` with Studio's throwaway key), served at `https://www.test/studio-preview/` and
+  added as the source "Studio Preview" with its list already fetched; tap the app for its page.
+  The notes and what's new are the files Publish uses (below).
 - **Project ▸ Publish to Store...** publishes the app (or the plugin) to an Almanac app store (the
   server in `../Almanac-Store`): the store's address, an API token made on the store's
   website (Your account ▸ Make a token; Studio remembers it only if asked, in its
