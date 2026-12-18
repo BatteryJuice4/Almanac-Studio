@@ -94,6 +94,7 @@ class MainWindow : public QMainWindow
     void goToHandler(FormDesigner *d, int index);
     void newForm();
     bool run(); // save, check (or build a C/Rust app), install, start
+    bool reloadKeepingState(); // Run > Reload Keeping State (runjournal.h)
     void setPanel(const QString &name);
     void editIcon();
     void editDetails();
@@ -326,6 +327,8 @@ class MainWindow : public QMainWindow
     bool buildShown_ = false;     // the build's first error is already in an editor
     bool checkForDevice_ = false; // checkPackageNow: the device's files (app.bin)
     SimDevice *device_;
+    class RunJournal *journal_ = nullptr; // Reload Keeping State
+    bool reloading_ = false, journalWaiting_ = false;
     SimView *view_;
     QTabWidget *tabs_;
     QTreeView *tree_;

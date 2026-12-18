@@ -87,6 +87,7 @@
 #include "publishdialog.h"
 #include "storeclient.h"
 #include "packagecheck.h"
+#include "runjournal.h"
 #include "storepreview.h"
 #include "pretendweb.h"
 #include "perfpanel.h"
@@ -243,6 +244,27 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 {
     QString data = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
     device_ = new SimDevice(data + "/device", this);
+    journal_ = new RunJournal(device_, this);
+    connect(device_, &SimDevice::frameReady, this, [this]() {
+        if (journalWaiting_) { // the app's first frame: its input counts from here
+            journalWaiting_ = false;
+            journal_->started();
+            if (reloading_) {
+                journal_->replay();
+            }
+        }
+    });
+    connect(journal_, &RunJournal::done, this, [this](int n) {
+        if (reloading_) {
+            reloading_ = false;
+            console_->addNote(n == 0   ? tr("Reloaded: the app's data put back (nothing to play again).")
+                              : n == 1 ? tr("Reloaded: the app's data put back and 1 input played again.")
+                                       : tr("Reloaded: the app's data put back and %1 inputs (taps, moves and "
+                                            "buttons) played again.")
+                                             .arg(n));
+            statusBar()->showMessage(tr("Reloaded where it was."), 4000);
+        }
+    });
 
     // Left: the project's files.
     files_ = new QFileSystemModel(this);
@@ -921,6 +943,10 @@ void MainWindow::buildMenus()
         endPreview();
     });
     stopAct_->setEnabled(false);
+    runMenu->addAction(tr("Reload &Keeping State"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F5), this,
+                       [this]() { reloadKeepingState(); })
+        ->setToolTip(tr("Start the app again with the code as it is now, its data as it was when the run began, "
+                        "and this run's taps and buttons played again: back on the same screen"));
     runMenu->addSeparator();
     runMenu->addAction(tr("Run &Tests"), QKeySequence(Qt::CTRL | Qt::Key_F5), this, [this]() {
         showDock("tests");
@@ -4192,6 +4218,19 @@ void MainWindow::runTests(const QStringList &names, bool updateRefs)
     tests_->runTests(names, updateRefs, panel_->currentData().toString());
 }
 
+bool MainWindow::reloadKeepingState()
+{
+    if (project_.dir.isEmpty() || project_.plugin || !journal_->canReload(project_.id) || !device_->isRunning()) {
+        return run(); // nothing to go back to: an ordinary Run
+    }
+    reloading_ = true;
+    const bool ok = run(); // a C or Rust app is built first; startOnDevice puts the data back
+    if (!ok) {
+        reloading_ = false;
+    }
+    return ok;
+}
+
 bool MainWindow::startOnDevice()
 {
     QString err;
@@ -4203,6 +4242,16 @@ bool MainWindow::startOnDevice()
         tr("Running %1 on the %2 panel...").arg(project_.name, panel_->currentText()));
     sendBreakpoints();
     useDeviceFor(project_);
+    device_->stop(); // its files are copied (or put back) while it is off
+    if (reloading_) {
+        if (!journal_->restore(&err)) {
+            reloading_ = false;
+            console_->addNote(err);
+        }
+    } else {
+        journal_->begin(device_->dataDir(), project_.id);
+    }
+    journalWaiting_ = true;
     device_->setStartCommands(PretendWeb::commands(project_.dir));
     if (const QString p = PretendWeb::summary(project_.dir); !p.isEmpty()) {
         console_->addNote(p);

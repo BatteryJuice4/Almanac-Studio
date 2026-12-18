@@ -327,6 +327,10 @@ name in Studio's code; every AI, Claude included, is a provider plugin or an MCP
       fixed throwaway seed, `web serve-dir www.test /studio-preview`, the source and the Store's cache written into
       the device's flash/sd while it is off, then Store started); `test_pretend` storePreview. A change to the
       store's catalog or page format goes into `StorePreview::make` too.
+- [x] Reload keeping state (2026-12-18, plan item 9): `runjournal.{h,cpp}` (`RunJournal`: each Run copies the device's
+      `flash/` and `sd/PDA/appdata/<id>/` and records `penSent`/`keySent` from the first frame; Run ▸ Reload Keeping
+      State (Ctrl+Shift+F5) puts the copy back in `startOnDevice` and replays the input, pauses at most 400 ms);
+      `test_window` reloadKeepingState.
 - [x] Going back to an earlier moment (user, 2026-12-13): `history.{h,cpp}` (`MomentBar` under the
       device, `HistoryPanel` in the History dock), fed by `SimDevice::momentPassed` from
       `simlib_host_t.moment` (what was called, the variables as text). At most 500; the same call

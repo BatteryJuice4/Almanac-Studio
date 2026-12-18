@@ -261,6 +261,10 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   *Languages* (the default one with every key the code passes to `pda.tr`, the others
   with its lines to translate); *Install to Card* copies the app onto a mounted Almanac card (USB
   Sync or a card reader), keeping its saved data.
+- **Run ▸ Reload Keeping State** (Ctrl+Shift+F5) restarts the app with the code as it is now and
+  brings it back to the same screen: its own data (`PDA/appdata/<id>/`) and the device's settings
+  put back as they were when the run began, then the run's taps, drags and buttons played again
+  with long pauses shortened (`runjournal.cpp`). The card's records are not put back.
 - The simulated device keeps its settings and data between runs, like a real one;
   Device ▸ Fill the Card puts 2,000 contacts, 3,000 events, 500 memos and 800 to-dos on it, all
   made up, to see how an app copes with years of records.

@@ -3,7 +3,10 @@
 // project, the palette lists the menus' commands, and the docks are all there.
 #include <QApplication>
 #include <QClipboard>
+#include <QDir>
 #include <QDockWidget>
+#include <QElapsedTimer>
+#include <QFileInfo>
 #include <QComboBox>
 #include <QDialog>
 #include <QLabel>
@@ -26,6 +29,7 @@
 #include "formdesigner.h"
 #include "mainwindow.h"
 #include "project.h"
+#include "runjournal.h"
 #include "simdevice.h"
 #include "theme.h"
 
@@ -47,6 +51,7 @@ class TestWindow : public QObject
     void newcomer();
     void appLog();
     void tabsKept();
+    void reloadKeepingState();
 };
 
 // The first minutes: the start page, the guide from it, a project and a mistake in it.
@@ -279,6 +284,81 @@ void TestWindow::tabsKept()
         editors += qobject_cast<CodeEditor *>(tabs->widget(i)) != nullptr;
     }
     QCOMPARE(editors, 2);
+}
+
+// Run > Reload Keeping State: the code as it is now, the app's data as the run began, the taps again.
+void TestWindow::reloadKeepingState()
+{
+    QSettings().clear();
+    QTemporaryDir tmp;
+    Project p;
+    QString err;
+    QVERIFY2(Project::create(tmp.path(), "taps", "Taps", &p, &err), qPrintable(err));
+    auto write = [&](const QString &word) {
+        QFile f(p.path("main.lua"));
+        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        f.write(QString("local app, n = {}, 0\n"
+                        "function app.start()\n"
+                        "  pda.button{id = 1, x = 70, y = 100, w = 100, h = 24, text = 'Tap'}\n"
+                        "end\n"
+                        "function app.control(id)\n"
+                        "  n = n + 1\n"
+                        "  pda.log('%1 ' .. n)\n"
+                        "end\n"
+                        "return app\n")
+                    .arg(word)
+                    .toUtf8());
+    };
+    write("count");
+    MainWindow w;
+    w.resize(1200, 800);
+    w.show();
+    QVERIFY(w.openProject(p.dir));
+    auto *dev = w.findChild<SimDevice *>();
+    auto *journal = w.findChild<RunJournal *>();
+    QVERIFY(journal);
+    QStringList log;
+    connect(dev, &SimDevice::logLine, this, [&log](int, const QString &, const QString &m) { log << m; });
+    QVERIFY(w.run());
+    QTRY_VERIFY_WITH_TIMEOUT(journal->canReload("taps"), 10000);
+    QTest::qWait(500);
+    for (int i = 0; i < 3; i++) {
+        dev->pen(SimDevice::PenDown, 120, 112);
+        QTest::qWait(60);
+        dev->pen(SimDevice::PenUp, 120, 112);
+        QTest::qWait(1500); // a long pause, shortened in the replay
+    }
+    QTRY_VERIFY_WITH_TIMEOUT(log.join('\n').contains("count 3"), 5000);
+    QCOMPARE(journal->inputs(), 6);
+    // the app's data changed during the run: put back on reload
+    const QString junk = dev->dataDir() + "/sd/PDA/appdata/taps/made-during-the-run.txt";
+    QDir().mkpath(QFileInfo(junk).path());
+    QFile j(junk);
+    QVERIFY(j.open(QIODevice::WriteOnly));
+    j.close();
+    write("total"); // the code changes, in the editor too (Run saves the editor's copy)
+    QVERIFY(w.openFile("main.lua"));
+    {
+        QFile f(p.path("main.lua"));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QString text = QString::fromUtf8(f.readAll());
+        for (CodeEditor *ed : w.findChildren<CodeEditor *>()) {
+            if (QFileInfo(ed->path()).fileName() == "main.lua") {
+                ed->setPlainText(text);
+            }
+        }
+    }
+    QSignalSpy done(journal, &RunJournal::done);
+    QElapsedTimer t;
+    t.start();
+    QVERIFY(w.reloadKeepingState());
+    QVERIFY(done.wait(10000));
+    QCOMPARE(done.last().at(0).toInt(), 6);
+    QVERIFY2(t.elapsed() < 4000, qPrintable(QString::number(t.elapsed()))); // the pauses were shortened
+    QTRY_VERIFY_WITH_TIMEOUT(log.join('\n').contains("total 3"), 5000); // the new code, three taps again
+    QVERIFY(!QFile::exists(junk));
+    QCOMPARE(journal->inputs(), 6); // the replay is this run's input now: reload again works
+    dev->stop();
 }
 
 #include "test_window.moc"
