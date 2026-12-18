@@ -170,7 +170,10 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   device in a separate Studio process with no window (`almanac-studio --run-test
   tests/NAME.txt`, the same code as `pda-sim --headless --script`; C and Rust apps are
   built first). A failed check opens the test's picture, what the run saw, and the
-  pixels that differ; **Use the New Picture** keeps the new one when the app is right.
+  pixels that differ, the part that changed boxed in red; the view can also slide between
+  the two, blink them, or enlarge the change, and Previous / Next go through every failed
+  picture. **Use the New Picture** keeps the new one when the app is right, **Use All New
+  Pictures** every one.
   Studio never installs or packs `tests/`. The script and its pictures also work with
   pda-sim (the guide's "Testing your app"). Each run also measures what every step would
   cost on the device and compares it with `tests/ref/<name>.speed`: a step that takes

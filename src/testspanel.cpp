@@ -1,6 +1,9 @@
 // testspanel.cpp — see testspanel.h.
 #include "testspanel.h"
 
+#include <algorithm>
+
+#include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QFile>
@@ -12,7 +15,13 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QPainter>
+#include <QMouseEvent>
 #include <QPushButton>
+#include <QSettings>
+#include <QSignalBlocker>
+#include <QSlider>
+#include <QStackedWidget>
+#include <QTimer>
 #include <QToolButton>
 #include <QTreeWidget>
 #include <QVBoxLayout>
@@ -463,15 +472,42 @@ QString TestsPanel::stopRecording()
 
 void TestsPanel::compare(QTreeWidgetItem *it)
 {
-    QString actual = it->data(0, ActualRole).toString(), ref = it->data(0, RefRole).toString();
-    CompareDialog d(ref, actual, this);
-    if (d.exec() == QDialog::Accepted) { // "Use the New Picture"
+    // every failed picture in the list, so Previous and Next go through them all
+    QList<QTreeWidgetItem *> items;
+    QList<ComparePair> pairs;
+    int at = 0;
+    for (int i = 0; i < list_->topLevelItemCount(); i++) {
+        QTreeWidgetItem *test = list_->topLevelItem(i);
+        for (int k = 0; k < test->childCount(); k++) {
+            QTreeWidgetItem *c = test->child(k);
+            if (c->data(0, ActualRole).toString().isEmpty()) {
+                continue;
+            }
+            if (c == it) {
+                at = int(pairs.size());
+            }
+            items << c;
+            pairs << ComparePair{c->data(0, RefRole).toString(), c->data(0, ActualRole).toString(),
+                                 QString("%1, %2").arg(c->data(0, NameRole).toString(), c->text(0))};
+        }
+    }
+    if (pairs.isEmpty()) {
+        return;
+    }
+    CompareDialog d(pairs, at, this);
+    d.exec();
+    for (int i : d.kept()) { // "Use the New Picture", "Use All New Pictures"
+        const QString &ref = pairs[i].ref, &actual = pairs[i].actual;
         QFile::remove(ref);
         if (QFile::copy(actual, ref)) {
-            it->setIcon(0, Theme::icon(Theme::Check));
-            it->setText(1, tr("new picture kept: run again"));
-            it->setData(0, ActualRole, QString());
+            items[i]->setIcon(0, Theme::icon(Theme::Check));
+            items[i]->setText(1, tr("new picture kept: run again"));
+            items[i]->setData(0, ActualRole, QString());
         }
+    }
+    if (!d.kept().isEmpty()) {
+        emit note(count(int(d.kept().size()), tr("%1 new picture kept in tests/ref/."),
+                        tr("%1 new pictures kept in tests/ref/.")));
     }
 }
 
@@ -503,46 +539,356 @@ QImage CompareDialog::difference(const QImage &a, const QImage &b, int *pixels)
     return out;
 }
 
-CompareDialog::CompareDialog(const QString &ref, const QString &actual, QWidget *parent)
-    : QDialog(parent)
+QRect CompareDialog::changedArea(const QImage &a, const QImage &b)
 {
-    setWindowTitle(tr("Compare Pictures: %1").arg(QFileInfo(ref).completeBaseName()));
-    QImage a(ref), b(actual);
-    int pixels = 0;
-    QImage diff = difference(b, a, &pixels);
-    auto *row = new QHBoxLayout;
-    auto add = [&](const QString &title, const QImage &img) {
-        auto *col = new QVBoxLayout;
-        auto *t = new QLabel(title);
-        t->setAlignment(Qt::AlignCenter);
-        auto *pic = new QLabel;
-        if (img.isNull()) {
-            pic->setText(tr("(none)"));
-            pic->setMinimumSize(240, 320);
-            pic->setAlignment(Qt::AlignCenter);
-        } else {
-            pic->setPixmap(QPixmap::fromImage(
-                img.scaled(img.size() * 2, Qt::KeepAspectRatio, Qt::FastTransformation)));
+    if (a.isNull() || b.isNull() || a.size() != b.size()) {
+        return QRect();
+    }
+    const QImage aa = a.convertToFormat(QImage::Format_RGB32), bb = b.convertToFormat(QImage::Format_RGB32);
+    int x0 = aa.width(), y0 = aa.height(), x1 = -1, y1 = -1;
+    for (int y = 0; y < aa.height(); y++) {
+        auto *p = reinterpret_cast<const QRgb *>(aa.constScanLine(y));
+        auto *q = reinterpret_cast<const QRgb *>(bb.constScanLine(y));
+        for (int x = 0; x < aa.width(); x++) {
+            if ((p[x] & 0xFFFFFF) != (q[x] & 0xFFFFFF)) {
+                x0 = qMin(x0, x);
+                x1 = qMax(x1, x);
+                y0 = qMin(y0, y);
+                y1 = qMax(y1, y);
+            }
         }
-        pic->setFrameShape(QFrame::Box);
-        col->addWidget(t);
-        col->addWidget(pic);
-        row->addLayout(col);
+    }
+    return x1 < 0 ? QRect() : QRect(QPoint(x0, y0), QPoint(x1, y1));
+}
+
+// ---- ComparePicture -------------------------------------------------------------------
+
+ComparePicture::ComparePicture(QWidget *parent) : QWidget(parent), blink_(new QTimer(this))
+{
+    setObjectName("comparePicture");
+    setMouseTracking(false);
+    blink_->setInterval(600);
+    connect(blink_, &QTimer::timeout, this, [this]() {
+        blinkNew_ = !blinkNew_;
+        update();
+    });
+}
+
+int ComparePicture::scale() const
+{
+    const int h = qMax(1, ref_.isNull() ? actual_.height() : ref_.height());
+    return qBound(1, 640 / h, 2);
+}
+
+QSize ComparePicture::sizeHint() const
+{
+    const QImage &i = ref_.isNull() ? actual_ : ref_;
+    if (i.isNull()) {
+        return QSize(480, 640);
+    }
+    if (mode_ == Zoom) {
+        return QSize(qMax(480, i.width() * scale()), i.height() * scale() + 24);
+    }
+    return QSize(i.width() * scale(), i.height() * scale() + 24);
+}
+
+void ComparePicture::setImages(const QImage &ref, const QImage &actual, const QRect &changed)
+{
+    ref_ = ref;
+    actual_ = actual;
+    changed_ = changed;
+    blinkNew_ = false;
+    updateGeometry();
+    update();
+}
+
+void ComparePicture::setMode(Mode m)
+{
+    mode_ = m;
+    blinkNew_ = false;
+    if (m == Blink) {
+        blink_->start();
+    } else {
+        blink_->stop();
+    }
+    setCursor(m == Slide ? Qt::SplitHCursor : Qt::ArrowCursor);
+    updateGeometry();
+    update();
+}
+
+void ComparePicture::setSplit(double f)
+{
+    split_ = qBound(0.0, f, 1.0);
+    update();
+}
+
+void ComparePicture::mousePressEvent(QMouseEvent *e)
+{
+    mouseMoveEvent(e);
+}
+
+void ComparePicture::mouseMoveEvent(QMouseEvent *e)
+{
+    if (mode_ == Slide && width() > 0) {
+        const QImage &i = ref_.isNull() ? actual_ : ref_;
+        const int top = QFontMetrics(font()).height() + 6;
+        const double s = i.isNull() ? 1.0 : std::min({2.0, double(width()) / i.width(), double(height() - top) / i.height()});
+        const int w = int(i.width() * s), x0 = (width() - w) / 2;
+        setSplit(w > 0 ? double(e->position().x() - x0) / w : 0.5);
+        emit splitMoved(split_);
+    }
+}
+
+void ComparePicture::paintEvent(QPaintEvent *)
+{
+    QPainter p(this);
+    p.fillRect(rect(), palette().window());
+    if (ref_.isNull() || actual_.isNull() || ref_.size() != actual_.size()) {
+        p.drawText(rect(), Qt::AlignCenter, tr("These views need two pictures of the same size."));
+        return;
+    }
+    const QFontMetrics fm(font());
+    const int top = fm.height() + 6;
+    // as big as the room allows, at most twice the panel's pixels
+    const double s = std::min({2.0, double(width()) / ref_.width(), double(height() - top) / ref_.height()});
+    const int w = int(ref_.width() * s), h = int(ref_.height() * s);
+    auto box = [&](const QRect &r) { // the changed part, marked
+        if (!changed_.isNull()) {
+            p.setPen(QPen(QColor(230, 40, 40), 2));
+            p.setBrush(Qt::NoBrush);
+            p.drawRect(r.adjusted(-2, -2, 2, 2));
+        }
     };
-    add(tr("The test's picture"), a);
-    add(tr("What the run saw"), b);
-    add(tr("Different pixels"), diff);
+    if (mode_ == Zoom) {
+        if (changed_.isNull()) {
+            p.drawText(rect(), Qt::AlignCenter, tr("No pixel differs."));
+            return;
+        }
+        const QRect crop = changed_.adjusted(-6, -6, 6, 6).intersected(ref_.rect());
+        const int gap = 16, room = (width() - gap) / 2;
+        const int z = qBound(1, qMin(room / qMax(1, crop.width()), (height() - top) / qMax(1, crop.height())), 12);
+        const QSize sz = crop.size() * z;
+        const int x0 = (width() - (sz.width() * 2 + gap)) / 2;
+        const QRect left(QPoint(x0, top), sz), right(QPoint(x0 + sz.width() + gap, top), sz);
+        p.drawText(QRect(left.left(), 0, sz.width(), top), Qt::AlignHCenter | Qt::AlignBottom,
+                   tr("The test's picture"));
+        p.drawText(QRect(right.left(), 0, sz.width(), top), Qt::AlignHCenter | Qt::AlignBottom,
+                   tr("What the run saw"));
+        p.drawImage(left, ref_.copy(crop));
+        p.drawImage(right, actual_.copy(crop));
+        p.setPen(palette().mid().color());
+        p.drawRect(left.adjusted(-1, -1, 0, 0));
+        p.drawRect(right.adjusted(-1, -1, 0, 0));
+        return;
+    }
+    const int x0 = (width() - w) / 2;
+    const QRect pic(x0, top, w, h);
+    const QRect marked(x0 + int(changed_.x() * s), top + int(changed_.y() * s), int(changed_.width() * s),
+                       int(changed_.height() * s));
+    if (mode_ == Blink) {
+        p.drawImage(pic, blinkNew_ ? actual_ : ref_);
+        p.drawText(QRect(x0, 0, w, top), Qt::AlignHCenter | Qt::AlignBottom,
+                   blinkNew_ ? tr("What the run saw") : tr("The test's picture"));
+        box(marked);
+        return;
+    }
+    const int cut = int(w * split_);
+    p.drawImage(pic, actual_);
+    p.drawImage(QRect(x0, top, cut, h), ref_, QRect(0, 0, int(cut / s), ref_.height()));
+    p.drawText(QRect(x0, 0, w, top), Qt::AlignLeft | Qt::AlignBottom, tr("◀ The test's picture"));
+    p.drawText(QRect(x0, 0, w, top), Qt::AlignRight | Qt::AlignBottom, tr("What the run saw ▶"));
+    box(marked);
+    p.setPen(QPen(palette().highlight().color(), 2));
+    p.drawLine(x0 + cut, top - 2, x0 + cut, top + h + 2);
+}
+
+// ---- CompareDialog --------------------------------------------------------------------
+
+CompareDialog::CompareDialog(const QString &ref, const QString &actual, QWidget *parent)
+    : CompareDialog(QList<ComparePair>{{ref, actual, QFileInfo(ref).completeBaseName()}}, 0, parent)
+{
+}
+
+CompareDialog::CompareDialog(const QList<ComparePair> &pairs, int at, QWidget *parent)
+    : QDialog(parent), pairs_(pairs)
+{
+    setObjectName("compareDialog");
+    build();
+    showPair(qBound(0, at, int(pairs_.size()) - 1));
+}
+
+void CompareDialog::build()
+{
     auto *lay = new QVBoxLayout(this);
-    lay->addLayout(row);
-    auto *info =
-        new QLabel(a.isNull()   ? tr("The test has no picture here yet.")
-                   : pixels < 0 ? tr("The pictures are different sizes (another panel?).")
-                                : count(pixels, tr("%1 pixel differs."), tr("%1 pixels differ.")));
-    lay->addWidget(info);
+    auto *top = new QHBoxLayout;
+    prev_ = new QPushButton(tr("◀ Previous"));
+    next_ = new QPushButton(tr("Next ▶"));
+    title_ = new QLabel;
+    title_->setAlignment(Qt::AlignCenter);
+    view_ = new QComboBox;
+    view_->setObjectName("compareView");
+    view_->addItems({tr("Side by Side"), tr("Slide Between"), tr("Blink"), tr("The Change, Enlarged")});
+    view_->setToolTip(tr("Slide Between: drag across the picture. Blink: each picture in turn, so what moved "
+                         "shows. The Change, Enlarged: the part that differs, old beside new."));
+    top->addWidget(prev_);
+    top->addWidget(title_, 1);
+    top->addWidget(new QLabel(tr("View:")));
+    top->addWidget(view_);
+    top->addWidget(next_);
+    lay->addLayout(top);
+
+    stack_ = new QStackedWidget;
+    auto *sideW = new QWidget;
+    auto *row = new QHBoxLayout(sideW);
+    row->setContentsMargins(0, 0, 0, 0);
+    const QString titles[3] = {tr("The test's picture"), tr("What the run saw"), tr("Different pixels")};
+    for (int i = 0; i < 3; i++) {
+        auto *col = new QVBoxLayout;
+        auto *t = new QLabel(titles[i]);
+        t->setAlignment(Qt::AlignCenter);
+        side_[i] = new QLabel;
+        side_[i]->setAlignment(Qt::AlignCenter);
+        side_[i]->setFrameShape(QFrame::Box);
+        col->addWidget(t);
+        col->addWidget(side_[i]);
+        row->addLayout(col);
+    }
+    stack_->addWidget(sideW);
+    auto *oneW = new QWidget;
+    auto *oneL = new QVBoxLayout(oneW);
+    oneL->setContentsMargins(0, 0, 0, 0);
+    one_ = new ComparePicture;
+    oneL->addWidget(one_, 1);
+    slider_ = new QSlider(Qt::Horizontal);
+    slider_->setRange(0, 1000);
+    slider_->setValue(500);
+    oneL->addWidget(slider_);
+    stack_->addWidget(oneW);
+    lay->addWidget(stack_, 1);
+
+    info_ = new QLabel;
+    info_->setObjectName("compareInfo");
+    info_->setWordWrap(true);
+    lay->addWidget(info_);
     auto *box = new QDialogButtonBox(QDialogButtonBox::Close);
-    QPushButton *use = box->addButton(tr("Use the New Picture"), QDialogButtonBox::AcceptRole);
-    use->setToolTip(tr("The app is right and the picture is old: keep what the run saw"));
-    connect(box, &QDialogButtonBox::accepted, this, &QDialog::accept);
-    connect(box, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    use_ = box->addButton(tr("Use the New Picture"), QDialogButtonBox::ActionRole);
+    use_->setToolTip(tr("The app is right and the picture is old: keep what the run saw"));
+    useAll_ = box->addButton(tr("Use All New Pictures"), QDialogButtonBox::ActionRole);
+    useAll_->setToolTip(tr("Keep what the run saw for every failed picture here"));
     lay->addWidget(box);
+
+    connect(prev_, &QPushButton::clicked, this, [this]() { showPair(at_ - 1); });
+    connect(next_, &QPushButton::clicked, this, [this]() { showPair(at_ + 1); });
+    connect(view_, &QComboBox::currentIndexChanged, this, [this](int v) { setView(View(v)); });
+    connect(slider_, &QSlider::valueChanged, this, [this](int v) { one_->setSplit(v / 1000.0); });
+    connect(one_, &ComparePicture::splitMoved, this, [this](double f) {
+        const QSignalBlocker b(slider_);
+        slider_->setValue(int(f * 1000));
+    });
+    connect(use_, &QPushButton::clicked, this, &CompareDialog::keepThis);
+    connect(useAll_, &QPushButton::clicked, this, &CompareDialog::keepAll);
+    connect(box, &QDialogButtonBox::rejected, this, [this]() { done(kept_.isEmpty() ? Rejected : Accepted); });
+    const int saved = QSettings().value("tests/compareView", 0).toInt();
+    view_->setCurrentIndex(qBound(0, saved, 3));
+    setView(View(view_->currentIndex()));
+}
+
+void CompareDialog::setView(View v)
+{
+    if (view_->currentIndex() != int(v)) {
+        view_->setCurrentIndex(int(v)); // comes back here
+        return;
+    }
+    QSettings().setValue("tests/compareView", int(v));
+    stack_->setCurrentIndex(v == SideBySide ? 0 : 1);
+    slider_->setVisible(v == Slide);
+    if (v != SideBySide) {
+        one_->setMode(v == Slide ? ComparePicture::Slide : v == Blink ? ComparePicture::Blink : ComparePicture::Zoom);
+    } else {
+        one_->setMode(ComparePicture::Slide); // stops blinking
+    }
+    adjustSize();
+}
+
+void CompareDialog::showPair(int i)
+{
+    if (i < 0 || i >= pairs_.size()) {
+        return;
+    }
+    at_ = i;
+    const ComparePair &c = pairs_[i];
+    setWindowTitle(tr("Compare Pictures: %1").arg(QFileInfo(c.ref).completeBaseName()));
+    QString t = c.title;
+    if (pairs_.size() > 1) {
+        t = tr("%1 (%2 of %3)").arg(c.title).arg(i + 1).arg(pairs_.size());
+    }
+    if (kept_.contains(i)) {
+        t += " — " + tr("the new picture is kept");
+    }
+    title_->setText(t);
+    prev_->setEnabled(i > 0);
+    next_->setEnabled(i + 1 < pairs_.size());
+    prev_->setVisible(pairs_.size() > 1);
+    next_->setVisible(pairs_.size() > 1);
+    useAll_->setVisible(pairs_.size() > 1);
+    use_->setEnabled(!kept_.contains(i) && !c.actual.isEmpty());
+
+    const QImage a(c.ref), b(c.actual);
+    int pixels = 0;
+    const QImage diff = difference(b, a, &pixels);
+    const QRect area = changedArea(a, b);
+    const QImage imgs[3] = {a, b, diff};
+    for (int k = 0; k < 3; k++) {
+        if (imgs[k].isNull()) {
+            side_[k]->setPixmap(QPixmap());
+            side_[k]->setText(tr("(none)"));
+            side_[k]->setMinimumSize(240, 320);
+            continue;
+        }
+        const int s = qBound(1, 640 / qMax(1, imgs[k].height()), 2);
+        QImage big = imgs[k].scaled(imgs[k].size() * s, Qt::KeepAspectRatio, Qt::FastTransformation)
+                         .convertToFormat(QImage::Format_RGB32);
+        if (!area.isNull()) {
+            QPainter p(&big);
+            p.setPen(QPen(QColor(230, 40, 40), 2));
+            p.drawRect(QRect(area.topLeft() * s, area.size() * s).adjusted(-2, -2, 2, 2));
+        }
+        side_[k]->setPixmap(QPixmap::fromImage(big));
+    }
+    one_->setImages(a, b, area);
+    info_->setText(a.isNull()   ? tr("The test has no picture here yet.")
+                   : pixels < 0 ? tr("The pictures are different sizes (another panel?).")
+                   : area.isNull()
+                       ? tr("No pixel differs.")
+                       : count(pixels, tr("%1 pixel differs"), tr("%1 pixels differ")) + ", " +
+                             tr("in a %1 × %2 area at %3, %4 (boxed in red).")
+                                 .arg(area.width())
+                                 .arg(area.height())
+                                 .arg(area.x())
+                                 .arg(area.y()));
+}
+
+void CompareDialog::keepThis()
+{
+    if (!kept_.contains(at_)) {
+        kept_ << at_;
+    }
+    for (int k = 1; k <= pairs_.size(); k++) { // on to the next one still failing
+        const int j = (at_ + k) % int(pairs_.size());
+        if (!kept_.contains(j) && !pairs_[j].actual.isEmpty()) {
+            showPair(j);
+            return;
+        }
+    }
+    accept(); // none left
+}
+
+void CompareDialog::keepAll()
+{
+    for (int i = 0; i < pairs_.size(); i++) {
+        if (!kept_.contains(i) && !pairs_[i].actual.isEmpty()) {
+            kept_ << i;
+        }
+    }
+    accept();
 }

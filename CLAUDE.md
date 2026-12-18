@@ -317,6 +317,11 @@ name in Studio's code; every AI, Claude included, is a provider plugin or an MCP
       `tests/pretend/`, `# pretend: off`), sent as `simlib_options_t.commands` before the app starts
       (`SimDevice::setStartCommands`, and over the DeviceLink's Start for C and Rust apps);
       `test_pretend`. The OS side: `web pretend`, `web pretend-clear` (os/sim/web_fake.c).
+- [x] Screen-test comparison (2026-12-18, plan item 9): `CompareDialog` (testspanel.cpp) goes through every
+      failed picture (`ComparePair`, Previous/Next), boxes the changed area (`changedArea`), and views Side by
+      Side, Slide Between, Blink and The Change, Enlarged (`ComparePicture`, the choice kept in
+      `tests/compareView`); Use the New Picture (then the next) and Use All New Pictures, applied by
+      `TestsPanel::compare` from `kept()`; `test_apptests` compareViews.
 - [x] Going back to an earlier moment (user, 2026-12-13): `history.{h,cpp}` (`MomentBar` under the
       device, `HistoryPanel` in the History dock), fed by `SimDevice::momentPassed` from
       `simlib_host_t.moment` (what was called, the variables as text). At most 500; the same call

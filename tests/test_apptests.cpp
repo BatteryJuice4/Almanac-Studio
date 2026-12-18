@@ -10,6 +10,10 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QComboBox>
+#include <QLabel>
+#include <QPainter>
+#include <QPushButton>
 #include <QTreeWidget>
 
 #include "apptests.h"
@@ -70,6 +74,7 @@ class TestAppTests : public QObject
     void speedFigures();
     void slowerApp();
     void fullCard();
+    void compareViews();
 };
 
 void TestAppTests::recorder()
@@ -377,3 +382,79 @@ void TestAppTests::fullCard()
 
 QTEST_MAIN(TestAppTests)
 #include "test_apptests.moc"
+
+// The comparison dialog on made pictures: the changed area, its views, and keeping new
+// pictures one at a time or all at once.
+void TestAppTests::compareViews()
+{
+    QTemporaryDir tmp;
+    QImage ref(240, 320, QImage::Format_RGB32);
+    ref.fill(Qt::white);
+    {
+        QPainter p(&ref);
+        p.fillRect(20, 40, 200, 20, Qt::black);
+        p.fillRect(60, 200, 30, 30, Qt::black);
+    }
+    QImage seen = ref;
+    {
+        QPainter p(&seen);
+        p.fillRect(60, 200, 30, 30, Qt::white); // the box moved right by 10 and down by 4
+        p.fillRect(70, 204, 30, 30, Qt::black);
+    }
+    QCOMPARE(CompareDialog::changedArea(ref, seen), QRect(60, 200, 40, 34));
+    QVERIFY(CompareDialog::changedArea(ref, ref).isNull());
+    QVERIFY(CompareDialog::changedArea(ref, QImage(240, 400, QImage::Format_RGB32)).isNull());
+    QList<ComparePair> pairs;
+    for (int i = 0; i < 3; i++) {
+        const QString r = tmp.path() + QString("/ref%1.png").arg(i), a = tmp.path() + QString("/seen%1.png").arg(i);
+        QVERIFY(ref.save(r));
+        QVERIFY((i == 1 ? ref : seen).save(a));
+        pairs << ComparePair{r, a, QString("moved, line %1").arg(i + 4)};
+    }
+    {
+        CompareDialog d(pairs, 0);
+        QVERIFY(d.info()->text().contains("in a 40 × 34 area at 60, 200"));
+        d.setView(CompareDialog::Slide);
+        QCOMPARE(d.picture()->mode(), ComparePicture::Slide);
+        d.picture()->setSplit(0.3);
+        d.show();
+        if (qEnvironmentVariableIsSet("STUDIO_SHOT_DIR")) {
+            QTest::qWait(100);
+            d.grab().save(qEnvironmentVariable("STUDIO_SHOT_DIR") + "/compare-slide.png");
+        }
+        d.setView(CompareDialog::Zoom);
+        if (qEnvironmentVariableIsSet("STUDIO_SHOT_DIR")) {
+            QTest::qWait(100);
+            d.grab().save(qEnvironmentVariable("STUDIO_SHOT_DIR") + "/compare-zoom.png");
+        }
+        d.setView(CompareDialog::Blink);
+        const bool first = d.picture()->showingNew();
+        QTRY_VERIFY_WITH_TIMEOUT(d.picture()->showingNew() != first, 2000);
+        d.showPair(1);
+        QVERIFY(d.info()->text().contains("No pixel differs"));
+        d.showPair(0);
+        d.keepThis(); // on to the next one not kept
+        QCOMPARE(d.current(), 1);
+        d.showPair(2);
+        d.keepThis();
+        QCOMPARE(d.kept(), (QList<int>{0, 2}));
+        d.setView(CompareDialog::SideBySide);
+        if (qEnvironmentVariableIsSet("STUDIO_SHOT_DIR")) {
+            QTest::qWait(100);
+            d.grab().save(qEnvironmentVariable("STUDIO_SHOT_DIR") + "/compare.png");
+        }
+    }
+    CompareDialog all(pairs, 1);
+    QVERIFY(all.findChild<QComboBox *>("compareView"));
+    all.keepAll();
+    QCOMPARE(all.result(), int(QDialog::Accepted));
+    QCOMPARE(all.kept().size(), 3);
+    CompareDialog one(pairs[0].ref, pairs[0].actual); // a single pair: no Previous, Next or Use All
+    one.show();
+    const auto buttons = one.findChildren<QPushButton *>();
+    for (QPushButton *b : buttons) {
+        if (b->text().contains("All") || b->text().contains("Next")) {
+            QVERIFY(!b->isVisible());
+        }
+    }
+}
