@@ -163,7 +163,8 @@ void onWork(void *ctx, const simlib_work_t *w)
     static_cast<Link *>(ctx)->send(DeviceLink::pack(
         DeviceLink::Work, QByteArray(w->app), qint32(w->why), w->cpu_ms, w->lcd_ms, w->storage_ms,
         qint32(w->draws), quint32(w->lua.used), quint32(w->lua.peak), quint32(w->lua.size),
-        quint32(w->heap.used), quint32(w->heap.peak), quint32(w->heap.size), QByteArray(speed)));
+        quint32(w->heap.used), quint32(w->heap.peak), quint32(w->heap.size), QByteArray(speed), bool(w->keeps_awake),
+        bool(w->wifi), bool(w->bluetooth), bool(w->background), qint32(w->light), quint32(w->net_requests)));
 }
 } // namespace
 

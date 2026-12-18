@@ -64,6 +64,106 @@ class TestPerf : public QObject
         QVERIFY(PerfPanel::timeText(12340).endsWith(" s"));
     }
 
+    // The battery estimate's arithmetic, from pieces of work made up here.
+    void batteryEstimate()
+    {
+        BatteryEstimate b;
+        QVERIFY(b.summary().contains("run the app"));
+        DeviceWork w;
+        w.why = DeviceWork::Start;
+        w.cpuMs = 100;
+        b.add(w, 0);
+        // a minute: a tap a second costing 10 ms, nothing else on
+        for (int s = 1; s <= 60; s++) {
+            w.why = DeviceWork::PenUp;
+            w.cpuMs = 10;
+            b.add(w, s * 1000);
+        }
+        BatteryEstimate::Parts p = b.average();
+        QVERIFY2(qAbs(p.processor - 25.0 * 700 / 60000) < 0.01, qPrintable(QString::number(p.processor)));
+        QVERIFY(p.wait > 3.9 && p.wait < 4.0);
+        QCOMPARE(p.radios, 0.0);
+        QVERIFY(b.advice().isEmpty());
+        QVERIFY(b.days(60) > 80 && b.days(60) < 100); // about 4 mA for an hour a day, 0.3 mA the rest
+        QVERIFY(b.summary().contains("mA while on screen"));
+
+        // a timer waking it 20 times a second, staying awake, Wi-Fi on and a request a second
+        BatteryEstimate busy;
+        DeviceWork t;
+        t.keepsAwake = true;
+        t.wifi = true;
+        for (int i = 0; i <= 200; i++) {
+            t.why = DeviceWork::Other;
+            t.cpuMs = 2;
+            t.netRequests = quint32(i / 20);
+            busy.add(t, i * 50);
+        }
+        QVERIFY(busy.wakesPerSecond() > 19);
+        BatteryEstimate::Parts q = busy.average();
+        QVERIFY(q.radios > 19.9 && q.radios <= 20.0);
+        QVERIFY(q.requests > 100); // 120 mA·s each, one a second
+        QVERIFY(busy.days(60) < b.days(60));
+        const QString advice = busy.advice().join("\n");
+        QVERIFY(advice.contains("wakes the device 20 times a second"));
+        QVERIFY(advice.contains("keeps the device awake"));
+        QVERIFY(advice.contains("web request"));
+
+        // background runs are counted apart, not as time on screen
+        BatteryEstimate bg;
+        DeviceWork r;
+        r.background = true;
+        r.cpuMs = 40;
+        bg.add(r, 0);
+        bg.add(r, 10);
+        r.background = false;
+        bg.add(r, 20);
+        r.background = true;
+        bg.add(r, 30);
+        QCOMPARE(bg.backgroundRuns(), 2);
+        QVERIFY(bg.backgroundMas() > 3 * 25 * 0.04);
+        QCOMPARE(bg.seconds(), 0.02);
+    }
+
+    // A running app's estimate in the dock: a quick timer is pointed out.
+    void batteryWindow()
+    {
+        QSettings().clear();
+        QTemporaryDir tmp;
+        Project p;
+        QString err;
+        QVERIFY2(Project::create(tmp.path(), "ticker", "Ticker", &p, &err), qPrintable(err));
+        QFile f(p.path("main.lua"));
+        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        f.write("local app, n = {}, 0\n"
+                "function app.start()\n"
+                "  pda.label{id = 1, x = 10, y = 40, text = 'Ticks: 0'}\n"
+                "  pda.timer(50)\n"
+                "end\n"
+                "function app.timer()\n"
+                "  n = n + 1\n"
+                "  pda.set(1, 'Ticks: ' .. n)\n"
+                "  pda.timer(50)\n"
+                "end\n"
+                "return app\n");
+        f.close();
+        MainWindow w;
+        w.resize(1400, 860);
+        w.show();
+        QVERIFY(w.openProject(p.dir));
+        auto *panel = w.findChild<PerfPanel *>();
+        auto *dock = w.findChild<QDockWidget *>("perf");
+        dock->show();
+        dock->raise();
+        QVERIFY(w.run());
+        QTRY_VERIFY_WITH_TIMEOUT(panel->battery().seconds() > 4, 30000);
+        QVERIFY2(panel->battery().wakesPerSecond() > 8, qPrintable(QString::number(panel->battery().wakesPerSecond())));
+        QTRY_VERIFY(panel->batteryLabel()->text().contains("mA while on screen"));
+        QVERIFY(panel->batteryLabel()->text().contains("Its timer wakes the device"));
+        QVERIFY(panel->batteryLabel()->toolTip().contains("typical currents"));
+        shot(dock, "perf-battery.png");
+        w.findChild<SimDevice *>()->stop();
+    }
+
     void graph()
     {
         MemoryGraph g("Lua memory");

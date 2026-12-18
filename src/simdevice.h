@@ -33,6 +33,10 @@ struct DeviceWork {
     double cpuMs = 0, lcdMs = 0, storageMs = 0;
     int draws = 0;
     DeviceMemory lua, heap;
+    // what draws current besides the work, as it is now (simlib_work_t; battery.h)
+    bool keepsAwake = false, wifi = false, bluetooth = false, background = false;
+    int light = 0;           // 0-100
+    quint32 netRequests = 0; // card apps' web requests since the start
 };
 Q_DECLARE_METATYPE(DeviceWork)
 

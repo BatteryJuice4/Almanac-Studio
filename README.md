@@ -99,7 +99,10 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   itself isn't turned back.
 - **Performance** (2026-12-11): a tab with the running app's memory as a live graph,
   and how long each tap, drag and timer would take on the device (processor, display,
-  storage), even while the app runs at this computer's speed.
+  storage), even while the app runs at this computer's speed. Since 2026-12-18 it also estimates
+  what the app costs the battery while on screen (processor, waiting, waking, display, web
+  requests, radios, light) and how many days a charge would last, and points out what stands out:
+  a timer waking the device many times a second, staying awake, many web requests.
 - **Plugins** (2026-12-11): small Lua add-ons, each a folder. Drop one on
   the window and agree to what it asks for. Plugins add commands, panels, entries in
   Problems, project and file templates, groups of controls for the designer, and steps

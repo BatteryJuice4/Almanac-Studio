@@ -308,6 +308,10 @@ name in Studio's code; every AI, Claude included, is a provider plugin or an MCP
       sets colour. A recording starts the app on an erased device (native apps after
       their build), and its pictures come from playing it back. `SimDevice` drops a stale
       `runningChanged(false)` from a run that was restarted. `test_apptests`.
+- [x] Battery cost (2026-12-18, plan item 9): `battery.{h,cpp}` (`BatteryEstimate`: the work's
+      device times, wakes, and simlib_work_t's new `keeps_awake`, `wifi`, `bluetooth`, `background`,
+      `light`, `net_requests`, with os/battuse.h's typical currents) on the Performance dock's
+      battery line, its advice in the line and tooltip; `test_perf` batteryEstimate/batteryWindow.
 - [x] Going back to an earlier moment (user, 2026-12-13): `history.{h,cpp}` (`MomentBar` under the
       device, `HistoryPanel` in the History dock), fed by `SimDevice::momentPassed` from
       `simlib_host_t.moment` (what was called, the variables as text). At most 500; the same call

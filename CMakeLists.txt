@@ -155,6 +155,7 @@ add_library(studio_ui STATIC
     src/diffview.cpp
     src/gitpanel.cpp
     src/perfpanel.cpp
+    src/battery.cpp
     src/screensdialog.cpp
     src/languagesdialog.cpp
     src/renamedialog.cpp

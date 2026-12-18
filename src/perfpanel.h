@@ -7,6 +7,7 @@
 #include <QVector>
 #include <QWidget>
 
+#include "battery.h"
 #include "project.h"
 #include "simdevice.h"
 
@@ -78,6 +79,14 @@ class PerfPanel : public QWidget
         return heap_;
     }
     QString said() const;
+    const BatteryEstimate &battery() const
+    {
+        return battery_;
+    }
+    QLabel *batteryLabel()
+    {
+        return batteryText_;
+    }
 
     static QString timeText(double ms);
     // Processor, Display, Storage: their colors on the theme.
@@ -94,6 +103,7 @@ class PerfPanel : public QWidget
     void showSlowest();
     void setHeader();
     void fitColumns();
+    void showBattery();
 
     SimDevice *device_;
     QString app_;
@@ -103,7 +113,8 @@ class PerfPanel : public QWidget
     MemoryGraph *lua_, *heap_;
     QSplitter *split_;
     QTreeWidget *list_;
-    QLabel *slowest_, *about_, *code_;
+    QLabel *slowest_, *about_, *code_, *batteryText_;
+    BatteryEstimate battery_;
     // the newest row, while the same kind of thing goes on (a drag, a timer)
     QTreeWidgetItem *top_ = nullptr;
     DeviceWork topWork_;

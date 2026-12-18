@@ -13,6 +13,7 @@
 #include <QSplitter>
 #include <QStyledItemDelegate>
 #include <QToolTip>
+#include <QTimer>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
@@ -387,10 +388,25 @@ PerfPanel::PerfPanel(SimDevice *device, QWidget *parent) : QWidget(parent), devi
     split_->setSizes({240, 720});
     split_->setChildrenCollapsible(false);
 
+    batteryText_ = new QLabel;
+    batteryText_->setObjectName("perfBattery");
+    batteryText_->setWordWrap(true);
+    batteryText_->setContentsMargins(6, 0, 6, 3);
+    batteryText_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    auto *batteryClock = new QTimer(this); // the time on screen goes on between pieces of work
+    connect(batteryClock, &QTimer::timeout, this, [this] {
+        if (device_->isRunning() && run_ == device_->runs() && !app_.isEmpty()) {
+            battery_.at(clock_.elapsed());
+            showBattery();
+        }
+    });
+    batteryClock->start(1000);
+
     auto *l = new QVBoxLayout(this);
     l->setContentsMargins(0, 0, 0, 0);
     l->setSpacing(0);
     l->addLayout(top);
+    l->addWidget(batteryText_);
     l->addWidget(split_, 1);
     connect(device_, &SimDevice::worked, this, &PerfPanel::add);
     clear();
@@ -464,6 +480,8 @@ void PerfPanel::clear()
     seq_ = 0;
     before_ = 0;
     clock_.start();
+    battery_.clear();
+    showBattery();
     const QString dev = device_->speed().isEmpty() ? QStringLiteral("rev1")
                                                    : QFileInfo(device_->speed()).fileName();
     about_->setText(tr("Estimated for %1").arg(dev));
@@ -511,6 +529,8 @@ void PerfPanel::add(const DeviceWork &w)
     if (w.run != run_ || w.app != app_) {
         return; // another app, a form's preview, or the run before
     }
+    battery_.add(w, clock_.elapsed());
+    showBattery();
     const DeviceMemory &mem = native_ ? w.heap : w.lua;
     if (w.why == DeviceWork::Start) {
         before_ = 0;
@@ -569,6 +589,22 @@ void PerfPanel::add(const DeviceWork &w)
         }
     }
     showSlowest();
+}
+
+void PerfPanel::showBattery()
+{
+    batteryText_->setText(battery_.summary());
+    QStringList tip = battery_.advice();
+    tip << tr("Estimated from the app's work on the device (above), how often it wakes the device, and what "
+              "is on (Wi-Fi, Bluetooth, the front light, staying awake, web requests), with typical currents "
+              "for the parts: the device's own Battery Use works the same way. Until the parts are measured, "
+              "compare apps and versions rather than trusting the numbers.");
+    batteryText_->setToolTip(tip.join("\n\n"));
+    const bool warn = battery_.advice().size() > (battery_.backgroundRuns() > 0 ? 1 : 0);
+    batteryText_->setForegroundRole(warn ? QPalette::Text : QPalette::PlaceholderText);
+    if (warn && !battery_.advice().isEmpty()) {
+        batteryText_->setText(battery_.summary() + " " + battery_.advice().first());
+    }
 }
 
 void PerfPanel::showSlowest()
