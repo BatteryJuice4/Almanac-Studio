@@ -171,6 +171,7 @@ class MainWindow : public QMainWindow
     QString tabFile(QWidget *tab) const; // a tab's file, relative to the project
     void saveTabs();
     void restoreTabs();
+    void pretendWeb();
     void fillCard(); // Device > Fill the Card (fillcard.h)
     void setSpeed(const QString &device); // "" = as fast as this computer
     QString projectsFolder() const;

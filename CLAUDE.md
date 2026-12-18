@@ -312,6 +312,11 @@ name in Studio's code; every AI, Claude included, is a provider plugin or an MCP
       device times, wakes, and simlib_work_t's new `keeps_awake`, `wifi`, `bluetooth`, `background`,
       `light`, `net_requests`, with os/battuse.h's typical currents) on the Performance dock's
       battery line, its advice in the line and tooltip; `test_perf` batteryEstimate/batteryWindow.
+- [x] Pretend web responses (2026-12-18, plan item 9): `pretendweb.{h,cpp}` (Device ▸ Pretend Web...;
+      the project's `tests/pretend.txt` of `web pretend URL FILE [STATUS] [TYPE]` lines, answers in
+      `tests/pretend/`, `# pretend: off`), sent as `simlib_options_t.commands` before the app starts
+      (`SimDevice::setStartCommands`, and over the DeviceLink's Start for C and Rust apps);
+      `test_pretend`. The OS side: `web pretend`, `web pretend-clear` (os/sim/web_fake.c).
 - [x] Going back to an earlier moment (user, 2026-12-13): `history.{h,cpp}` (`MomentBar` under the
       device, `HistoryPanel` in the History dock), fed by `SimDevice::momentPassed` from
       `simlib_host_t.moment` (what was called, the variables as text). At most 500; the same call

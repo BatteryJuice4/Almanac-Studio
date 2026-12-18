@@ -107,6 +107,8 @@ class SimDevice : public QObject
 
     // The simulated device's own parts (os/docs/porting.md), from the next start: what is
     // built in, by the names of `exp insert`, and the features it lacks, by pda.feature's.
+    // Simulator script commands run before the first app of the next start (Pretend Web's).
+    void setStartCommands(const QStringList &lines) { startCommands_ = lines.join('\n').toUtf8(); }
     void setParts(const QStringList &builtin, const QStringList &without)
     {
         builtin_ = builtin.join(',').toUtf8();
@@ -170,6 +172,7 @@ class SimDevice : public QObject
     QByteArray momentPng_;
     QByteArray dataUtf8_, appUtf8_, panelUtf8_, speedUtf8_;
     QByteArray builtin_, without_, runBuiltin_, runWithout_; // the second two: this run's
+    QByteArray startCommands_, runCommands_; // script commands before the first app (setStartCommands)
     QString speed_;
     bool color_ = false;
     QString nativeDir_, nativeId_;

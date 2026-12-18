@@ -261,6 +261,10 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
 - The simulated device keeps its settings and data between runs, like a real one;
   Device ▸ Fill the Card puts 2,000 contacts, 3,000 events, 500 memos and 800 to-dos on it, all
   made up, to see how an app copes with years of records.
+  Device ▸ Pretend Web... answers web addresses the app asks for from files in the project
+  (`tests/pretend.txt`, answers in `tests/pretend/`: lines a test script takes too), with a
+  status such as 503 and `*` for everything under an address: the app tried offline, with an
+  error, or with a rare answer.
   Device ▸ Erase Device starts it fresh. Device ▸ Languages... opens its Language
   screen, to see the app in another of its languages at the next Run.
 - **Project ▸ Make Package File...** writes the app as one `.pda` file

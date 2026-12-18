@@ -87,6 +87,7 @@
 #include "publishdialog.h"
 #include "storeclient.h"
 #include "packagecheck.h"
+#include "pretendweb.h"
 #include "perfpanel.h"
 #include "plugins.h"
 #include "pluginpackage.h"
@@ -1243,6 +1244,8 @@ void MainWindow::buildMenus()
         QSettings().remove("device/speed");
     }
     dev->addSeparator();
+    dev->addAction(tr("Pretend &Web..."), this, [this]() { pretendWeb(); })
+        ->setToolTip(tr("Web addresses the app asks for, answered from files: offline, errors, rare answers"));
     dev->addAction(tr("&Fill the Card..."), this, [this]() { fillCard(); })
         ->setToolTip(tr("Thousands of made-up contacts, events, memos and to-dos: does the app still work?"));
     dev->addAction(tr("Erase Device..."), this, [this]() {
@@ -4197,6 +4200,10 @@ bool MainWindow::startOnDevice()
         tr("Running %1 on the %2 panel...").arg(project_.name, panel_->currentText()));
     sendBreakpoints();
     useDeviceFor(project_);
+    device_->setStartCommands(PretendWeb::commands(project_.dir));
+    if (const QString p = PretendWeb::summary(project_.dir); !p.isEmpty()) {
+        console_->addNote(p);
+    }
     if (project_.isNative() && !device_->canDebugNative() && !breaks_.isEmpty() && !gdbNoted_) {
         gdbNoted_ = true;
         console_->addNote(tr("Breakpoints in C and Rust apps need gdb: see Help > Build Tools."));
@@ -4219,6 +4226,18 @@ bool MainWindow::startOnDevice()
     statusBar()->showMessage(tr("Running. Click the device to use it: the mouse is the stylus, "
                                 "and arrows, H (Home) and Tab (Menu) are its buttons."));
     return true;
+}
+
+void MainWindow::pretendWeb()
+{
+    if (!project_.isOpen()) {
+        QMessageBox::information(this, tr("Pretend Web"), tr("Open a project first: its answers are kept in it."));
+        return;
+    }
+    PretendWebDialog d(project_.dir, this);
+    if (d.exec() == QDialog::Accepted && device_->isRunning()) {
+        run(); // the next start takes them
+    }
 }
 
 void MainWindow::fillCard()

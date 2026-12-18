@@ -12,7 +12,7 @@ namespace DeviceLink
 {
 enum Type : quint8 {
     // Studio -> device
-    Start = 1, // data dir, app, panel, color, device ("" = none), slow
+    Start = 1, // data dir, app, panel, color, device ("" = none), slow, builtin, without, commands
     Pen,       // what, x, y
     Key,       // key, down
     Command,   // text
