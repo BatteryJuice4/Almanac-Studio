@@ -61,6 +61,7 @@ class TestPretend : public QObject
         QFile f(PretendWeb::listPath(dir));
         QVERIFY(f.open(QIODevice::ReadOnly | QIODevice::Text)); // (CR LF on Windows)
         const QString text = QString::fromUtf8(f.readAll());
+        f.close(); // Windows won't replace a file that is open
         QVERIFY(text.contains("web pretend https://api.example.com/v1/forecast pretend/forecast.json\n"));
         QVERIFY(text.contains("web pretend https://api.example.com/v1/down - 503\n"));
         QVERIFY(text.contains("web pretend http://files.example.org:8080/pics/* pretend/a%20pic.png 200 image/png\n"));
