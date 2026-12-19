@@ -1,0 +1,134 @@
+en	es	fr	de	ja	it	pt_BR	pl	uk	el
+\nThe device stopped.	\nEl dispositivo se detuvo.	\nL'appareil s'est arrêté.	\nDas Gerät hat angehalten.	\nデバイスが停止しました。	\nIl dispositivo si è fermato.	\nO dispositivo parou.	\nUrządzenie zatrzymało się.	\nПристрій зупинився.	\nΗ συσκευή σταμάτησε.
+ (optional)	 (opcional)	 (facultatif)	 (optional)	 (任意)	 (facoltativo)	 (opcional)	 (opcjonalnie)	 (необов'язково)	 (προαιρετικό)
+ (the first %1)	 (los primeros %1)	 (les %1 premiers)	 (die ersten %1)	 (最初の %1 件)	 (i primi %1)	 (os primeiros %1)	 (pierwsze %1)	 (перші %1)	 (τα πρώτα %1)
+ and 	 y 	 et 	 und 	 と 	 e 	 e 	 i 	 і 	 και
+ and %1 more	 y %1 más	 et %1 de plus	 und %1 weitere	 他 %1 件	 e altri %1	 e mais %1	 i %1 więcej	 і ще %1	 και %1 ακόμη
+"%1" is listed twice.	"%1" aparece dos veces.	« %1 » figure deux fois.	„%1“ steht zweimal in der Liste.	「%1」が二回あります。	"%1" compare due volte.	"%1" aparece duas vezes.	„%1” jest na liście dwa razy.	«%1» є у списку двічі.	Το «%1» υπάρχει δύο φορές.
+"%1" is not a test name.	"%1" no es el nombre de una prueba.	« %1 » n'est pas un nom de test.	„%1“ ist kein Testname.	「%1」はテスト名ではありません。	"%1" non è il nome di un test.	"%1" não é o nome de um teste.	„%1” nie jest nazwą testu.	«%1» не є назвою тесту.	Το «%1» δεν είναι όνομα δοκιμής.
+"%1" is outside the project.	"%1" está fuera del proyecto.	« %1 » est hors du projet.	„%1“ liegt außerhalb des Projekts.	「%1」はプロジェクトの外にあります。	"%1" è fuori dal progetto.	"%1" está fora do projeto.	„%1” jest poza projektem.	«%1» поза проєктом.	Το «%1» είναι εκτός έργου.
+%1\nIt opens as text instead.	%1\nSe abre como texto.	%1\nIl s'ouvre en texte à la place.	%1\nSie wird stattdessen als Text geöffnet.	%1\n代わりにテキストとして開きます。	%1\nSi apre invece come testo.	%1\nEle abre como texto.	%1\nOtworzy się jako tekst.	%1\nНатомість відкриється як текст.	%1\nΑνοίγει ως κείμενο.
+%1 (%2 of %3)	%1 (%2 de %3)	%1 (%2 sur %3)	%1 (%2 von %3)	%1 (%3 中 %2)	%1 (%2 di %3)	%1 (%2 de %3)	%1 (%2 z %3)	%1 (%2 з %3)	%1 (%2 από %3)
+%1 (form)	%1 (formulario)	%1 (formulaire)	%1 (Formular)	%1 (フォーム)	%1 (modulo)	%1 (formulário)	%1 (formularz)	%1 (форма)	%1 (φόρμα)
+%1 (installed)	%1 (instalada)	%1 (installée)	%1 (installiert)	%1 (インストール済み)	%1 (installata)	%1 (instalada)	%1 (zainstalowana)	%1 (встановлено)	%1 (εγκατεστημένη)
+%1 (needs a newer Studio)	%1 (necesita un Studio más nuevo)	%1 (demande un Studio plus récent)	%1 (braucht ein neueres Studio)	%1 (新しい Studio が必要)	%1 (richiede uno Studio più recente)	%1 (precisa de um Studio mais novo)	%1 (wymaga nowszego Studio)	%1 (потрібна новіша Studio)	%1 (χρειάζεται νεότερο Studio)
+%1 (newest)	%1 (la más nueva)	%1 (la plus récente)	%1 (neueste)	%1 (最新)	%1 (la più recente)	%1 (a mais nova)	%1 (najnowsza)	%1 (найновіша)	%1 (νεότερη)
+%1 (none)	%1 (ninguno)	%1 (aucun)	%1 (keine)	%1 (なし)	%1 (nessuno)	%1 (nenhum)	%1 (brak)	%1 (немає)	%1 (κανένα)
+%1 (read only)	%1 (solo lectura)	%1 (lecture seule)	%1 (schreibgeschützt)	%1 (読み取り専用)	%1 (sola lettura)	%1 (somente leitura)	%1 (tylko do odczytu)	%1 (лише читання)	%1 (μόνο ανάγνωση)
+%1 (template from %2)	%1 (plantilla de %2)	%1 (modèle de %2)	%1 (Vorlage aus %2)	%1 (%2 のテンプレート)	%1 (modello da %2)	%1 (modelo de %2)	%1 (szablon z %2)	%1 (шаблон з %2)	%1 (πρότυπο από %2)
+%1 + %2 more	%1 y %2 más	%1 et %2 de plus	%1 und %2 weitere	%1 他 %2 件	%1 e altri %2	%1 e mais %2	%1 i %2 więcej	%1 і ще %2	%1 και %2 ακόμη
+%1 KB	%1 KB	%1 Ko	%1 KB	%1 KB	%1 KB	%1 KB	%1 KB	%1 КБ	%1 KB
+%1 after %2 s	%1 tras %2 s	%1 après %2 s	%1 nach %2 s	%2 秒後に %1	%1 dopo %2 s	%1 após %2 s	%1 po %2 s	%1 через %2 с	%1 μετά από %2 s
+%1 already exists.	%1 ya existe.	%1 existe déjà.	%1 gibt es schon.	%1 は既にあります。	%1 esiste già.	%1 já existe.	%1 już istnieje.	%1 уже існує.	Το %1 υπάρχει ήδη.
+%1 can't be copied.	No se puede copiar %1.	Impossible de copier %1.	%1 kann nicht kopiert werden.	%1 をコピーできません。	Impossibile copiare %1.	Não é possível copiar %1.	Nie można skopiować %1.	Не вдається скопіювати %1.	Το %1 δεν μπορεί να αντιγραφεί.
+%1 can't be installed.	No se puede instalar %1.	Impossible d'installer %1.	%1 kann nicht installiert werden.	%1 をインストールできません。	Impossibile installare %1.	Não é possível instalar %1.	Nie można zainstalować %1.	Не вдається встановити %1.	Το %1 δεν μπορεί να εγκατασταθεί.
+%1 can't be moved to the trash.	No se puede mover %1 a la papelera.	Impossible de mettre %1 à la corbeille.	%1 kann nicht in den Papierkorb verschoben werden.	%1 をごみ箱に移せません。	Impossibile spostare %1 nel cestino.	Não é possível mover %1 para a lixeira.	Nie można przenieść %1 do kosza.	Не вдається перемістити %1 у смітник.	Το %1 δεν μπορεί να μεταφερθεί στον κάδο.
+%1 can't be read	No se puede leer %1	Impossible de lire %1	%1 kann nicht gelesen werden	%1 を読み込めません	Impossibile leggere %1	Não é possível ler %1	Nie można odczytać %1	Не вдається прочитати %1	Το %1 δεν μπορεί να διαβαστεί
+%1 can't be renamed.	No se puede cambiar el nombre de %1.	Impossible de renommer %1.	%1 kann nicht umbenannt werden.	%1 の名前を変更できません。	Impossibile rinominare %1.	Não é possível renomear %1.	Nie można zmienić nazwy %1.	Не вдається перейменувати %1.	Το %1 δεν μπορεί να μετονομαστεί.
+%1 can't be written.	No se puede escribir %1.	Impossible d'écrire %1.	%1 kann nicht geschrieben werden.	%1 を書き込めません。	Impossibile scrivere %1.	Não é possível gravar %1.	Nie można zapisać %1.	Не вдається записати %1.	Το %1 δεν μπορεί να γραφτεί.
+%1 can't start	%1 no puede iniciarse	%1 ne peut pas démarrer	%1 kann nicht starten	%1 を起動できません	%1 non può avviarsi	%1 não pode iniciar	%1 nie może się uruchomić	%1 не може запуститися	Το %1 δεν μπορεί να ξεκινήσει
+%1 changes wait for you.	%1 cambios te esperan.	%1 modifications vous attendent.	%1 Änderungen warten auf Sie.	%1 件の変更が待っています。	%1 modifiche ti aspettano.	%1 alterações esperam por você.	Czeka %1 zmian.	На вас чекає змін: %1.	%1 αλλαγές σας περιμένουν.
+%1 check failed	%1 comprobación falló	%1 vérification a échoué	%1 Prüfung fehlgeschlagen	%1 件のチェックに失敗	%1 controllo non riuscito	%1 verificação falhou	%1 sprawdzenie nie powiodło się	%1 перевірка не вдалася	%1 έλεγχος απέτυχε
+%1 checks failed	%1 comprobaciones fallaron	%1 vérifications ont échoué	%1 Prüfungen fehlgeschlagen	%1 件のチェックに失敗	%1 controlli non riusciti	%1 verificações falharam	Nie powiodło się sprawdzeń: %1	Не вдалося перевірок: %1	%1 έλεγχοι απέτυχαν
+%1 could not be copied.	No se pudo copiar %1.	%1 n'a pas pu être copié.	%1 konnte nicht kopiert werden.	%1 をコピーできませんでした。	Non è stato possibile copiare %1.	Não foi possível copiar %1.	Nie udało się skopiować %1.	Не вдалося скопіювати %1.	Δεν ήταν δυνατή η αντιγραφή του %1.
+%1 could not be deleted.	No se pudo borrar %1.	%1 n'a pas pu être supprimé.	%1 konnte nicht gelöscht werden.	%1 を削除できませんでした。	Non è stato possibile eliminare %1.	Não foi possível excluir %1.	Nie udało się usunąć %1.	Не вдалося видалити %1.	Δεν ήταν δυνατή η διαγραφή του %1.
+%1 could not be saved: %2	No se pudo guardar %1: %2	%1 n'a pas pu être enregistré : %2	%1 konnte nicht gespeichert werden: %2	%1 を保存できませんでした: %2	Non è stato possibile salvare %1: %2	Não foi possível salvar %1: %2	Nie udało się zapisać %1: %2	Не вдалося зберегти %1: %2	Δεν ήταν δυνατή η αποθήκευση του %1: %2
+%1 could not start (%2).	%1 no pudo iniciarse (%2).	%1 n'a pas pu démarrer (%2).	%1 konnte nicht starten (%2).	%1 を起動できませんでした (%2)。	%1 non è riuscito ad avviarsi (%2).	%1 não conseguiu iniciar (%2).	%1 nie mógł się uruchomić (%2).	%1 не вдалося запустити (%2).	Το %1 δεν μπόρεσε να ξεκινήσει (%2).
+%1 could not start.	%1 no pudo iniciarse.	%1 n'a pas pu démarrer.	%1 konnte nicht starten.	%1 を起動できませんでした。	%1 non è riuscito ad avviarsi.	%1 não conseguiu iniciar.	%1 nie mógł się uruchomić.	%1 не вдалося запустити.	Το %1 δεν μπόρεσε να ξεκινήσει.
+%1 crashed.	%1 se cerró inesperadamente.	%1 a planté.	%1 ist abgestürzt.	%1 がクラッシュしました。	%1 si è arrestato.	%1 travou.	%1 uległ awarii.	%1 аварійно завершився.	Το %1 κατέρρευσε.
+%1 didn't answer.	%1 no respondió.	%1 n'a pas répondu.	%1 hat nicht geantwortet.	%1 が応答しませんでした。	%1 non ha risposto.	%1 não respondeu.	%1 nie odpowiedział.	%1 не відповів.	Το %1 δεν απάντησε.
+%1 ended (%2).	%1 terminó (%2).	%1 s'est terminé (%2).	%1 wurde beendet (%2).	%1 が終了しました (%2)。	%1 è terminato (%2).	%1 terminou (%2).	%1 zakończył działanie (%2).	%1 завершився (%2).	Το %1 τερμάτισε (%2).
+%1 failed.	%1 falló.	%1 a échoué.	%1 ist fehlgeschlagen.	%1 に失敗しました。	%1 non è riuscito.	%1 falhou.	%1 nie powiódł się.	%1 не вдалося.	Το %1 απέτυχε.
+%1 has unsaved changes	%1 tiene cambios sin guardar	%1 a des modifications non enregistrées	%1 hat ungespeicherte Änderungen	%1 に未保存の変更があります	%1 ha modifiche non salvate	%1 tem alterações não salvas	%1 ma niezapisane zmiany	%1 має незбережені зміни	Το %1 έχει μη αποθηκευμένες αλλαγές
+%1 in "%2"	%1 en "%2"	%1 dans « %2 »	%1 in „%2“	「%2」の %1	%1 in "%2"	%1 em "%2"	%1 w „%2”	%1 у «%2»	%1 στο «%2»
+%1 in %2 files	%1 en %2 archivos	%1 dans %2 fichiers	%1 in %2 Dateien	%2 ファイル中 %1	%1 in %2 file	%1 em %2 arquivos	%1 w %2 plikach	%1 у %2 файлах	%1 σε %2 αρχεία
+%1 in 1 file	%1 en 1 archivo	%1 dans 1 fichier	%1 in 1 Datei	1 ファイル中 %1	%1 in 1 file	%1 em 1 arquivo	%1 w 1 pliku	%1 в 1 файлі	%1 σε 1 αρχείο
+%1 is a folder.	%1 es una carpeta.	%1 est un dossier.	%1 ist ein Ordner.	%1 はフォルダーです。	%1 è una cartella.	%1 é uma pasta.	%1 jest folderem.	%1 — це тека.	Το %1 είναι φάκελος.
+%1 is as it was.	%1 está como estaba.	%1 est tel qu'il était.	%1 ist wie vorher.	%1 は元のままです。	%1 è com'era.	%1 está como estava.	%1 jest bez zmian.	%1 без змін.	Το %1 είναι όπως ήταν.
+%1 is gone	%1 ya no está	%1 a disparu	%1 ist weg	%1 がありません	%1 non c'è più	%1 sumiu	%1 zniknął	%1 зник	Το %1 χάθηκε
+%1 is installed.	%1 está instalada.	%1 est installée.	%1 ist installiert.	%1 をインストールしました。	%1 è installata.	%1 está instalada.	%1 jest zainstalowana.	%1 встановлено.	Το %1 εγκαταστάθηκε.
+%1 is not a device profile.	%1 no es un perfil de dispositivo.	%1 n'est pas un profil d'appareil.	%1 ist kein Geräteprofil.	%1 はデバイスプロファイルではありません。	%1 non è un profilo di dispositivo.	%1 não é um perfil de dispositivo.	%1 nie jest profilem urządzenia.	%1 не є профілем пристрою.	Το %1 δεν είναι προφίλ συσκευής.
+%1 is not a text file	%1 no es un archivo de texto	%1 n'est pas un fichier texte	%1 ist keine Textdatei	%1 はテキストファイルではありません	%1 non è un file di testo	%1 não é um arquivo de texto	%1 nie jest plikiem tekstowym	%1 не є текстовим файлом	Το %1 δεν είναι αρχείο κειμένου
+%1 is not a text file.	%1 no es un archivo de texto.	%1 n'est pas un fichier texte.	%1 ist keine Textdatei.	%1 はテキストファイルではありません。	%1 non è un file di testo.	%1 não é um arquivo de texto.	%1 nie jest plikiem tekstowym.	%1 не є текстовим файлом.	Το %1 δεν είναι αρχείο κειμένου.
+%1 is not an example.	%1 no es un ejemplo.	%1 n'est pas un exemple.	%1 ist kein Beispiel.	%1 はサンプルではありません。	%1 non è un esempio.	%1 não é um exemplo.	%1 nie jest przykładem.	%1 не є прикладом.	Το %1 δεν είναι παράδειγμα.
+%1 is one of: %2.	%1 es uno de: %2.	%1 est l'un de : %2.	%1 ist eines von: %2.	%1 は次のいずれかです: %2。	%1 è uno tra: %2.	%1 é um de: %2.	%1 to jedno z: %2.	%1 — одне з: %2.	Το %1 είναι ένα από: %2.
+%1 is outside the project	%1 está fuera del proyecto	%1 est hors du projet	%1 liegt außerhalb des Projekts	%1 はプロジェクトの外にあります	%1 è fuori dal progetto	%1 está fora do projeto	%1 jest poza projektem	%1 поза проєктом	Το %1 είναι εκτός έργου
+%1 is the device's own name.	%1 es un nombre propio del dispositivo.	%1 est un nom propre à l'appareil.	%1 ist ein Name des Geräts selbst.	%1 はデバイス自身の名前です。	%1 è un nome proprio del dispositivo.	%1 é um nome do próprio dispositivo.	%1 to nazwa samego urządzenia.	%1 — власна назва пристрою.	Το %1 είναι όνομα της ίδιας της συσκευής.
+%1 is too big	%1 es demasiado grande	%1 est trop grand	%1 ist zu groß	%1 は大きすぎます	%1 è troppo grande	%1 é grande demais	%1 jest za duży	%1 завеликий	Το %1 είναι πολύ μεγάλο
+%1 isn't in the guide.	%1 no está en la guía.	%1 n'est pas dans le guide.	%1 steht nicht im Leitfaden.	%1 はガイドにありません。	%1 non è nella guida.	%1 não está no guia.	%1 nie ma w przewodniku.	%1 немає в посібнику.	Το %1 δεν υπάρχει στον οδηγό.
+%1 matches	%1 coincidencias	%1 résultats	%1 Treffer	%1 件一致	%1 corrispondenze	%1 resultados	Dopasowań: %1	Збігів: %1	%1 αποτελέσματα
+%1 min	%1 min	%1 min	%1 Min.	%1 分	%1 min	%1 min	%1 min	%1 хв	%1 λεπτά
+%1 ms	%1 ms	%1 ms	%1 ms	%1 ms	%1 ms	%1 ms	%1 ms	%1 мс	%1 ms
+%1 of %2	%1 de %2	%1 sur %2	%1 von %2	%2 中 %1	%1 di %2	%1 de %2	%1 z %2	%1 з %2	%1 από %2
+%1 of %2 controls.	%1 de %2 controles.	%1 contrôles sur %2.	%1 von %2 Steuerelementen.	%2 個中 %1 個のコントロール。	%1 di %2 controlli.	%1 de %2 controles.	%1 z %2 kontrolek.	%1 з %2 елементів.	%1 από %2 στοιχεία ελέγχου.
+%1 of %2 places, in %3 files	%1 de %2 lugares, en %3 archivos	%1 emplacements sur %2, dans %3 fichiers	%1 von %2 Stellen, in %3 Dateien	%3 ファイル、%2 か所中 %1 か所	%1 di %2 punti, in %3 file	%1 de %2 lugares, em %3 arquivos	%1 z %2 miejsc, w %3 plikach	%1 з %2 місць, у %3 файлах	%1 από %2 σημεία, σε %3 αρχεία
+%1 passed, %2 failed.	%1 correctas, %2 fallidas.	%1 réussis, %2 échoués.	%1 bestanden, %2 fehlgeschlagen.	%1 件成功、%2 件失敗。	%1 superati, %2 non superati.	%1 aprovados, %2 falharam.	Zaliczone: %1, nieudane: %2.	Успішно: %1, невдало: %2.	%1 επιτυχείς, %2 αποτυχημένοι.
+%1 pixel differs	%1 píxel distinto	%1 pixel diffère	%1 Pixel weicht ab	%1 ピクセルが異なります	%1 pixel diverso	%1 pixel difere	Różni się %1 piksel	Відрізняється %1 піксель	%1 εικονοστοιχείο διαφέρει
+%1 pixels differ	%1 píxeles distintos	%1 pixels diffèrent	%1 Pixel weichen ab	%1 ピクセルが異なります	%1 pixel diversi	%1 pixels diferem	Różni się pikseli: %1	Відрізняється пікселів: %1	%1 εικονοστοιχεία διαφέρουν
+%1 plugins updated.	%1 complementos actualizados.	%1 extensions mises à jour.	%1 Plugins aktualisiert.	%1 個のプラグインを更新しました。	%1 plugin aggiornati.	%1 plugins atualizados.	Zaktualizowano wtyczek: %1.	Оновлено плагінів: %1.	Ενημερώθηκαν %1 πρόσθετα.
+%1 ran in the background.	%1 se ejecutó en segundo plano.	%1 a tourné en arrière-plan.	%1 lief im Hintergrund.	%1 がバックグラウンドで実行されました。	%1 è stata eseguita in background.	%1 rodou em segundo plano.	%1 działał w tle.	%1 працював у фоні.	Το %1 εκτελέστηκε στο παρασκήνιο.
+%1 replaced	%1 reemplazados	%1 remplacés	%1 ersetzt	%1 件置換	%1 sostituiti	%1 substituídos	Zastąpiono: %1	Замінено: %1	%1 αντικαταστάθηκαν
+%1 runs into %2's scroll bar.	%1 invade la barra de desplazamiento de %2.	%1 empiète sur la barre de défilement de %2.	%1 ragt in die Bildlaufleiste von %2.	%1 が %2 のスクロールバーに重なっています。	%1 invade la barra di scorrimento di %2.	%1 invade a barra de rolagem de %2.	%1 nachodzi na pasek przewijania %2.	%1 заходить на смугу прокрутки %2.	Το %1 πέφτει πάνω στη γραμμή κύλισης του %2.
+%1 sends no events.	%1 no envía eventos.	%1 n'envoie aucun événement.	%1 sendet keine Ereignisse.	%1 はイベントを送りません。	%1 non invia eventi.	%1 não envia eventos.	%1 nie wysyła zdarzeń.	%1 не надсилає подій.	Το %1 δεν στέλνει συμβάντα.
+%1 step is slower than before.	%1 paso es más lento que antes.	%1 étape est plus lente qu'avant.	%1 Schritt ist langsamer als vorher.	%1 ステップが以前より遅くなりました。	%1 passo è più lento di prima.	%1 passo está mais lento que antes.	%1 krok jest wolniejszy niż wcześniej.	%1 крок повільніший, ніж раніше.	%1 βήμα είναι πιο αργό από πριν.
+%1 step slower	%1 paso más lento	%1 étape plus lente	%1 Schritt langsamer	%1 ステップ遅い	%1 passo più lento	%1 passo mais lento	%1 krok wolniej	%1 крок повільніше	%1 βήμα πιο αργό
+%1 steps are slower than before.	%1 pasos son más lentos que antes.	%1 étapes sont plus lentes qu'avant.	%1 Schritte sind langsamer als vorher.	%1 ステップが以前より遅くなりました。	%1 passi sono più lenti di prima.	%1 passos estão mais lentos que antes.	Wolniejszych kroków niż wcześniej: %1.	Повільніших кроків, ніж раніше: %1.	%1 βήματα είναι πιο αργά από πριν.
+%1 steps slower	%1 pasos más lentos	%1 étapes plus lentes	%1 Schritte langsamer	%1 ステップ遅い	%1 passi più lenti	%1 passos mais lentos	Wolniejszych kroków: %1	Повільніших кроків: %1	%1 βήματα πιο αργά
+%1 stopped: %2	%1 se detuvo: %2	%1 s'est arrêté : %2	%1 wurde angehalten: %2	%1 が停止しました: %2	%1 si è fermato: %2	%1 parou: %2	%1 zatrzymał się: %2	%1 зупинився: %2	Το %1 σταμάτησε: %2
+%1 test passed.	%1 prueba correcta.	%1 test réussi.	%1 Test bestanden.	%1 件のテストに合格しました。	%1 test superato.	%1 teste aprovado.	Zaliczono %1 test.	Пройдено %1 тест.	%1 δοκιμή πέτυχε.
+%1 tests passed.	%1 pruebas correctas.	%1 tests réussis.	%1 Tests bestanden.	%1 件のテストに合格しました。	%1 test superati.	%1 testes aprovados.	Zaliczonych testów: %1.	Пройдено тестів: %1.	%1 δοκιμές πέτυχαν.
+%1 tokens	%1 tokens	%1 jetons	%1 Tokens	%1 トークン	%1 token	%1 tokens	Tokeny: %1	Токенів: %1	%1 tokens
+%1 tools are missing.	Faltan %1 herramientas.	%1 outils manquent.	%1 Werkzeuge fehlen.	%1 個のツールがありません。	Mancano %1 strumenti.	Faltam %1 ferramentas.	Brakuje narzędzi: %1.	Бракує інструментів: %1.	Λείπουν %1 εργαλεία.
+%1 wants to add %2  %3	%1 quiere añadir %2  %3	%1 veut ajouter %2  %3	%1 möchte %2 hinzufügen  %3	%1 が %2 を追加しようとしています  %3	%1 vuole aggiungere %2  %3	%1 quer adicionar %2  %3	%1 chce dodać %2  %3	%1 хоче додати %2  %3	Το %1 θέλει να προσθέσει %2  %3
+%1 wants to change %2  %3	%1 quiere cambiar %2  %3	%1 veut modifier %2  %3	%1 möchte %2 ändern  %3	%1 が %2 を変更しようとしています  %3	%1 vuole modificare %2  %3	%1 quer alterar %2  %3	%1 chce zmienić %2  %3	%1 хоче змінити %2  %3	Το %1 θέλει να αλλάξει %2  %3
+%1 · %2 · opened %3	%1 · %2 · abierto %3	%1 · %2 · ouvert %3	%1 · %2 · geöffnet %3	%1 · %2 · %3 に開いた	%1 · %2 · aperto %3	%1 · %2 · aberto %3	%1 · %2 · otwarty %3	%1 · %2 · відкрито %3	%1 · %2 · άνοιξε %3
+%1 × %2 pixels	%1 × %2 píxeles	%1 × %2 pixels	%1 × %2 Pixel	%1 × %2 ピクセル	%1 × %2 pixel	%1 × %2 pixels	%1 × %2 pikseli	%1 × %2 пікселів	%1 × %2 εικονοστοιχεία
+%1 × %2, %3 bytes	%1 × %2, %3 bytes	%1 × %2, %3 octets	%1 × %2, %3 Bytes	%1 × %2、%3 バイト	%1 × %2, %3 byte	%1 × %2, %3 bytes	%1 × %2, %3 bajtów	%1 × %2, %3 байтів	%1 × %2, %3 bytes
+%1 — Almanac Studio	%1 — Almanac Studio	%1 — Almanac Studio	%1 — Almanac Studio	%1 — Almanac Studio	%1 — Almanac Studio	%1 — Almanac Studio	%1 — Almanac Studio	%1 — Almanac Studio	%1 — Almanac Studio
+%1, as it is now	%1, tal como está ahora	%1, tel qu'il est maintenant	%1, wie es jetzt ist	現在の %1	%1, com'è ora	%1, como está agora	%1 w obecnej postaci	%1 у поточному вигляді	%1, όπως είναι τώρα
+%1, line %2: %3	%1, línea %2: %3	%1, ligne %2 : %3	%1, Zeile %2: %3	%1 %2 行目: %3	%1, riga %2: %3	%1, linha %2: %3	%1, wiersz %2: %3	%1, рядок %2: %3	%1, γραμμή %2: %3
+%1: %2. Its last list is kept.	%1: %2. Se conserva su última lista.	%1 : %2. Sa dernière liste est conservée.	%1: %2. Die letzte Liste bleibt erhalten.	%1: %2。前回のリストを残します。	%1: %2. Si conserva l'ultimo elenco.	%1: %2. A última lista é mantida.	%1: %2. Zachowano ostatnią listę.	%1: %2. Останній список збережено.	%1: %2. Διατηρείται η τελευταία λίστα.
+%1: a pane can't go in a pane.	%1: un panel no puede ir dentro de otro.	%1 : un volet ne peut pas aller dans un volet.	%1: Ein Bereich kann nicht in einem Bereich liegen.	%1: ペインの中にペインは置けません。	%1: un riquadro non può stare in un riquadro.	%1: um painel não pode ficar dentro de outro.	%1: panel nie może być w panelu.	%1: панель не може бути в панелі.	%1: ένα πλαίσιο δεν μπαίνει μέσα σε πλαίσιο.
+%1: id %2 is used twice.	%1: el id %2 se usa dos veces.	%1 : l'id %2 est utilisé deux fois.	%1: ID %2 wird zweimal verwendet.	%1: ID %2 が二回使われています。	%1: l'id %2 è usato due volte.	%1: o id %2 é usado duas vezes.	%1: id %2 użyto dwa razy.	%1: id %2 використано двічі.	%1: το id %2 χρησιμοποιείται δύο φορές.
+%1: ids are 1 to 65535.	%1: los id van de 1 a 65535.	%1 : les id vont de 1 à 65535.	%1: IDs gehen von 1 bis 65535.	%1: ID は 1〜65535 です。	%1: gli id vanno da 1 a 65535.	%1: os ids vão de 1 a 65535.	%1: id od 1 do 65535.	%1: id від 1 до 65535.	%1: τα id είναι από 1 έως 65535.
+%1: its first screen	%1: su primera pantalla	%1 : son premier écran	%1: sein erster Bildschirm	%1: 最初の画面	%1: la sua prima schermata	%1: sua primeira tela	%1: pierwszy ekran	%1: перший екран	%1: η πρώτη του οθόνη
+%1: new file	%1: archivo nuevo	%1 : nouveau fichier	%1: neue Datei	%1: 新しいファイル	%1: nuovo file	%1: arquivo novo	%1: nowy plik	%1: новий файл	%1: νέο αρχείο
+%1: since the last commit	%1: desde el último commit	%1 : depuis le dernier commit	%1: seit dem letzten Commit	%1: 前回のコミット以降	%1: dall'ultimo commit	%1: desde o último commit	%1: od ostatniego commita	%1: з останнього коміту	%1: από την τελευταία υποβολή
+%1: years are 1970 to 2099.	%1: los años van de 1970 a 2099.	%1 : les années vont de 1970 à 2099.	%1: Jahre gehen von 1970 bis 2099.	%1: 年は 1970〜2099 です。	%1: gli anni vanno dal 1970 al 2099.	%1: os anos vão de 1970 a 2099.	%1: lata od 1970 do 2099.	%1: роки від 1970 до 2099.	%1: τα έτη είναι από 1970 έως 2099.
+&Add...	&Añadir...	&Ajouter...	&Hinzufügen...	追加(&A)...	&Aggiungi...	&Adicionar...	&Dodaj...	&Додати...	&Προσθήκη...
+&Build Tools...	&Herramientas de compilación...	&Outils de compilation...	&Build-Werkzeuge...	ビルドツール(&B)...	&Strumenti di compilazione...	&Ferramentas de compilação...	&Narzędzia budowania...	&Інструменти збирання...	&Εργαλεία μεταγλώττισης...
+&Change to This	&Cambiar a esto	&Passer à celle-ci	&Hierzu wechseln	これに変更(&C)	&Passa a questo	&Mudar para este	&Zmień na to	&Змінити на це	&Αλλαγή σε αυτό
+&Check Package	&Comprobar paquete	&Vérifier le paquet	Paket &prüfen	パッケージを確認(&C)	&Controlla pacchetto	&Verificar pacote	&Sprawdź pakiet	&Перевірити пакет	&Έλεγχος πακέτου
+&Command Palette...	&Paleta de comandos...	&Palette de commandes...	&Befehlspalette...	コマンドパレット(&C)...	&Tavolozza comandi...	&Paleta de comandos...	&Paleta poleceń...	&Палітра команд...	&Παλέτα εντολών...
+&Copy and Edit	&Copiar y editar	&Copier et modifier	&Kopieren und bearbeiten	コピーして編集(&C)	&Copia e modifica	&Copiar e editar	&Kopiuj i edytuj	&Копіювати й редагувати	&Αντιγραφή και επεξεργασία
+&Device	&Dispositivo	&Appareil	&Gerät	デバイス(&D)	&Dispositivo	&Dispositivo	&Urządzenie	&Пристрій	&Συσκευή
+&Edit	&Editar	&Édition	&Bearbeiten	編集(&E)	&Modifica	&Editar	&Edycja	&Редагування	&Επεξεργασία
+&File	&Archivo	&Fichier	&Datei	ファイル(&F)	&File	&Arquivo	&Plik	&Файл	&Αρχείο
+&Fill the Card...	&Llenar la tarjeta...	&Remplir la carte...	&Karte füllen...	カードを満たす(&F)...	&Riempi la scheda...	&Encher o cartão...	&Wypełnij kartę...	&Заповнити картку...	&Γέμισμα κάρτας...
+&Find...	&Buscar...	&Rechercher...	&Suchen...	検索(&F)...	&Trova...	&Localizar...	&Znajdź...	&Знайти...	&Εύρεση...
+&First App Lesson	&Lección de la primera app	&Leçon de la première app	&Lektion: erste App	最初のアプリのレッスン(&F)	&Lezione sulla prima app	&Lição do primeiro app	&Lekcja pierwszej aplikacji	&Урок першого застосунку	&Μάθημα πρώτης εφαρμογής
+&Go to File...	&Ir al archivo...	&Aller au fichier...	&Gehe zu Datei...	ファイルへ移動(&G)...	&Vai al file...	&Ir para arquivo...	&Przejdź do pliku...	&Перейти до файлу...	&Μετάβαση σε αρχείο...
+&Go to Line...	&Ir a la línea...	&Aller à la ligne...	&Gehe zu Zeile...	行へ移動(&G)...	&Vai alla riga...	&Ir para linha...	&Przejdź do wiersza...	&Перейти до рядка...	&Μετάβαση σε γραμμή...
+&Help	&Ayuda	&Aide	&Hilfe	ヘルプ(&H)	&Aiuto	&Ajuda	&Pomoc	&Довідка	&Βοήθεια
+&Install from Folder...	&Instalar desde carpeta...	&Installer depuis un dossier...	Aus &Ordner installieren...	フォルダーからインストール(&I)...	&Installa da cartella...	&Instalar de pasta...	&Instaluj z folderu...	&Встановити з теки...	&Εγκατάσταση από φάκελο...
+&Install...	&Instalar...	&Installer...	&Installieren...	インストール(&I)...	&Installa...	&Instalar...	&Instaluj...	&Встановити...	&Εγκατάσταση...
+&Manage Plugins...	&Gestionar complementos...	&Gérer les extensions...	Plugins &verwalten...	プラグインの管理(&M)...	&Gestisci plugin...	&Gerenciar plugins...	&Zarządzaj wtyczkami...	&Керувати плагінами...	&Διαχείριση πρόσθετων...
+&Module	&Módulo	&Module	&Modul	モジュール(&M)	&Modulo	&Módulo	&Moduł	&Модуль	&Μονάδα
+&New Project...	&Nuevo proyecto...	&Nouveau projet...	&Neues Projekt...	新しいプロジェクト(&N)...	&Nuovo progetto...	&Novo projeto...	&Nowy projekt...	&Новий проєкт...	&Νέο έργο...
+&Open Folder...	&Abrir carpeta...	&Ouvrir un dossier...	&Ordner öffnen...	フォルダーを開く(&O)...	&Apri cartella...	&Abrir pasta...	&Otwórz folder...	&Відкрити теку...	&Άνοιγμα φακέλου...
+&Open Plugins Folder	&Abrir carpeta de complementos	&Ouvrir le dossier des extensions	Plugin-&Ordner öffnen	プラグインフォルダーを開く(&O)	&Apri cartella dei plugin	&Abrir pasta de plugins	&Otwórz folder wtyczek	&Відкрити теку плагінів	&Άνοιγμα φακέλου πρόσθετων
+&Open Project...	&Abrir proyecto...	&Ouvrir un projet...	Projekt &öffnen...	プロジェクトを開く(&O)...	&Apri progetto...	&Abrir projeto...	&Otwórz projekt...	&Відкрити проєкт...	&Άνοιγμα έργου...
+&Parts...	&Piezas...	&Composants...	&Bauteile...	部品(&P)...	&Componenti...	&Peças...	&Części...	&Деталі...	&Εξαρτήματα...
+&Preferences...	&Preferencias...	&Préférences...	&Einstellungen...	環境設定(&P)...	&Preferenze...	&Preferências...	&Preferencje...	&Параметри...	&Προτιμήσεις...
+&Project	&Proyecto	&Projet	&Projekt	プロジェクト(&P)	&Progetto	&Projeto	&Projekt	&Проєкт	&Έργο
+&Publish	&Publicar	&Publier	&Veröffentlichen	公開(&P)	&Pubblica	&Publicar	&Opublikuj	&Опублікувати	&Δημοσίευση
+&Publish to Store...	&Publicar en la tienda...	&Publier dans la boutique...	Im Store &veröffentlichen...	ストアに公開(&P)...	&Pubblica nello store...	&Publicar na loja...	&Opublikuj w sklepie...	&Опублікувати в крамниці...	&Δημοσίευση στο κατάστημα...
+&Quit	&Salir	&Quitter	&Beenden	終了(&Q)	&Esci	&Sair	&Zakończ	&Вийти	Έ&ξοδος
+&Record a Test...	&Grabar una prueba...	&Enregistrer un test...	Test &aufzeichnen...	テストを記録(&R)...	&Registra un test...	&Gravar um teste...	&Nagraj test...	&Записати тест...	&Καταγραφή δοκιμής...
+&Reload	&Recargar	&Recharger	&Neu laden	再読み込み(&R)	&Ricarica	&Recarregar	&Wczytaj ponownie	&Перезавантажити	&Επαναφόρτωση
+&Remove	&Quitar	&Retirer	&Entfernen	削除(&R)	&Rimuovi	&Remover	&Usuń	&Вилучити	&Αφαίρεση
+&Remove from List	&Quitar de la lista	&Retirer de la liste	Aus Liste &entfernen	リストから削除(&R)	&Rimuovi dall'elenco	&Remover da lista	&Usuń z listy	&Вилучити зі списку	&Αφαίρεση από τη λίστα
+&Replace Yours...	&Reemplazar la tuya...	&Remplacer la vôtre...	Ihre &ersetzen...	あなたのものを置き換え(&R)...	&Sostituisci la tua...	&Substituir a sua...	&Zastąp swoją...	&Замінити вашу...	&Αντικατάσταση της δικής σας...
+&Replace...	&Reemplazar...	&Remplacer...	&Ersetzen...	置換(&R)...	&Sostituisci...	&Substituir...	&Zamień...	&Замінити...	&Αντικατάσταση...
+&Reset Layout	&Restablecer disposición	&Réinitialiser la disposition	&Layout zurücksetzen	レイアウトをリセット(&R)	&Ripristina disposizione	&Redefinir layout	&Przywróć układ	&Скинути розкладку	&Επαναφορά διάταξης
+&Revert	&Revertir	&Rétablir	&Zurücksetzen	元に戻す(&R)	&Ripristina	&Reverter	&Przywróć	&Повернути	&Επαναφορά

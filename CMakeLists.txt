@@ -155,7 +155,7 @@ add_library(studio_ui STATIC
     src/diffview.cpp
     src/gitpanel.cpp
     src/perfpanel.cpp
-    src/battery.cpp src/pretendweb.cpp src/storepreview.cpp src/runjournal.cpp src/cardpanel.cpp src/projectmap.cpp
+    src/battery.cpp src/pretendweb.cpp src/storepreview.cpp src/runjournal.cpp src/cardpanel.cpp src/projectmap.cpp src/studiolang.cpp
     src/screensdialog.cpp
     src/languagesdialog.cpp
     src/renamedialog.cpp
@@ -170,7 +170,7 @@ endif()
 target_compile_options(studio_ui PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
 
 # ---- The app ---------------------------------------------------------------------------
-add_executable(almanac-studio src/main.cpp assets/icons.qrc)
+add_executable(almanac-studio src/main.cpp assets/icons.qrc i18n/i18n.qrc) # i18n: tools/translate.py
 set_target_properties(almanac-studio PROPERTIES AUTORCC ON)
 if(WIN32) # its icon and version in Explorer
     enable_language(RC)

@@ -45,6 +45,7 @@
 #include "screencheck.h"
 #include "screensdialog.h"
 #include "simdevice.h"
+#include "studiolang.h"
 #include "theme.h"
 
 static int runTest(int argc, char **argv)
@@ -122,6 +123,13 @@ int main(int argc, char **argv)
     QApplication::setApplicationVersion(STUDIO_VERSION);
     QApplication::setWindowIcon(QIcon(":/icon.png"));
     placesInit();
+    QString language; // --language TAG: this once (a screenshot in a language), else Preferences'
+    for (int i = 1; i + 1 < argc; i++) {
+        if (std::strcmp(argv[i], "--language") == 0) {
+            language = QString::fromLocal8Bit(argv[i + 1]);
+        }
+    }
+    StudioLang::install(&app, language);
 
     QCommandLineParser cli;
     cli.setApplicationDescription("The app-making tool for the Almanac handheld.");
@@ -137,6 +145,8 @@ int main(int argc, char **argv)
         "guide", "Show the guide: a page (tutorial.md) or a call (pda.button).", "page|call");
     QCommandLineOption breakOpt("break", "Set a breakpoint before --run.", "file:line");
     QCommandLineOption raiseOpt("raise", "Bring a dock to the front (files, problems, ...).", "dock");
+    QCommandLineOption langOpt("language", "Studio's language this time: en, es, fr, de, ja, it, pt_BR, pl, uk, el.",
+                               "tag");
     QCommandLineOption wsOpt("workspace", "Show a workspace: design, script, device or guide.", "name");
     QCommandLineOption themeOpt("theme", "Use this theme for this run: dark, light or system.", "name");
     QCommandLineOption exampleOpt("example", "Open an example's copy (its folder, or tally.pda).", "folder");
@@ -150,7 +160,7 @@ int main(int argc, char **argv)
                                   "text");
     cli.addOptions({findOpt, paletteOpt});
     cli.addOptions(
-        {selectOpt, handlerOpt, runOpt, panelOpt, openOpt, shotOpt, waitOpt, tapOpt, showOpt, breakOpt, guideOpt, themeOpt, wsOpt, raiseOpt, exampleOpt});
+        {selectOpt, handlerOpt, runOpt, panelOpt, openOpt, shotOpt, waitOpt, tapOpt, showOpt, breakOpt, guideOpt, themeOpt, wsOpt, langOpt, raiseOpt, exampleOpt});
     cli.process(app);
     if (cli.isSet(themeOpt)) {
         QString t = cli.value(themeOpt);

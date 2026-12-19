@@ -1,0 +1,14 @@
+<!DOCTYPE RCC>
+<RCC version="1.0">
+<qresource prefix="/i18n">
+    <file>studio_es.qm</file>
+    <file>studio_fr.qm</file>
+    <file>studio_de.qm</file>
+    <file>studio_ja.qm</file>
+    <file>studio_it.qm</file>
+    <file>studio_pt_BR.qm</file>
+    <file>studio_pl.qm</file>
+    <file>studio_uk.qm</file>
+    <file>studio_el.qm</file>
+</qresource>
+</RCC>

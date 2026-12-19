@@ -23,7 +23,9 @@
 #include <QTabWidget>
 #include <QFileSystemModel>
 #include <QPlainTextEdit>
+#include <QMenuBar>
 #include <QTest>
+#include <QTranslator>
 #include <QTreeView>
 
 #include "applogpanel.h"
@@ -34,6 +36,7 @@
 #include "formdesigner.h"
 #include "mainwindow.h"
 #include "project.h"
+#include "studiolang.h"
 #include "runjournal.h"
 #include "simdevice.h"
 #include "theme.h"
@@ -60,6 +63,7 @@ class TestWindow : public QObject
     void cardPanel();
     void commandErrors();
     void mapDock();
+    void languages();
 };
 
 // The first minutes: the start page, the guide from it, a project and a mistake in it.
@@ -502,6 +506,46 @@ void TestWindow::mapDock()
         QTest::qWait(200);
         dock->grab().save(qEnvironmentVariable("STUDIO_SHOT_DIR") + "/map-dock.png");
     }
+}
+
+// Studio in other languages: every language's file is there, menus translated, Preferences' choice.
+void TestWindow::languages()
+{
+    QSettings().clear();
+    const QString dir = QStringLiteral(ALMANAC_STUDIO_DIR "/i18n");
+    for (const auto &l : StudioLang::languages()) {
+        if (l.first == "en") {
+            continue;
+        }
+        QTranslator t;
+        QVERIFY2(t.load("studio_" + l.first, dir), qPrintable(l.first));
+        QVERIFY2(!t.translate("MainWindow", "&File").isEmpty(), qPrintable(l.first));
+    }
+    QTranslator es;
+    QVERIFY(es.load("studio_es", dir));
+    QCOMPARE(es.translate("MainWindow", "&File"), QString("&Archivo"));
+    QCOMPARE(StudioLang::chosen(), QString());
+    StudioLang::setChosen("de");
+    QCOMPARE(StudioLang::effective(), QString("de"));
+    StudioLang::setChosen(QString());
+    QVERIFY(!StudioLang::effective().isEmpty());
+    // the window in Spanish
+    QCoreApplication::installTranslator(&es);
+    {
+        MainWindow w;
+        w.show();
+        QStringList menus;
+        for (QAction *a : w.menuBar()->actions()) {
+            menus << a->text();
+        }
+        QVERIFY2(menus.contains("&Archivo"), qPrintable(menus.join('|')));
+        if (qEnvironmentVariableIsSet("STUDIO_SHOT_DIR")) {
+            w.resize(1200, 760);
+            QTest::qWait(300);
+            w.grab().save(qEnvironmentVariable("STUDIO_SHOT_DIR") + "/studio-es.png");
+        }
+    }
+    QCoreApplication::removeTranslator(&es);
 }
 
 #include "test_window.moc"

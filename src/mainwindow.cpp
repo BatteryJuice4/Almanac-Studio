@@ -89,6 +89,7 @@
 #include "packagecheck.h"
 #include "cardpanel.h"
 #include "projectmap.h"
+#include "studiolang.h"
 #include "runjournal.h"
 #include "storepreview.h"
 #include "pretendweb.h"
@@ -1446,6 +1447,24 @@ void MainWindow::showPreferences()
     connect(theme, &QComboBox::currentIndexChanged, &d,
             [theme]() { Theme::apply(Theme::Kind(theme->currentData().toInt())); });
     form->addRow(tr("&Theme:"), theme);
+    auto *lang = new QComboBox(&d);
+    lang->setObjectName("studio-language");
+    lang->addItem(tr("The computer's own"), QString());
+    for (const auto &l : StudioLang::languages()) {
+        lang->addItem(l.second, l.first);
+    }
+    lang->setCurrentIndex(qMax(0, lang->findData(StudioLang::chosen())));
+    auto *langNote = new QLabel(tr("Used from the next start."), &d);
+    langNote->setEnabled(false);
+    langNote->hide();
+    connect(lang, &QComboBox::currentIndexChanged, &d, [lang, langNote]() {
+        StudioLang::setChosen(lang->currentData().toString());
+        langNote->show();
+    });
+    auto *langRow = new QHBoxLayout;
+    langRow->addWidget(lang);
+    langRow->addWidget(langNote, 1);
+    form->addRow(tr("&Language:"), langRow);
     auto *openLast = new QCheckBox(tr("Open the last project instead of the Project Manager"), &d);
     openLast->setChecked(QSettings().value("ui/openLast", false).toBool());
     connect(openLast, &QCheckBox::toggled, &d, [](bool on) { QSettings().setValue("ui/openLast", on); });

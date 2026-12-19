@@ -261,6 +261,10 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   *Languages* (the default one with every key the code passes to `pda.tr`, the others
   with its lines to translate); *Install to Card* copies the app onto a mounted Almanac card (USB
   Sync or a card reader), keeping its saved data.
+- **Studio in other languages**: Spanish, French, German, Japanese, Italian, Portuguese (Brazil), Polish,
+  Ukrainian and Greek, as the device has (Preferences ▸ Language; the computer's own by default). First
+  versions, short texts first: what isn't translated yet shows in English. Translations go in
+  `i18n/strings.tsv`, then `tools/translate.py`.
 - The **Map** dock (beside Files) shows the app at a glance, read from its files: each form's
   controls and the handler each calls (marked when not written yet), each file's functions, every
   `pda` call with how often it is made and the manifest permission it needs (red when App Details
