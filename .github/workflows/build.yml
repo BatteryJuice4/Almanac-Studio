@@ -17,7 +17,7 @@ jobs:
         with:
           submodules: true
       - name: The OS's submodules that the simulated device needs (all public)
-        run: git -C os submodule update --init third_party/sht4x-driver third_party/bme280-driver third_party/scd4x-driver third_party/libssh2
+        run: git -C os submodule update --init third_party/sht4x-driver third_party/bme280-driver third_party/scd4x-driver third_party/libssh2 third_party/minimp3 third_party/opus
       - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build qt6-base-dev libgl-dev libpng-dev pkg-config gdb xvfb libxcb-cursor0 libxkbcommon-x11-0 desktop-file-utils
       - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build -- -k 0
       - run: mkdir -p seen
@@ -64,7 +64,7 @@ jobs:
           submodules: true
       - name: The OS's submodules that the simulated device needs (all public)
         shell: bash
-        run: git -C os submodule update --init third_party/sht4x-driver third_party/bme280-driver third_party/scd4x-driver third_party/libssh2
+        run: git -C os submodule update --init third_party/sht4x-driver third_party/bme280-driver third_party/scd4x-driver third_party/libssh2 third_party/minimp3 third_party/opus
       - uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -122,7 +122,7 @@ jobs:
         with:
           submodules: true
       - name: The OS's submodules that the simulated device needs (all public)
-        run: git -C os submodule update --init third_party/sht4x-driver third_party/bme280-driver third_party/scd4x-driver third_party/libssh2
+        run: git -C os submodule update --init third_party/sht4x-driver third_party/bme280-driver third_party/scd4x-driver third_party/libssh2 third_party/minimp3 third_party/opus
       - run: brew install qtbase ninja libpng pkgconf
       - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix qtbase)" && cmake --build build -- -k 0
       - run: mkdir -p seen

@@ -16,6 +16,7 @@ this app) and holds the rules on file formats, licensing and trademarks that app
 ```bash
 git submodule update --init os
 git -C os submodule update --init third_party/sht4x-driver third_party/bme280-driver third_party/scd4x-driver
+git -C os submodule update --init --depth 1 third_party/libssh2 third_party/minimp3 third_party/opus  # SSH, MP3, Opus: in every download
 cmake -S . -B build -G Ninja && cmake --build build
 ./build/almanac-studio [PROJECT.pda] [--run] [--panel ls044|jdi027|ls032]
 QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
@@ -515,4 +516,8 @@ name in Studio's code; every AI, Claude included, is a provider plugin or an MCP
       a week, only after a yes on the start page or in Preferences (`updates/look`); it sends
       the name Almanac-Studio and nothing else. A release's tag is `v<version>`; the version is
       `project(... VERSION)` in CMakeLists.txt.
-- [ ] Windows and macOS (port the simulator's POSIX bits; CI).
+- [x] Windows and macOS: built, tested, packaged and started by every CI run.
+- [ ] 0.8.0 (prepared 2026-12-19): the version, `packaging/release.md` with what's new, MP3 and Opus in the
+      downloads, the fonts' and decoders' notices. **The user publishes:** `git tag v0.8.0 && git push origin v0.8.0`
+      makes the draft release; publishing it on GitHub tells 0.7's weekly look. Then write the next version's
+      "New in" list afresh. Not signed for Windows or macOS (needs the user's certificates).

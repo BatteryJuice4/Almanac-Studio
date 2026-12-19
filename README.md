@@ -6,7 +6,7 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
 
 ![Studio running an app with an error marked](docs/studio.png)
 
-## What it does (version 0.7)
+## What it does (version 0.8)
 
 - **The window** is laid out like Godot's editor (2026-12-11): a dark theme (Light or the
   system's in File ▸ Preferences), and four **workspaces** switched at the top or with
@@ -316,7 +316,7 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
 ## Download
 
 Each build on GitHub (Actions ▸ build ▸ Artifacts) has an AppImage for Linux, an installer and a zip
-for Windows, and a disk image for macOS; a version tag (`v0.7.0`) puts them on a draft release. They
+for Windows, and a disk image for macOS; a version tag (`v0.8.0`) puts them on a draft release. They
 aren't signed, so Windows and macOS warn the first time (`packaging/release.md`). Apps in Lua need
 nothing else; C and Rust need the tools in Help ▸ Build Tools.
 
@@ -331,6 +331,7 @@ at another place each time.
 ```bash
 git submodule update --init os        # not recursive: of the OS's own submodules only
 git -C os submodule update --init third_party/sht4x-driver third_party/bme280-driver third_party/scd4x-driver   # the sensor drivers are needed
+git -C os submodule update --init --depth 1 third_party/libssh2 third_party/minimp3 third_party/opus   # SSH, MP3 and Opus on the simulated device (without them it builds too)
 cmake -S . -B build -G Ninja && cmake --build build
 ./build/almanac-studio [project.pda]
 QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure

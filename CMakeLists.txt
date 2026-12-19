@@ -3,7 +3,7 @@
 # It embeds the device's own simulator (the OS repo's sim/simlib.h) so apps run exactly
 # as they do on the device, and checks Lua with the device's own Lua.
 cmake_minimum_required(VERSION 3.21)
-project(almanac_studio VERSION 0.7.0 LANGUAGES C CXX)
+project(almanac_studio VERSION 0.8.0 LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
