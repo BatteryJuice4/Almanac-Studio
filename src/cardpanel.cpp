@@ -9,6 +9,8 @@
 #include <QFileInfo>
 #include <QFileSystemModel>
 #include <QHBoxLayout>
+#include <QToolBar>
+#include <QAction>
 #include <QHeaderView>
 #include <QImageReader>
 #include <QInputDialog>
@@ -58,15 +60,17 @@ CardPanel::CardPanel(const QString &cardRoot, QWidget *parent) : QWidget(parent)
     QDir().mkpath(pdaDir());
     auto *v = new QVBoxLayout(this);
     v->setContentsMargins(2, 2, 2, 2);
-    auto *bar = new QHBoxLayout;
+    // A tool bar rather than a row of buttons: when the dock is narrow (or the
+    // labels are long in another language) the rest go behind its » button,
+    // so the panel never makes the window wider than the screen.
+    auto *bar = new QToolBar;
+    bar->setObjectName("cardBar");
+    bar->setToolButtonStyle(Qt::ToolButtonTextOnly);
     auto button = [&](const QString &text, const QString &tip, void (CardPanel::*fn)()) {
-        auto *b = new QToolButton;
-        b->setText(text);
-        b->setToolTip(tip);
-        b->setAutoRaise(true);
-        connect(b, &QToolButton::clicked, this, fn);
-        bar->addWidget(b);
-        return b;
+        QAction *a = bar->addAction(text);
+        a->setToolTip(tip);
+        connect(a, &QAction::triggered, this, fn);
+        return a;
     };
     button(tr("App's Folder"), tr("The open project's own data on the card: PDA/appdata/<id>/"), &CardPanel::goToApp);
     button(tr("Add..."), tr("Copy files from the computer into the chosen folder (or drop them on a folder)"),
@@ -74,8 +78,7 @@ CardPanel::CardPanel(const QString &cardRoot, QWidget *parent) : QWidget(parent)
     button(tr("New Folder"), tr("Make a folder in the chosen one"), &CardPanel::askNewFolder);
     button(tr("Delete"), tr("Delete the chosen file or folder from the card"), &CardPanel::askRemove);
     button(tr("Show"), tr("Show the card's folder in the computer's file manager"), &CardPanel::reveal);
-    bar->addStretch();
-    v->addLayout(bar);
+    v->addWidget(bar);
 
     model_ = new QFileSystemModel(this);
     model_->setReadOnly(false); // drops copy files in
@@ -86,7 +89,10 @@ CardPanel::CardPanel(const QString &cardRoot, QWidget *parent) : QWidget(parent)
     view_->setModel(model_);
     view_->setRootIndex(model_->index(pdaDir()));
     view_->setColumnHidden(2, true); // kind
+    view_->setColumnHidden(3, true); // date: the dock is narrow, and the name matters most
+    view_->header()->setStretchLastSection(false);
     view_->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+    view_->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     view_->setSortingEnabled(true);
     view_->sortByColumn(0, Qt::AscendingOrder);
     view_->setDragDropMode(QAbstractItemView::DropOnly);

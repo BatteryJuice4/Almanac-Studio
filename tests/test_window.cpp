@@ -397,9 +397,15 @@ void TestWindow::cardPanel()
     QVERIFY(card);
     QVERIFY(w.findChild<QDockWidget *>("card"));
     QVERIFY(card->appFolder().endsWith("/PDA/appdata/notes"));
+    // narrow enough for a small laptop whatever the font: its buttons fold away
+    QVERIFY2(card->minimumSizeHint().width() < 160, qPrintable(QString::number(card->minimumSizeHint().width())));
     QVERIFY(w.run());
     const QString hello = card->appFolder() + "/hello.txt";
-    QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(hello), 10000);
+    const auto written = [&hello]() { // whole, not only made: the app may still be writing it
+        QFile h(hello);
+        return h.open(QIODevice::ReadOnly) && h.readAll() == "Written by the app.";
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(written(), 10000);
     // the model sees it (it watches the folders), and App's Folder shows it
     card->showPath(card->appFolder());
     QTRY_VERIFY_WITH_TIMEOUT(card->model()->index(hello).isValid(), 5000);
@@ -487,6 +493,8 @@ void TestWindow::mapDock()
     dock->raise();
     auto *tree = w.findChild<QTreeWidget *>("mapTree");
     QVERIFY(tree);
+    QVERIFY2(dock->widget()->minimumSizeHint().width() < 160,
+             qPrintable(QString::number(dock->widget()->minimumSizeHint().width())));
     QTRY_VERIFY(tree->topLevelItemCount() == 4);
     QTreeWidgetItem *code = tree->topLevelItem(1);
     QVERIFY(code->text(0).startsWith("Code"));

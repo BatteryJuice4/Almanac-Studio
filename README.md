@@ -263,7 +263,7 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   Sync or a card reader), keeping its saved data.
 - **Studio in other languages**: Spanish, French, German, Japanese, Italian, Portuguese (Brazil), Polish,
   Ukrainian and Greek, as the device has (Preferences ▸ Language; the computer's own by default). First
-  versions, short texts first: what isn't translated yet shows in English. Translations go in
+  versions: menus, buttons, labels and short messages are translated; longer explanations show in English. Translations go in
   `i18n/strings.tsv`, then `tools/translate.py`.
 - The **Map** dock (beside Files) shows the app at a glance, read from its files: each form's
   controls and the handler each calls (marked when not written yet), each file's functions, every

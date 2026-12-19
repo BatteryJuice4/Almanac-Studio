@@ -342,12 +342,14 @@ name in Studio's code; every AI, Claude included, is a provider plugin or an MCP
       12): `ProjectMap::build` (Screens, Code, Device Calls with `permissionFor`, Files on the Card; Lua by
       `luaTokens`, C and Rust by lines), read again with the Problems timer. A new permission key in the manifest gets
       a line in `permissionFor`. `test_project` projectMap/projectMapC, `test_window` mapDock.
-- [ ] Studio translated (2026-12-18, plan item 9, in progress): the OS's nine languages, Preferences ▸ Language (the
+- [x] Studio translated (2026-12-18, plan item 9): the OS's nine languages, Preferences ▸ Language (the
       computer's own by default, from the next start; `--language TAG` once), `studiolang.{h,cpp}`. **Words go in
       `i18n/strings.tsv`** (English as the code writes it, then es fr de ja it pt_BR pl uk el; `\n` for a line break,
       the same `%1`s and one `&` each), then **`tools/translate.py`** (lupdate in a temporary folder, lrelease into
       `i18n/studio_<tag>.qm`, kept in the repository and built in by `i18n/i18n.qrc`; `--check` checks the table).
-      Short texts (menus, buttons, labels) first; the rest shows in English. First versions nobody has checked.
+      Every short text (32 characters or fewer: menus, buttons, labels, short messages; 1,142 rows, 1,238 of the
+      1,915 places) is translated; longer ones (tool tips, explanations) show in English until rows are added for
+      them. A new short text gets its row with the code. First versions nobody has checked.
       `test_window` languages.
 - [x] Going back to an earlier moment (user, 2026-12-13): `history.{h,cpp}` (`MomentBar` under the
       device, `HistoryPanel` in the History dock), fed by `SimDevice::momentPassed` from

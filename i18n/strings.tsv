@@ -132,3 +132,1012 @@ en	es	fr	de	ja	it	pt_BR	pl	uk	el
 &Replace...	&Reemplazar...	&Remplacer...	&Ersetzen...	置換(&R)...	&Sostituisci...	&Substituir...	&Zamień...	&Замінити...	&Αντικατάσταση...
 &Reset Layout	&Restablecer disposición	&Réinitialiser la disposition	&Layout zurücksetzen	レイアウトをリセット(&R)	&Ripristina disposizione	&Redefinir layout	&Przywróć układ	&Скинути розкладку	&Επαναφορά διάταξης
 &Revert	&Revertir	&Rétablir	&Zurücksetzen	元に戻す(&R)	&Ripristina	&Reverter	&Przywróć	&Повернути	&Επαναφορά
+&Run	&Ejecutar	E&xécuter	&Ausführen	実行(&R)	&Esegui	E&xecutar	&Uruchom	&Запустити	&Εκτέλεση
+&Save	&Guardar	&Enregistrer	&Speichern	保存(&S)	&Salva	&Salvar	&Zapisz	&Зберегти	&Αποθήκευση
+&Save All	Guardar &todo	Enregistrer &tout	&Alle speichern	すべて保存(&S)	Salva &tutto	Salvar &tudo	Zapisz &wszystko	Зберегти &все	Αποθήκευση &όλων
+&Store:	&Tienda:	&Boutique :	&Store:	ストア(&S):	&Store:	&Loja:	&Sklep:	&Крамниця:	&Κατάστημα:
+&Stores...	&Tiendas...	&Boutiques...	&Stores...	ストア(&S)...	&Store...	&Lojas...	&Sklepy...	&Крамниці...	&Καταστήματα...
+&Theme:	&Tema:	&Thème :	&Design:	テーマ(&T):	&Tema:	&Tema:	&Motyw:	&Тема:	&Θέμα:
+&Turn Off	&Desactivar	&Désactiver	&Ausschalten	オフにする(&T)	&Disattiva	&Desativar	&Wyłącz	&Вимкнути	&Απενεργοποίηση
+&Turn On...	&Activar...	&Activer...	&Einschalten...	オンにする(&T)...	&Attiva...	&Ativar...	&Włącz...	&Увімкнути...	&Ενεργοποίηση...
+&Update	&Actualizar	&Mettre à jour	&Aktualisieren	更新(&U)	&Aggiorna	&Atualizar	&Aktualizuj	&Оновити	&Ενημέρωση
+&Update All	Actualizar &todo	Tout &mettre à jour	&Alle aktualisieren	すべて更新(&U)	Aggiorna &tutto	Atualizar &tudo	Aktualizuj &wszystko	Оновити &все	Ενημέρωση &όλων
+&Update All (%1)	Actualizar &todo (%1)	Tout &mettre à jour (%1)	&Alle aktualisieren (%1)	すべて更新(&U) (%1)	Aggiorna &tutto (%1)	Atualizar &tudo (%1)	Aktualizuj &wszystko (%1)	Оновити &все (%1)	Ενημέρωση &όλων (%1)
+&Update to %1	&Actualizar a %1	&Mettre à jour vers %1	&Auf %1 aktualisieren	%1 に更新(&U)	&Aggiorna a %1	&Atualizar para %1	&Aktualizuj do %1	&Оновити до %1	&Ενημέρωση σε %1
+&View	&Ver	&Affichage	&Ansicht	表示(&V)	&Visualizza	E&xibir	&Widok	&Вигляд	&Προβολή
+&Your First App	&Tu primera app	&Votre première app	&Ihre erste App	初めてのアプリ(&Y)	&La tua prima app	&Seu primeiro app	&Twoja pierwsza aplikacja	&Ваш перший застосунок	&Η πρώτη σας εφαρμογή
+(%1 bytes, not text)	(%1 bytes, no es texto)	(%1 octets, pas du texte)	(%1 Bytes, kein Text)	(%1 バイト、テキストではありません)	(%1 byte, non è testo)	(%1 bytes, não é texto)	(%1 bajtów, nie tekst)	(%1 байтів, не текст)	(%1 bytes, όχι κείμενο)
+(a picture)	(una imagen)	(une image)	(ein Bild)	(画像)	(un'immagine)	(uma imagem)	(obraz)	(зображення)	(μια εικόνα)
+(every tab)	(todas las pestañas)	(tous les onglets)	(jeder Reiter)	(すべてのタブ)	(ogni scheda)	(todas as abas)	(każda karta)	(кожна вкладка)	(κάθε καρτέλα)
+(money)	(dinero)	(argent)	(Geld)	(お金)	(denaro)	(dinheiro)	(pieniądze)	(гроші)	(χρήματα)
+(no branch)	(sin rama)	(aucune branche)	(kein Zweig)	(ブランチなし)	(nessun ramo)	(sem branch)	(brak gałęzi)	(немає гілки)	(κανένας κλάδος)
+(no files)	(sin archivos)	(aucun fichier)	(keine Dateien)	(ファイルなし)	(nessun file)	(sem arquivos)	(brak plików)	(немає файлів)	(κανένα αρχείο)
+(no title)	(sin título)	(sans titre)	(kein Titel)	(タイトルなし)	(senza titolo)	(sem título)	(bez tytułu)	(без назви)	(χωρίς τίτλο)
+(none)	(ninguno)	(aucun)	(keine)	(なし)	(nessuno)	(nenhum)	(brak)	(немає)	(κανένα)
+(not pushed yet)	(aún sin enviar)	(pas encore poussé)	(noch nicht gepusht)	(まだプッシュしていません)	(non ancora inviato)	(ainda não enviado)	(jeszcze nie wypchnięto)	(ще не надіслано)	(δεν έχει σταλεί ακόμη)
+(nothing new)	(nada nuevo)	(rien de nouveau)	(nichts Neues)	(新しいものはありません)	(niente di nuovo)	(nada de novo)	(nic nowego)	(нічого нового)	(τίποτα νέο)
+1 Day	1 día	1 jour	1 Tag	1 日	1 giorno	1 dia	1 dzień	1 день	1 ημέρα
+1 Hour	1 hora	1 heure	1 Stunde	1 時間	1 ora	1 hora	1 godzina	1 година	1 ώρα
+1 change waits for you.	1 cambio te espera.	1 modification vous attend.	1 Änderung wartet auf Sie.	1 件の変更が待っています。	1 modifica ti aspetta.	1 alteração espera por você.	Czeka 1 zmiana.	На вас чекає 1 зміна.	1 αλλαγή σας περιμένει.
+1 match	1 coincidencia	1 résultat	1 Treffer	1 件一致	1 corrispondenza	1 resultado	1 dopasowanie	1 збіг	1 αποτέλεσμα
+1 plugin updated.	1 complemento actualizado.	1 extension mise à jour.	1 Plugin aktualisiert.	1 個のプラグインを更新しました。	1 plugin aggiornato.	1 plugin atualizado.	Zaktualizowano 1 wtyczkę.	Оновлено 1 плагін.	Ενημερώθηκε 1 πρόσθετο.
+1 replaced	1 reemplazado	1 remplacé	1 ersetzt	1 件置換	1 sostituito	1 substituído	Zastąpiono 1	Замінено 1	1 αντικαταστάθηκε
+1 tool is missing.	Falta 1 herramienta.	1 outil manque.	1 Werkzeug fehlt.	1 個のツールがありません。	Manca 1 strumento.	Falta 1 ferramenta.	Brakuje 1 narzędzia.	Бракує 1 інструмента.	Λείπει 1 εργαλείο.
+15 Minutes	15 minutos	15 minutes	15 Minuten	15 分	15 minuti	15 minutos	15 minut	15 хвилин	15 λεπτά
+2.7" color	2,7" en color	2,7" couleur	2,7" Farbe	2.7インチ カラー	2,7" a colori	2,7" colorida	2,7" kolorowy	2,7" кольоровий	2,7" έγχρωμη
+2.7" color panel, color	Panel de 2,7" en color, en color	Écran couleur 2,7", en couleur	2,7"-Farbbildschirm, farbig	2.7インチ カラーパネル、カラー	Pannello 2,7" a colori, a colori	Tela colorida de 2,7", em cores	Ekran kolorowy 2,7", w kolorze	Кольорова панель 2,7", у кольорі	Έγχρωμη οθόνη 2,7", έγχρωμα
+2.7" color panel, mono	Panel de 2,7" en color, monocromo	Écran couleur 2,7", monochrome	2,7"-Farbbildschirm, einfarbig	2.7インチ カラーパネル、モノクロ	Pannello 2,7" a colori, monocromatico	Tela colorida de 2,7", monocromática	Ekran kolorowy 2,7", monochromatyczny	Кольорова панель 2,7", монохромно	Έγχρωμη οθόνη 2,7", μονόχρωμα
+3.2" large mono	3,2" grande monocromo	3,2" grand monochrome	3,2" groß, einfarbig	3.2インチ 大型モノクロ	3,2" grande monocromatico	3,2" grande monocromática	3,2" duży monochromatyczny	3,2" великий монохромний	3,2" μεγάλη μονόχρωμη
+4.4" mono (the device)	4,4" monocromo (el dispositivo)	4,4" monochrome (l'appareil)	4,4" einfarbig (das Gerät)	4.4インチ モノクロ (デバイス)	4,4" monocromatico (il dispositivo)	4,4" monocromática (o dispositivo)	4,4" monochromatyczny (urządzenie)	4,4" монохромний (пристрій)	4,4" μονόχρωμη (η συσκευή)
+6 Hours	6 horas	6 heures	6 Stunden	6 時間	6 ore	6 horas	6 godzin	6 годин	6 ώρες
+8 MB boards have %1	Las placas de 8 MB tienen %1	Les cartes de 8 Mo ont %1	8-MB-Platinen haben %1	8 MB のボードは %1	Le schede da 8 MB hanno %1	Placas de 8 MB têm %1	Płytki 8 MB mają %1	Плати з 8 МБ мають %1	Οι πλακέτες 8 MB έχουν %1
+< 1 ms	< 1 ms	< 1 ms	< 1 ms	< 1 ms	< 1 ms	< 1 ms	< 1 ms	< 1 мс	< 1 ms
+<b>%1 controls</b>	<b>%1 controles</b>	<b>%1 contrôles</b>	<b>%1 Steuerelemente</b>	<b>%1 個のコントロール</b>	<b>%1 controlli</b>	<b>%1 controles</b>	<b>Kontrolki: %1</b>	<b>Елементів: %1</b>	<b>%1 στοιχεία ελέγχου</b>
+<b>Events</b>	<b>Eventos</b>	<b>Événements</b>	<b>Ereignisse</b>	<b>イベント</b>	<b>Eventi</b>	<b>Eventos</b>	<b>Zdarzenia</b>	<b>Події</b>	<b>Συμβάντα</b>
+<b>Form</b> forms/%1.form	<b>Formulario</b> forms/%1.form	<b>Formulaire</b> forms/%1.form	<b>Formular</b> forms/%1.form	<b>フォーム</b> forms/%1.form	<b>Modulo</b> forms/%1.form	<b>Formulário</b> forms/%1.form	<b>Formularz</b> forms/%1.form	<b>Форма</b> forms/%1.form	<b>Φόρμα</b> forms/%1.form
+A %1 has no "%2". It has: %3.	Un %1 no tiene "%2". Tiene: %3.	Un %1 n'a pas de « %2 ». Il a : %3.	Ein %1 hat kein „%2“. Es hat: %3.	%1 に「%2」はありません。あるもの: %3。	Un %1 non ha "%2". Ha: %3.	Um %1 não tem "%2". Ele tem: %3.	%1 nie ma „%2”. Ma: %3.	%1 не має «%2». Має: %3.	Ένα %1 δεν έχει «%2». Έχει: %3.
+A build is already running.	Ya hay una compilación en marcha.	Une compilation est déjà en cours.	Ein Build läuft bereits.	ビルドは既に実行中です。	È già in corso una compilazione.	Já há uma compilação em andamento.	Budowanie już trwa.	Збирання вже триває.	Μια μεταγλώττιση εκτελείται ήδη.
+A drawing and a timer	Un dibujo y un temporizador	Un dessin et une minuterie	Eine Zeichnung und ein Timer	描画とタイマー	Un disegno e un timer	Um desenho e um timer	Rysunek i minutnik	Малюнок і таймер	Ένα σχέδιο και ένας χρονομετρητής
+A form	Un formulario	Un formulaire	Ein Formular	フォーム	Un modulo	Um formulário	Formularz	Форма	Μια φόρμα
+A form named %1 already exists.	Ya existe un formulario llamado %1.	Un formulaire nommé %1 existe déjà.	Es gibt schon ein Formular namens %1.	%1 という名前のフォームは既にあります。	Esiste già un modulo chiamato %1.	Já existe um formulário chamado %1.	Formularz o nazwie %1 już istnieje.	Форма з назвою %1 уже існує.	Υπάρχει ήδη φόρμα με όνομα %1.
+A fresh copy: %1	Una copia nueva: %1	Une copie neuve : %1	Eine frische Kopie: %1	新しいコピー: %1	Una copia nuova: %1	Uma cópia nova: %1	Świeża kopia: %1	Свіжа копія: %1	Ένα νέο αντίγραφο: %1
+A group of controls from %1	Un grupo de controles de %1	Un groupe de contrôles de %1	Eine Gruppe von Steuerelementen aus %1	%1 のコントロールのグループ	Un gruppo di controlli da %1	Um grupo de controles de %1	Grupa kontrolek z %1	Група елементів з %1	Μια ομάδα στοιχείων ελέγχου από %1
+A list that is kept	Una lista que se guarda	Une liste conservée	Eine Liste, die erhalten bleibt	保存されるリスト	Un elenco che viene conservato	Uma lista que é mantida	Lista, która jest zachowywana	Список, що зберігається	Μια λίστα που διατηρείται
+A plugin for Almanac Studio	Un complemento para Almanac Studio	Une extension pour Almanac Studio	Ein Plugin für Almanac Studio	Almanac Studio のプラグイン	Un plugin per Almanac Studio	Um plugin para o Almanac Studio	Wtyczka do Almanac Studio	Плагін для Almanac Studio	Ένα πρόσθετο για το Almanac Studio
+AI	IA	IA	KI	AI	IA	IA	AI	ШІ	ΤΝ
+AI (%1) changed %2	La IA (%1) cambió %2	L'IA (%1) a modifié %2	KI (%1) hat %2 geändert	AI (%1) が %2 を変更しました	L'IA (%1) ha modificato %2	A IA (%1) alterou %2	AI (%1) zmieniła %2	ШІ (%1) змінив %2	Η ΤΝ (%1) άλλαξε το %2
+AI (%1): %2	IA (%1): %2	IA (%1) : %2	KI (%1): %2	AI (%1): %2	IA (%1): %2	IA (%1): %2	AI (%1): %2	ШІ (%1): %2	ΤΝ (%1): %2
+AI C&hanges	&Cambios de la IA	&Modifications de l'IA	KI-Ä&nderungen	AI の変更(&H)	&Modifiche dell'IA	&Alterações da IA	&Zmiany AI	&Зміни ШІ	&Αλλαγές ΤΝ
+AI Changes	Cambios de la IA	Modifications de l'IA	KI-Änderungen	AI の変更	Modifiche dell'IA	Alterações da IA	Zmiany AI	Зміни ШІ	Αλλαγές ΤΝ
+AI Changes (%1)	Cambios de la IA (%1)	Modifications de l'IA (%1)	KI-Änderungen (%1)	AI の変更 (%1)	Modifiche dell'IA (%1)	Alterações da IA (%1)	Zmiany AI (%1)	Зміни ШІ (%1)	Αλλαγές ΤΝ (%1)
+AI Usage	Uso de la IA	Utilisation de l'IA	KI-Nutzung	AI の使用量	Uso dell'IA	Uso da IA	Użycie AI	Використання ШІ	Χρήση ΤΝ
+AI panel	Panel de IA	Panneau IA	KI-Bereich	AI パネル	Pannello IA	Painel de IA	Panel AI	Панель ШІ	Πλαίσιο ΤΝ
+AI programs can't use Studio: %1	Los programas de IA no pueden usar Studio: %1	Les programmes d'IA ne peuvent pas utiliser Studio : %1	KI-Programme können Studio nicht nutzen: %1	AI プログラムは Studio を使えません: %1	I programmi di IA non possono usare Studio: %1	Programas de IA não podem usar o Studio: %1	Programy AI nie mogą używać Studio: %1	Програми ШІ не можуть використовувати Studio: %1	Τα προγράμματα ΤΝ δεν μπορούν να χρησιμοποιήσουν το Studio: %1
+AI:	IA:	IA :	KI:	AI:	IA:	IA:	AI:	ШІ:	ΤΝ:
+AI: %1	IA: %1	IA : %1	KI: %1	AI: %1	IA: %1	IA: %1	AI: %1	ШІ: %1	ΤΝ: %1
+AI: ready	IA: lista	IA : prête	KI: bereit	AI: 準備完了	IA: pronta	IA: pronta	AI: gotowa	ШІ: готовий	ΤΝ: έτοιμη
+API &token:	&Token de API:	&Jeton d'API :	API-&Token:	API トークン(&T):	&Token API:	&Token de API:	&Token API:	&Токен API:	&Διακριτικό API:
+Accept	Aceptar	Accepter	Annehmen	承認	Accetta	Aceitar	Akceptuj	Прийняти	Αποδοχή
+Accept All	Aceptar todo	Tout accepter	Alle annehmen	すべて承認	Accetta tutto	Aceitar tudo	Akceptuj wszystko	Прийняти все	Αποδοχή όλων
+Accept All (%1)	Aceptar todo (%1)	Tout accepter (%1)	Alle annehmen (%1)	すべて承認 (%1)	Accetta tutto (%1)	Aceitar tudo (%1)	Akceptuj wszystko (%1)	Прийняти все (%1)	Αποδοχή όλων (%1)
+Actual size:	Tamaño real:	Taille réelle :	Tatsächliche Größe:	実寸:	Dimensione reale:	Tamanho real:	Rzeczywisty rozmiar:	Фактичний розмір:	Πραγματικό μέγεθος:
+Add	Añadir	Ajouter	Hinzufügen	追加	Aggiungi	Adicionar	Dodaj	Додати	Προσθήκη
+Add &String Files	Añadir archivos de &textos	Ajouter des fichiers de &textes	&Textdateien hinzufügen	文字列ファイルを追加(&S)	Aggiungi file di &testi	Adicionar arquivos de &textos	Dodaj pliki &tekstów	Додати файли &рядків	Προσθήκη αρχείων &κειμένων
+Add Screen	Añadir pantalla	Ajouter un écran	Bildschirm hinzufügen	画面を追加	Aggiungi schermata	Adicionar tela	Dodaj ekran	Додати екран	Προσθήκη οθόνης
+Add Store	Añadir tienda	Ajouter une boutique	Store hinzufügen	ストアを追加	Aggiungi store	Adicionar loja	Dodaj sklep	Додати крамницю	Προσθήκη καταστήματος
+Add String Files	Añadir archivos de textos	Ajouter des fichiers de textes	Textdateien hinzufügen	文字列ファイルを追加	Aggiungi file di testi	Adicionar arquivos de textos	Dodaj pliki tekstów	Додати файли рядків	Προσθήκη αρχείων κειμένων
+Add an Answer	Añadir una respuesta	Ajouter une réponse	Antwort hinzufügen	応答を追加	Aggiungi una risposta	Adicionar uma resposta	Dodaj odpowiedź	Додати відповідь	Προσθήκη απάντησης
+Add entries to the Problems tab	Añadir entradas a la pestaña Problemas	Ajouter des entrées à l'onglet Problèmes	Einträge im Reiter Probleme hinzufügen	問題タブに項目を追加	Aggiungi voci alla scheda Problemi	Adicionar itens à aba Problemas	Dodaj wpisy do karty Problemy	Додати записи на вкладку «Проблеми»	Προσθήκη στοιχείων στην καρτέλα Προβλήματα
+Add to %1	Añadir a %1	Ajouter à %1	Zu %1 hinzufügen	%1 に追加	Aggiungi a %1	Adicionar a %1	Dodaj do %1	Додати до %1	Προσθήκη στο %1
+Add to the Card	Añadir a la tarjeta	Ajouter à la carte	Zur Karte hinzufügen	カードに追加	Aggiungi alla scheda	Adicionar ao cartão	Dodaj do karty	Додати на картку	Προσθήκη στην κάρτα
+Add...	Añadir...	Ajouter...	Hinzufügen...	追加...	Aggiungi...	Adicionar...	Dodaj...	Додати...	Προσθήκη...
+Added %1 to CMakeLists.txt.	Se añadió %1 a CMakeLists.txt.	%1 ajouté à CMakeLists.txt.	%1 zu CMakeLists.txt hinzugefügt.	%1 を CMakeLists.txt に追加しました。	%1 aggiunto a CMakeLists.txt.	%1 adicionado ao CMakeLists.txt.	Dodano %1 do CMakeLists.txt.	Додано %1 до CMakeLists.txt.	Προστέθηκε το %1 στο CMakeLists.txt.
+Address	Dirección	Adresse	Adresse	アドレス	Indirizzo	Endereço	Adres	Адреса	Διεύθυνση
+After installing something	Tras instalar algo	Après avoir installé quelque chose	Nach einer Installation	何かをインストールした後	Dopo aver installato qualcosa	Depois de instalar algo	Po zainstalowaniu czegoś	Після встановлення чогось	Μετά από μια εγκατάσταση
+Align	Alinear	Aligner	Ausrichten	整列	Allinea	Alinhar	Wyrównaj	Вирівняти	Στοίχιση
+All	Todos	Tous	Alle	すべて	Tutti	Todos	Wszystkie	Усі	Όλα
+Also Build for &RISC-V Devices	Compilar también para dispositivos &RISC-V	Compiler aussi pour les appareils &RISC-V	Auch für &RISC-V-Geräte bauen	RISC-V デバイス向けにもビルド(&R)	Compila anche per dispositivi &RISC-V	Compilar também para dispositivos &RISC-V	Buduj także dla urządzeń &RISC-V	Також збирати для пристроїв &RISC-V	Μεταγλώττιση και για συσκευές &RISC-V
+An AI program	Un programa de IA	Un programme d'IA	Ein KI-Programm	AI プログラム	Un programma di IA	Um programa de IA	Program AI	Програма ШІ	Ένα πρόγραμμα ΤΝ
+Answer From File	Respuesta desde archivo	Réponse depuis un fichier	Antwort aus Datei	ファイルから応答	Risposta da file	Resposta de arquivo	Odpowiedź z pliku	Відповідь з файлу	Απάντηση από αρχείο
+Answer From File...	Respuesta desde archivo...	Réponse depuis un fichier...	Antwort aus Datei...	ファイルから応答...	Risposta da file...	Resposta de arquivo...	Odpowiedź z pliku...	Відповідь з файлу...	Απάντηση από αρχείο...
+Answer file	Archivo de respuesta	Fichier de réponse	Antwortdatei	応答ファイル	File di risposta	Arquivo de resposta	Plik odpowiedzi	Файл відповіді	Αρχείο απάντησης
+App	App	App	App	アプリ	App	App	Aplikacja	Застосунок	Εφαρμογή
+App &Details	&Detalles de la app	&Détails de l'app	App-&Details	アプリの詳細(&D)	&Dettagli dell'app	&Detalhes do app	&Szczegóły aplikacji	&Відомості про застосунок	&Λεπτομέρειες εφαρμογής
+App &Icon	&Icono de la app	&Icône de l'app	App-&Symbol	アプリのアイコン(&I)	&Icona dell'app	Í&cone do app	&Ikona aplikacji	&Значок застосунку	&Εικονίδιο εφαρμογής
+App Details	Detalles de la app	Détails de l'app	App-Details	アプリの詳細	Dettagli dell'app	Detalhes do app	Szczegóły aplikacji	Відомості про застосунок	Λεπτομέρειες εφαρμογής
+App Icon	Icono de la app	Icône de l'app	App-Symbol	アプリのアイコン	Icona dell'app	Ícone do app	Ikona aplikacji	Значок застосунку	Εικονίδιο εφαρμογής
+App Log	Registro de la app	Journal de l'app	App-Protokoll	アプリのログ	Registro dell'app	Log do app	Dziennik aplikacji	Журнал застосунку	Αρχείο καταγραφής εφαρμογής
+App heap	Montón de la app	Tas de l'app	App-Heap	アプリのヒープ	Heap dell'app	Heap do app	Sterta aplikacji	Купа застосунку	Σωρός εφαρμογής
+App output	Salida de la app	Sortie de l'app	App-Ausgabe	アプリの出力	Output dell'app	Saída do app	Wyjście aplikacji	Вивід застосунку	Έξοδος εφαρμογής
+App output only	Solo la salida de la app	Sortie de l'app seulement	Nur App-Ausgabe	アプリの出力のみ	Solo output dell'app	Somente saída do app	Tylko wyjście aplikacji	Лише вивід застосунку	Μόνο έξοδος εφαρμογής
+App packages (*.pda)	Paquetes de app (*.pda)	Paquets d'app (*.pda)	App-Pakete (*.pda)	アプリパッケージ (*.pda)	Pacchetti di app (*.pda)	Pacotes de app (*.pda)	Pakiety aplikacji (*.pda)	Пакети застосунків (*.pda)	Πακέτα εφαρμογών (*.pda)
+App's Folder	Carpeta de la app	Dossier de l'app	App-Ordner	アプリのフォルダー	Cartella dell'app	Pasta do app	Folder aplikacji	Тека застосунку	Φάκελος εφαρμογής
+As Fast as This Computer	Tan rápido como este ordenador	Aussi vite que cet ordinateur	So schnell wie dieser Computer	このコンピューターと同じ速さ	Veloce quanto questo computer	Tão rápido quanto este computador	Tak szybko jak ten komputer	Так швидко, як цей комп'ютер	Τόσο γρήγορα όσο αυτός ο υπολογιστής
+As it is in the last commit.	Como está en el último commit.	Tel qu'il est dans le dernier commit.	Wie im letzten Commit.	前回のコミットの状態。	Com'è nell'ultimo commit.	Como está no último commit.	Tak jak w ostatnim commicie.	Як в останньому коміті.	Όπως είναι στην τελευταία υποβολή.
+Ask AI About This Form...	Preguntar a la IA sobre este formulario...	Demander à l'IA à propos de ce formulaire...	KI zu diesem Formular fragen...	このフォームについて AI に質問...	Chiedi all'IA di questo modulo...	Perguntar à IA sobre este formulário...	Zapytaj AI o ten formularz...	Запитати ШІ про цю форму...	Ερώτηση στην ΤΝ για αυτή τη φόρμα...
+Ask AI...	Preguntar a la IA...	Demander à l'IA...	KI fragen...	AI に質問...	Chiedi all'IA...	Perguntar à IA...	Zapytaj AI...	Запитати ШІ...	Ερώτηση στην ΤΝ...
+Asking %1 for its key...	Pidiendo su clave a %1...	Demande de sa clé à %1...	%1 wird nach seinem Schlüssel gefragt...	%1 に鍵を問い合わせています...	Richiesta della chiave a %1...	Pedindo a chave a %1...	Pytanie %1 o klucz...	Запит ключа в %1...	Ζητείται το κλειδί από το %1...
+Asking GitHub...	Preguntando a GitHub...	Demande à GitHub...	GitHub wird gefragt...	GitHub に問い合わせています...	Richiesta a GitHub...	Perguntando ao GitHub...	Pytanie GitHub...	Запит до GitHub...	Ερώτηση στο GitHub...
+Asking the server...	Preguntando al servidor...	Demande au serveur...	Server wird gefragt...	サーバーに問い合わせています...	Richiesta al server...	Perguntando ao servidor...	Pytanie serwera...	Запит до сервера...	Ερώτηση στον διακομιστή...
+Asking the store...	Preguntando a la tienda...	Demande à la boutique...	Store wird gefragt...	ストアに問い合わせています...	Richiesta allo store...	Perguntando à loja...	Pytanie sklepu...	Запит до крамниці...	Ερώτηση στο κατάστημα...
+At start:	Al iniciar:	Au démarrage :	Beim Start:	起動時:	All'avvio:	Ao iniciar:	Przy starcie:	Під час запуску:	Κατά την έναρξη:
+Audio	Audio	Audio	Audio	オーディオ	Audio	Áudio	Dźwięk	Аудіо	Ήχος
+Author:	Autor:	Auteur :	Autor:	作者:	Autore:	Autor:	Autor:	Автор:	Δημιουργός:
+Back	Atrás	Retour	Zurück	戻る	Indietro	Voltar	Wstecz	Назад	Πίσω
+Back in Range	De nuevo en alcance	De nouveau à portée	Wieder in Reichweite	範囲内に戻る	Di nuovo in portata	De volta ao alcance	Znów w zasięgu	Знову в зоні досяжності	Ξανά εντός εμβέλειας
+Back to Projects	Volver a los proyectos	Retour aux projets	Zurück zu den Projekten	プロジェクトに戻る	Torna ai progetti	Voltar aos projetos	Wróć do projektów	Назад до проєктів	Πίσω στα έργα
+Background run, %1	Ejecución en segundo plano, %1	Exécution en arrière-plan, %1	Hintergrundlauf, %1	バックグラウンド実行、%1	Esecuzione in background, %1	Execução em segundo plano, %1	Uruchomienie w tle, %1	Запуск у фоні, %1	Εκτέλεση στο παρασκήνιο, %1
+Background:	Fondo:	Arrière-plan :	Hintergrund:	背景:	Sfondo:	Plano de fundo:	Tło:	Тло:	Φόντο:
+Battery	Batería	Batterie	Akku	バッテリー	Batteria	Bateria	Bateria	Батарея	Μπαταρία
+Battery...	Batería...	Batterie...	Akku...	バッテリー...	Batteria...	Bateria...	Bateria...	Батарея...	Μπαταρία...
+Beats a minute:	Pulsaciones por minuto:	Battements par minute :	Schläge pro Minute:	1 分あたりの拍数:	Battiti al minuto:	Batidas por minuto:	Uderzeń na minutę:	Ударів на хвилину:	Παλμοί ανά λεπτό:
+Bitmap	Mapa de bits	Bitmap	Bitmap	ビットマップ	Bitmap	Bitmap	Bitmapa	Растр	Bitmap
+Bitmap height	Alto del mapa de bits	Hauteur du bitmap	Bitmap-Höhe	ビットマップの高さ	Altezza della bitmap	Altura do bitmap	Wysokość bitmapy	Висота растра	Ύψος bitmap
+Bitmap width	Ancho del mapa de bits	Largeur du bitmap	Bitmap-Breite	ビットマップの幅	Larghezza della bitmap	Largura do bitmap	Szerokość bitmapy	Ширина растра	Πλάτος bitmap
+Blink	Parpadeo	Clignoter	Blinken	点滅	Lampeggio	Piscar	Miganie	Блимання	Αναβόσβημα
+Bluetooth Headphones Away	Auriculares Bluetooth lejos	Écouteurs Bluetooth éloignés	Bluetooth-Kopfhörer weg	Bluetooth ヘッドホンが離れる	Cuffie Bluetooth lontane	Fones Bluetooth longe	Słuchawki Bluetooth daleko	Bluetooth-навушники далеко	Ακουστικά Bluetooth μακριά
+Bluetooth Headphones Nearby	Auriculares Bluetooth cerca	Écouteurs Bluetooth à proximité	Bluetooth-Kopfhörer in der Nähe	Bluetooth ヘッドホンが近くに	Cuffie Bluetooth vicine	Fones Bluetooth perto	Słuchawki Bluetooth w pobliżu	Bluetooth-навушники поруч	Ακουστικά Bluetooth κοντά
+Bluetooth:	Bluetooth:	Bluetooth :	Bluetooth:	Bluetooth:	Bluetooth:	Bluetooth:	Bluetooth:	Bluetooth:	Bluetooth:
+Bottom	Abajo	Bas	Unten	下	In basso	Embaixo	Dół	Низ	Κάτω
+Bottom Edges	Bordes inferiores	Bords inférieurs	Unterkanten	下端	Bordi inferiori	Bordas inferiores	Dolne krawędzie	Нижні краї	Κάτω άκρες
+Bottom edge	Borde inferior	Bord inférieur	Unterkante	下端	Bordo inferiore	Borda inferior	Dolna krawędź	Нижній край	Κάτω άκρη
+Branch %1, pushed to %2.	Rama %1, enviada a %2.	Branche %1, poussée vers %2.	Zweig %1, gepusht nach %2.	ブランチ %1、%2 にプッシュ済み。	Ramo %1, inviato a %2.	Branch %1, enviado para %2.	Gałąź %1, wypchnięta do %2.	Гілка %1, надіслано до %2.	Κλάδος %1, στάλθηκε στο %2.
+Branch: %1	Rama: %1	Branche : %1	Zweig: %1	ブランチ: %1	Ramo: %1	Branch: %1	Gałąź: %1	Гілка: %1	Κλάδος: %1
+Bring It Back	Recuperarlo	Le récupérer	Zurückholen	元に戻す	Recuperalo	Recuperar	Przywróć	Повернути	Επαναφορά
+Browse	Explorar	Parcourir	Durchsuchen	参照	Sfoglia	Navegar	Przeglądaj	Огляд	Περιήγηση
+Browse...	Examinar...	Parcourir...	Durchsuchen...	参照...	Sfoglia...	Procurar...	Przeglądaj...	Огляд...	Αναζήτηση...
+Build	Compilar	Compiler	Bauen	ビルド	Compila	Compilar	Buduj	Зібрати	Μεταγλώττιση
+Build Tools	Herramientas de compilación	Outils de compilation	Build-Werkzeuge	ビルドツール	Strumenti di compilazione	Ferramentas de compilação	Narzędzia budowania	Інструменти збирання	Εργαλεία μεταγλώττισης
+Build stopped.	Compilación detenida.	Compilation arrêtée.	Build angehalten.	ビルドを停止しました。	Compilazione interrotta.	Compilação interrompida.	Budowanie przerwane.	Збирання зупинено.	Η μεταγλώττιση σταμάτησε.
+Building %1 for the device...	Compilando %1 para el dispositivo...	Compilation de %1 pour l'appareil...	%1 wird für das Gerät gebaut...	デバイス向けに %1 をビルド中...	Compilazione di %1 per il dispositivo...	Compilando %1 para o dispositivo...	Budowanie %1 dla urządzenia...	Збирання %1 для пристрою...	Μεταγλώττιση του %1 για τη συσκευή...
+Building %1 for the simulator...	Compilando %1 para el simulador...	Compilation de %1 pour le simulateur...	%1 wird für den Simulator gebaut...	シミュレーター向けに %1 をビルド中...	Compilazione di %1 per il simulatore...	Compilando %1 para o simulador...	Budowanie %1 dla symulatora...	Збирання %1 для симулятора...	Μεταγλώττιση του %1 για τον προσομοιωτή...
+Building...	Compilando...	Compilation...	Wird gebaut...	ビルド中...	Compilazione...	Compilando...	Budowanie...	Збирання...	Μεταγλώττιση...
+Built into it:	Incorporado:	Intégré :	Eingebaut:	内蔵:	Integrato:	Embutido:	Wbudowane:	Вбудовано:	Ενσωματωμένα:
+Built.	Compilado.	Compilé.	Gebaut.	ビルドしました。	Compilato.	Compilado.	Zbudowano.	Зібрано.	Μεταγλωττίστηκε.
+Button	Botón	Bouton	Schaltfläche	ボタン	Pulsante	Botão	Przycisk	Кнопка	Κουμπί
+By %1, from %2, %3	De %1, desde %2, %3	Par %1, depuis %2, %3	Von %1, aus %2, %3	作者 %1、%2 より、%3	Di %1, da %2, %3	Por %1, de %2, %3	Autor %1, z %2, %3	Від %1, з %2, %3	Από %1, από %2, %3
+C (native)	C (nativo)	C (natif)	C (nativ)	C (ネイティブ)	C (nativo)	C (nativo)	C (natywny)	C (нативний)	C (εγγενές)
+C apps need CMake.	Las apps en C necesitan CMake.	Les apps C ont besoin de CMake.	C-Apps brauchen CMake.	C アプリには CMake が必要です。	Le app in C richiedono CMake.	Apps em C precisam do CMake.	Aplikacje w C wymagają CMake.	Застосункам на C потрібен CMake.	Οι εφαρμογές C χρειάζονται CMake.
+C apps: Format Document	Apps en C: Formatear documento	Apps C : Mettre en forme le document	C-Apps: Dokument formatieren	C アプリ: ドキュメントを整形	App in C: Formatta documento	Apps em C: Formatar documento	Aplikacje w C: Formatuj dokument	Застосунки на C: Форматувати документ	Εφαρμογές C: Μορφοποίηση εγγράφου
+C apps: builds them	Apps en C: las compila	Apps C : les compile	C-Apps: baut sie	C アプリ: ビルドします	App in C: le compila	Apps em C: compila-os	Aplikacje w C: buduje je	Застосунки на C: збирає їх	Εφαρμογές C: τις μεταγλωττίζει
+C compiler	Compilador de C	Compilateur C	C-Compiler	C コンパイラ	Compilatore C	Compilador C	Kompilator C	Компілятор C	Μεταγλωττιστής C
+C&heck	&Comprobar	&Vérifier	&Prüfen	確認(&H)	&Controlla	&Verificar	&Sprawdź	&Перевірити	&Έλεγχος
+Camera	Cámara	Caméra	Kamera	カメラ	Fotocamera	Câmera	Kamera	Камера	Κάμερα
+Can use	Puede usar	Peut utiliser	Kann nutzen	使用可能	Può usare	Pode usar	Może używać	Може використовувати	Μπορεί να χρησιμοποιεί
+Cancel the Merge	Cancelar la fusión	Annuler la fusion	Zusammenführung abbrechen	マージを中止	Annulla l'unione	Cancelar a mesclagem	Anuluj scalanie	Скасувати злиття	Ακύρωση συγχώνευσης
+Cannot copy %1.	No se puede copiar %1.	Impossible de copier %1.	%1 kann nicht kopiert werden.	%1 をコピーできません。	Impossibile copiare %1.	Não é possível copiar %1.	Nie można skopiować %1.	Не вдається скопіювати %1.	Δεν είναι δυνατή η αντιγραφή του %1.
+Cannot make %1.	No se puede crear %1.	Impossible de créer %1.	%1 kann nicht angelegt werden.	%1 を作成できません。	Impossibile creare %1.	Não é possível criar %1.	Nie można utworzyć %1.	Не вдається створити %1.	Δεν είναι δυνατή η δημιουργία του %1.
+Cannot make the folder %1	No se puede crear la carpeta %1	Impossible de créer le dossier %1	Der Ordner %1 kann nicht angelegt werden	フォルダー %1 を作成できません	Impossibile creare la cartella %1	Não é possível criar a pasta %1	Nie można utworzyć folderu %1	Не вдається створити теку %1	Δεν είναι δυνατή η δημιουργία του φακέλου %1
+Cannot make the folder %1.	No se puede crear la carpeta %1.	Impossible de créer le dossier %1.	Der Ordner %1 kann nicht angelegt werden.	フォルダー %1 を作成できません。	Impossibile creare la cartella %1.	Não é possível criar a pasta %1.	Nie można utworzyć folderu %1.	Не вдається створити теку %1.	Δεν είναι δυνατή η δημιουργία του φακέλου %1.
+Cannot move %1 to the trash.	No se puede mover %1 a la papelera.	Impossible de mettre %1 à la corbeille.	%1 kann nicht in den Papierkorb verschoben werden.	%1 をごみ箱に移せません。	Impossibile spostare %1 nel cestino.	Não é possível mover %1 para a lixeira.	Nie można przenieść %1 do kosza.	Не вдається перемістити %1 у смітник.	Δεν είναι δυνατή η μεταφορά του %1 στον κάδο.
+Cannot open %1.	No se puede abrir %1.	Impossible d'ouvrir %1.	%1 kann nicht geöffnet werden.	%1 を開けません。	Impossibile aprire %1.	Não é possível abrir %1.	Nie można otworzyć %1.	Не вдається відкрити %1.	Δεν είναι δυνατό το άνοιγμα του %1.
+Cannot open a terminal: %1	No se puede abrir un terminal: %1	Impossible d'ouvrir un terminal : %1	Terminal kann nicht geöffnet werden: %1	ターミナルを開けません: %1	Impossibile aprire un terminale: %1	Não é possível abrir um terminal: %1	Nie można otworzyć terminala: %1	Не вдається відкрити термінал: %1	Δεν είναι δυνατό το άνοιγμα τερματικού: %1
+Cannot read %1.	No se puede leer %1.	Impossible de lire %1.	%1 kann nicht gelesen werden.	%1 を読み込めません。	Impossibile leggere %1.	Não é possível ler %1.	Nie można odczytać %1.	Не вдається прочитати %1.	Δεν είναι δυνατή η ανάγνωση του %1.
+Cannot rename %1.	No se puede cambiar el nombre de %1.	Impossible de renommer %1.	%1 kann nicht umbenannt werden.	%1 の名前を変更できません。	Impossibile rinominare %1.	Não é possível renomear %1.	Nie można zmienić nazwy %1.	Не вдається перейменувати %1.	Δεν είναι δυνατή η μετονομασία του %1.
+Cannot save %1.	No se puede guardar %1.	Impossible d'enregistrer %1.	%1 kann nicht gespeichert werden.	%1 を保存できません。	Impossibile salvare %1.	Não é possível salvar %1.	Nie można zapisać %1.	Не вдається зберегти %1.	Δεν είναι δυνατή η αποθήκευση του %1.
+Cannot start the build (sh).	No se puede iniciar la compilación (sh).	Impossible de lancer la compilation (sh).	Der Build kann nicht gestartet werden (sh).	ビルドを開始できません (sh)。	Impossibile avviare la compilazione (sh).	Não é possível iniciar a compilação (sh).	Nie można rozpocząć budowania (sh).	Не вдається почати збирання (sh).	Δεν είναι δυνατή η έναρξη μεταγλώττισης (sh).
+Cannot write %1.	No se puede escribir %1.	Impossible d'écrire %1.	%1 kann nicht geschrieben werden.	%1 を書き込めません。	Impossibile scrivere %1.	Não é possível gravar %1.	Nie można zapisać %1.	Не вдається записати %1.	Δεν είναι δυνατή η εγγραφή του %1.
+Cannot write %1: %2	No se puede escribir %1: %2	Impossible d'écrire %1 : %2	%1 kann nicht geschrieben werden: %2	%1 を書き込めません: %2	Impossibile scrivere %1: %2	Não é possível gravar %1: %2	Nie można zapisać %1: %2	Не вдається записати %1: %2	Δεν είναι δυνατή η εγγραφή του %1: %2
+Card	Tarjeta	Carte	Karte	カード	Scheda	Cartão	Karta	Картка	Κάρτα
+Categories:	Categorías:	Catégories :	Kategorien:	カテゴリー:	Categorie:	Categorias:	Kategorie:	Категорії:	Κατηγορίες:
+Cell function	Función de celda	Fonction de cellule	Zellfunktion	セル関数	Funzione cella	Função de célula	Funkcja komórki	Функція клітинки	Συνάρτηση κελιού
+Cellular	Móvil	Cellulaire	Mobilfunk	携帯通信	Rete cellulare	Celular	Sieć komórkowa	Мобільний зв'язок	Κινητό δίκτυο
+Centre	Centro	Centre	Mitte	中央	Centro	Centro	Środek	Центр	Κέντρο
+Centres (Across)	Centros (horizontal)	Centres (horizontal)	Mitten (waagerecht)	中央 (横方向)	Centri (orizzontale)	Centros (horizontal)	Środki (w poziomie)	Центри (по горизонталі)	Κέντρα (οριζόντια)
+Change %1, %2 (+%3 -%4): %5.	Cambio %1, %2 (+%3 -%4): %5.	Modification %1, %2 (+%3 -%4) : %5.	Änderung %1, %2 (+%3 -%4): %5.	変更 %1、%2 (+%3 -%4): %5。	Modifica %1, %2 (+%3 -%4): %5.	Alteração %1, %2 (+%3 -%4): %5.	Zmiana %1, %2 (+%3 -%4): %5.	Зміна %1, %2 (+%3 -%4): %5.	Αλλαγή %1, %2 (+%3 -%4): %5.
+Change a file	Cambiar un archivo	Modifier un fichier	Eine Datei ändern	ファイルを変更	Modifica un file	Alterar um arquivo	Zmień plik	Змінити файл	Αλλαγή αρχείου
+Change a form	Cambiar un formulario	Modifier un formulaire	Ein Formular ändern	フォームを変更	Modifica un modulo	Alterar um formulário	Zmień formularz	Змінити форму	Αλλαγή φόρμας
+Changes	Cambios	Modifications	Änderungen	変更	Modifiche	Alterações	Zmiany	Зміни	Αλλαγές
+Changes (%1)	Cambios (%1)	Modifications (%1)	Änderungen (%1)	変更 (%1)	Modifiche (%1)	Alterações (%1)	Zmiany (%1)	Зміни (%1)	Αλλαγές (%1)
+Charging Pad	Base de carga	Socle de charge	Ladepad	充電パッド	Base di ricarica	Base de carregamento	Ładowarka indukcyjna	Зарядна панель	Βάση φόρτισης
+Chart	Gráfico	Graphique	Diagramm	グラフ	Grafico	Gráfico	Wykres	Діаграма	Γράφημα
+Chats	Conversaciones	Discussions	Chats	チャット	Chat	Conversas	Rozmowy	Чати	Συνομιλίες
+Check &Again	Comprobar de &nuevo	&Revérifier	Erneut &prüfen	再確認(&A)	Controlla di &nuovo	Verificar &novamente	Sprawdź &ponownie	Перевірити &знову	&Νέος έλεγχος
+Check Screen	Comprobar pantalla	Vérifier l'écran	Bildschirm prüfen	画面を確認	Controlla schermata	Verificar tela	Sprawdź ekran	Перевірити екран	Έλεγχος οθόνης
+Check Syntax	Comprobar sintaxis	Vérifier la syntaxe	Syntax prüfen	構文を確認	Controlla sintassi	Verificar sintaxe	Sprawdź składnię	Перевірити синтаксис	Έλεγχος σύνταξης
+Check box	Casilla	Case à cocher	Kontrollkästchen	チェックボックス	Casella di controllo	Caixa de seleção	Pole wyboru	Прапорець	Πλαίσιο ελέγχου
+Checking...	Comprobando...	Vérification...	Wird geprüft...	確認中...	Controllo...	Verificando...	Sprawdzanie...	Перевірка...	Έλεγχος...
+Choices (combo, suggest)	Opciones (combo, sugerencia)	Choix (combo, suggestion)	Auswahl (Kombi, Vorschlag)	選択肢 (コンボ、候補)	Scelte (combo, suggerimento)	Opções (combo, sugestão)	Wybory (combo, podpowiedź)	Варіанти (комбо, підказка)	Επιλογές (combo, πρόταση)
+Choose a folder for it.	Elige una carpeta para él.	Choisissez-lui un dossier.	Wählen Sie einen Ordner dafür.	フォルダーを選んでください。	Scegli una cartella.	Escolha uma pasta para ele.	Wybierz dla niego folder.	Виберіть для нього теку.	Επιλέξτε φάκελο.
+Choose the files to commit.	Elige los archivos para el commit.	Choisissez les fichiers à valider.	Wählen Sie die Dateien für den Commit.	コミットするファイルを選んでください。	Scegli i file da inviare nel commit.	Escolha os arquivos do commit.	Wybierz pliki do commita.	Виберіть файли для коміту.	Επιλέξτε τα αρχεία για υποβολή.
+Chosen tab	Pestaña elegida	Onglet choisi	Gewählter Reiter	選択したタブ	Scheda scelta	Aba escolhida	Wybrana karta	Вибрана вкладка	Επιλεγμένη καρτέλα
+Clear	Borrar	Effacer	Leeren	クリア	Cancella	Limpar	Wyczyść	Очистити	Καθαρισμός
+Clear Scrollback	Borrar historial	Effacer l'historique	Verlauf leeren	スクロールバックを消去	Cancella cronologia	Limpar histórico	Wyczyść historię	Очистити прокрутку	Καθαρισμός ιστορικού
+Click a match to go to it.	Haz clic en una coincidencia para ir a ella.	Cliquez sur un résultat pour y aller.	Klicken Sie auf einen Treffer, um hinzugehen.	一致をクリックすると移動します。	Fai clic su una corrispondenza per andarci.	Clique em um resultado para ir até ele.	Kliknij dopasowanie, aby do niego przejść.	Клацніть збіг, щоб перейти до нього.	Κάντε κλικ σε ένα αποτέλεσμα για μετάβαση.
+Click a problem to go to it.	Haz clic en un problema para ir a él.	Cliquez sur un problème pour y aller.	Klicken Sie auf ein Problem, um hinzugehen.	問題をクリックすると移動します。	Fai clic su un problema per andarci.	Clique em um problema para ir até ele.	Kliknij problem, aby do niego przejść.	Клацніть проблему, щоб перейти до неї.	Κάντε κλικ σε ένα πρόβλημα για μετάβαση.
+Click to look back at it	Haz clic para volver a verlo	Cliquez pour le revoir	Klicken, um es noch einmal anzusehen	クリックして振り返る	Fai clic per rivederlo	Clique para revê-lo	Kliknij, aby do niego wrócić	Клацніть, щоб переглянути	Κάντε κλικ για να το ξαναδείτε
+Close	Cerrar	Fermer	Schließen	閉じる	Chiudi	Fechar	Zamknij	Закрити	Κλείσιμο
+Close (Esc)	Cerrar (Esc)	Fermer (Échap)	Schließen (Esc)	閉じる (Esc)	Chiudi (Esc)	Fechar (Esc)	Zamknij (Esc)	Закрити (Esc)	Κλείσιμο (Esc)
+Code	Código	Code	Code	コード	Codice	Código	Kod	Код	Κώδικας
+Code help stopped: %1	La ayuda de código se detuvo: %1	L'aide au code s'est arrêtée : %1	Code-Hilfe angehalten: %1	コード支援が停止しました: %1	L'aiuto al codice si è fermato: %1	A ajuda de código parou: %1	Pomoc w kodzie zatrzymana: %1	Допомога з кодом зупинилася: %1	Η βοήθεια κώδικα σταμάτησε: %1
+Code: %1	Código: %1	Code : %1	Code: %1	コード: %1	Codice: %1	Código: %1	Kod: %1	Код: %1	Κώδικας: %1
+Color	Color	Couleur	Farbe	カラー	Colore	Cor	Kolor	Колір	Χρώμα
+Colour (0 black .. 7 white)	Color (0 negro .. 7 blanco)	Couleur (0 noir .. 7 blanc)	Farbe (0 schwarz .. 7 weiß)	色 (0 黒 .. 7 白)	Colore (0 nero .. 7 bianco)	Cor (0 preto .. 7 branco)	Kolor (0 czarny .. 7 biały)	Колір (0 чорний .. 7 білий)	Χρώμα (0 μαύρο .. 7 λευκό)
+Colour swatches	Muestras de color	Nuancier	Farbfelder	カラースウォッチ	Campioni di colore	Amostras de cor	Próbki kolorów	Зразки кольорів	Δείγματα χρωμάτων
+Column titles	Títulos de columna	Titres de colonne	Spaltentitel	列見出し	Titoli delle colonne	Títulos das colunas	Tytuły kolumn	Заголовки стовпців	Τίτλοι στηλών
+Columns	Columnas	Colonnes	Spalten	列	Colonne	Colunas	Kolumny	Стовпці	Στήλες
+Commit	Commit	Valider	Commit	コミット	Commit	Commit	Commit	Коміт	Υποβολή
+Commit the Merge	Hacer commit de la fusión	Valider la fusion	Zusammenführung committen	マージをコミット	Commit dell'unione	Fazer commit da mesclagem	Zatwierdź scalanie	Закомітити злиття	Υποβολή συγχώνευσης
+Committed.	Commit hecho.	Validé.	Committet.	コミットしました。	Commit eseguito.	Commit feito.	Zatwierdzono.	Закомічено.	Υποβλήθηκε.
+Committing...	Haciendo commit...	Validation...	Commit läuft...	コミット中...	Commit in corso...	Fazendo commit...	Zatwierdzanie...	Коміт...	Υποβολή...
+Compare Pictures...	Comparar imágenes...	Comparer les images...	Bilder vergleichen...	画像を比較...	Confronta immagini...	Comparar imagens...	Porównaj obrazy...	Порівняти зображення...	Σύγκριση εικόνων...
+Compare Pictures: %1	Comparar imágenes: %1	Comparer les images : %1	Bilder vergleichen: %1	画像を比較: %1	Confronta immagini: %1	Comparar imagens: %1	Porównaj obrazy: %1	Порівняти зображення: %1	Σύγκριση εικόνων: %1
+Connected through MCP: %1	Conectado por MCP: %1	Connecté par MCP : %1	Über MCP verbunden: %1	MCP で接続: %1	Connesso tramite MCP: %1	Conectado via MCP: %1	Połączono przez MCP: %1	Під'єднано через MCP: %1	Συνδέθηκε μέσω MCP: %1
+Continue	Continuar	Continuer	Fortsetzen	続行	Continua	Continuar	Kontynuuj	Продовжити	Συνέχεια
+Controls	Controles	Contrôles	Steuerelemente	コントロール	Controlli	Controles	Kontrolki	Елементи керування	Στοιχεία ελέγχου
+Copied %1 to the card's %2.	Se copió %1 en %2 de la tarjeta.	%1 copié dans %2 de la carte.	%1 nach %2 auf der Karte kopiert.	%1 をカードの %2 にコピーしました。	%1 copiato in %2 della scheda.	%1 copiado para %2 do cartão.	Skopiowano %1 do %2 na karcie.	Скопійовано %1 до %2 на картці.	Το %1 αντιγράφηκε στο %2 της κάρτας.
+Copy	Copiar	Copier	Kopieren	コピー	Copia	Copiar	Kopiuj	Копіювати	Αντιγραφή
+Copy Again	Copiar de nuevo	Recopier	Erneut kopieren	再コピー	Copia di nuovo	Copiar novamente	Kopiuj ponownie	Копіювати знову	Νέα αντιγραφή
+Copy Path	Copiar ruta	Copier le chemin	Pfad kopieren	パスをコピー	Copia percorso	Copiar caminho	Kopiuj ścieżkę	Копіювати шлях	Αντιγραφή διαδρομής
+Could not look: %1	No se pudo buscar: %1	Impossible de vérifier : %1	Konnte nicht nachsehen: %1	確認できませんでした: %1	Impossibile controllare: %1	Não foi possível verificar: %1	Nie udało się sprawdzić: %1	Не вдалося перевірити: %1	Δεν ήταν δυνατός ο έλεγχος: %1
+Could not reach the store: %1	No se pudo contactar con la tienda: %1	Impossible de joindre la boutique : %1	Store nicht erreichbar: %1	ストアに接続できませんでした: %1	Impossibile raggiungere lo store: %1	Não foi possível acessar a loja: %1	Nie udało się połączyć ze sklepem: %1	Не вдалося зв'язатися з крамницею: %1	Δεν ήταν δυνατή η πρόσβαση στο κατάστημα: %1
+Could not read %1.	No se pudo leer %1.	Impossible de lire %1.	%1 konnte nicht gelesen werden.	%1 を読み込めませんでした。	Impossibile leggere %1.	Não foi possível ler %1.	Nie udało się odczytać %1.	Не вдалося прочитати %1.	Δεν ήταν δυνατή η ανάγνωση του %1.
+Could not save %1.	No se pudo guardar %1.	Impossible d'enregistrer %1.	%1 konnte nicht gespeichert werden.	%1 を保存できませんでした。	Impossibile salvare %1.	Não foi possível salvar %1.	Nie udało się zapisać %1.	Не вдалося зберегти %1.	Δεν ήταν δυνατή η αποθήκευση του %1.
+Countdown	Cuenta atrás	Compte à rebours	Countdown	カウントダウン	Conto alla rovescia	Contagem regressiva	Odliczanie	Зворотний відлік	Αντίστροφη μέτρηση
+Create	Crear	Créer	Erstellen	作成	Crea	Criar	Utwórz	Створити	Δημιουργία
+Dark	Oscuro	Sombre	Dunkel	ダーク	Scuro	Escuro	Ciemny	Темна	Σκούρο
+Date selector	Selector de fecha	Sélecteur de date	Datumsauswahl	日付選択	Selettore data	Seletor de data	Wybór daty	Вибір дати	Επιλογέας ημερομηνίας
+Day chosen	Día elegido	Jour choisi	Gewählter Tag	選択した日	Giorno scelto	Dia escolhido	Wybrany dzień	Вибраний день	Επιλεγμένη ημέρα
+De&bug	&Depurar	&Débogage	&Debuggen	デバッグ(&B)	&Debug	&Depurar	&Debugowanie	&Налагодження	&Αποσφαλμάτωση
+Debugger	Depurador	Débogueur	Debugger	デバッガー	Debugger	Depurador	Debugger	Налагоджувач	Αποσφαλματωτής
+Decline	Rechazar	Refuser	Ablehnen	拒否	Rifiuta	Recusar	Odrzuć	Відхилити	Απόρριψη
+Delete	Borrar	Supprimer	Löschen	削除	Elimina	Excluir	Usuń	Видалити	Διαγραφή
+Delete %1 from the card?	¿Borrar %1 de la tarjeta?	Supprimer %1 de la carte ?	%1 von der Karte löschen?	カードから %1 を削除しますか?	Eliminare %1 dalla scheda?	Excluir %1 do cartão?	Usunąć %1 z karty?	Видалити %1 з картки?	Διαγραφή του %1 από την κάρτα;
+Delete All Kept Chats	Borrar todas las conversaciones guardadas	Supprimer toutes les discussions conservées	Alle behaltenen Chats löschen	保存したチャットをすべて削除	Elimina tutte le chat conservate	Excluir todas as conversas guardadas	Usuń wszystkie zachowane rozmowy	Видалити всі збережені чати	Διαγραφή όλων των αποθηκευμένων συνομιλιών
+Delete All Kept Chats...	Borrar todas las conversaciones guardadas...	Supprimer toutes les discussions conservées...	Alle behaltenen Chats löschen...	保存したチャットをすべて削除...	Elimina tutte le chat conservate...	Excluir todas as conversas guardadas...	Usuń wszystkie zachowane rozmowy...	Видалити всі збережені чати...	Διαγραφή όλων των αποθηκευμένων συνομιλιών...
+Delete Test	Borrar prueba	Supprimer le test	Test löschen	テストを削除	Elimina test	Excluir teste	Usuń test	Видалити тест	Διαγραφή δοκιμής
+Delete Test...	Borrar prueba...	Supprimer le test...	Test löschen...	テストを削除...	Elimina test...	Excluir teste...	Usuń test...	Видалити тест...	Διαγραφή δοκιμής...
+Delete This Chat	Borrar esta conversación	Supprimer cette discussion	Diesen Chat löschen	このチャットを削除	Elimina questa chat	Excluir esta conversa	Usuń tę rozmowę	Видалити цей чат	Διαγραφή αυτής της συνομιλίας
+Design	Diseño	Conception	Entwurf	デザイン	Progettazione	Design	Projekt	Дизайн	Σχεδίαση
+Desktop syncs:	Desktop sincroniza:	Desktop synchronise :	Desktop synchronisiert:	Desktop の同期:	Desktop sincronizza:	O Desktop sincroniza:	Desktop synchronizuje:	Desktop синхронізує:	Το Desktop συγχρονίζει:
+Details (side 2)	Detalles (lado 2)	Détails (côté 2)	Details (Seite 2)	詳細 (サイド 2)	Dettagli (lato 2)	Detalhes (lado 2)	Szczegóły (strona 2)	Подробиці (бік 2)	Λεπτομέρειες (πλευρά 2)
+Details side	Lado de detalles	Côté détails	Detailseite	詳細側	Lato dettagli	Lado de detalhes	Strona szczegółów	Бік подробиць	Πλευρά λεπτομερειών
+Device	Dispositivo	Appareil	Gerät	デバイス	Dispositivo	Dispositivo	Urządzenie	Пристрій	Συσκευή
+Device Calls	Llamadas al dispositivo	Appels à l'appareil	Geräteaufrufe	デバイス呼び出し	Chiamate al dispositivo	Chamadas ao dispositivo	Wywołania urządzenia	Виклики пристрою	Κλήσεις συσκευής
+Device Profile	Perfil del dispositivo	Profil d'appareil	Geräteprofil	デバイスプロファイル	Profilo del dispositivo	Perfil do dispositivo	Profil urządzenia	Профіль пристрою	Προφίλ συσκευής
+Device Shell	Terminal del dispositivo	Shell de l'appareil	Geräte-Shell	デバイスシェル	Shell del dispositivo	Shell do dispositivo	Powłoka urządzenia	Оболонка пристрою	Κέλυφος συσκευής
+Device parts:	Piezas del dispositivo:	Composants de l'appareil :	Gerätebauteile:	デバイスの部品:	Componenti del dispositivo:	Peças do dispositivo:	Części urządzenia:	Деталі пристрою:	Εξαρτήματα συσκευής:
+Device speed: %1	Velocidad del dispositivo: %1	Vitesse de l'appareil : %1	Gerätegeschwindigkeit: %1	デバイスの速度: %1	Velocità del dispositivo: %1	Velocidade do dispositivo: %1	Szybkość urządzenia: %1	Швидкість пристрою: %1	Ταχύτητα συσκευής: %1
+Different pixels	Píxeles distintos	Pixels différents	Abweichende Pixel	異なるピクセル	Pixel diversi	Pixels diferentes	Różne piksele	Різні пікселі	Διαφορετικά εικονοστοιχεία
+Discard the Change	Descartar el cambio	Abandonner la modification	Änderung verwerfen	変更を破棄	Scarta la modifica	Descartar a alteração	Odrzuć zmianę	Відкинути зміну	Απόρριψη αλλαγής
+Discard the Change...	Descartar el cambio...	Abandonner la modification...	Änderung verwerfen...	変更を破棄...	Scarta la modifica...	Descartar a alteração...	Odrzuć zmianę...	Відкинути зміну...	Απόρριψη αλλαγής...
+Display	Pantalla	Écran	Anzeige	ディスプレイ	Display	Tela	Wyświetlacz	Дисплей	Οθόνη
+Do It for Me	Hazlo por mí	Faites-le pour moi	Für mich erledigen	代わりにやって	Fallo per me	Faça por mim	Zrób to za mnie	Зробити за мене	Κάν' το για μένα
+Down	Abajo	Bas	Runter	下	Giù	Para baixo	W dół	Вниз	Κάτω
+Drag	Arrastrar	Glisser	Ziehen	ドラッグ	Trascina	Arrastar	Przeciągnij	Перетягнути	Σύρσιμο
+Drag (%1 moves)	Arrastrar (%1 movimientos)	Glisser (%1 mouvements)	Ziehen (%1 Bewegungen)	ドラッグ (%1 回の移動)	Trascina (%1 movimenti)	Arrastar (%1 movimentos)	Przeciągnij (%1 ruchów)	Перетягнути (%1 рухів)	Σύρσιμο (%1 κινήσεις)
+Drag (000 moves)	Arrastrar (000 movimientos)	Glisser (000 mouvements)	Ziehen (000 Bewegungen)	ドラッグ (000 回の移動)	Trascina (000 movimenti)	Arrastar (000 movimentos)	Przeciągnij (000 ruchów)	Перетягнути (000 рухів)	Σύρσιμο (000 κινήσεις)
+Draw &Again	Dibujar de &nuevo	&Redessiner	&Neu zeichnen	再描画(&A)	Ridisegna di &nuovo	Desenhar &novamente	Rysuj &ponownie	Намалювати &знову	Νέα &σχεδίαση
+Draw a stroke	Dibujar un trazo	Tracer un trait	Einen Strich zeichnen	ストロークを描く	Disegna un tratto	Desenhar um traço	Narysuj pociągnięcie	Намалювати штрих	Σχεδίαση γραμμής
+Draw function	Función de dibujo	Fonction de dessin	Zeichenfunktion	描画関数	Funzione di disegno	Função de desenho	Funkcja rysowania	Функція малювання	Συνάρτηση σχεδίασης
+Draw...	Dibujar...	Dessiner...	Zeichnen...	描画...	Disegna...	Desenhar...	Rysuj...	Намалювати...	Σχεδίαση...
+Drawing...	Dibujando...	Dessin...	Wird gezeichnet...	描画中...	Disegno in corso...	Desenhando...	Rysowanie...	Малювання...	Σχεδίαση...
+Duration selector	Selector de duración	Sélecteur de durée	Dauerauswahl	時間の長さの選択	Selettore durata	Seletor de duração	Wybór czasu trwania	Вибір тривалості	Επιλογέας διάρκειας
+E-mail:	Correo:	Courriel :	E-Mail:	メール:	E-mail:	E-mail:	E-mail:	Ел. пошта:	Email:
+Each file's functions	Las funciones de cada archivo	Les fonctions de chaque fichier	Die Funktionen jeder Datei	各ファイルの関数	Le funzioni di ogni file	As funções de cada arquivo	Funkcje każdego pliku	Функції кожного файлу	Οι συναρτήσεις κάθε αρχείου
+Earlier in Tab Order	Antes en el orden de tabulación	Plus tôt dans l'ordre de tabulation	Früher in der Tab-Reihenfolge	タブ順で前へ	Prima nell'ordine di tabulazione	Antes na ordem de tabulação	Wcześniej w kolejności tabulacji	Раніше в порядку табуляції	Νωρίτερα στη σειρά Tab
+Edit (%1 × %2)...	Editar (%1 × %2)...	Modifier (%1 × %2)...	Bearbeiten (%1 × %2)...	編集 (%1 × %2)...	Modifica (%1 × %2)...	Editar (%1 × %2)...	Edytuj (%1 × %2)...	Редагувати (%1 × %2)...	Επεξεργασία (%1 × %2)...
+Editor:	Editor:	Éditeur :	Editor:	エディター:	Editor:	Editor:	Edytor:	Редактор:	Επεξεργαστής:
+Empty (turns off)	Vacío (desactiva)	Vide (désactive)	Leer (schaltet aus)	空 (オフ)	Vuoto (disattiva)	Vazio (desativa)	Puste (wyłącza)	Порожньо (вимикає)	Κενό (απενεργοποιεί)
+Empty app	App vacía	App vide	Leere App	空のアプリ	App vuota	App vazio	Pusta aplikacja	Порожній застосунок	Κενή εφαρμογή
+Environment Sensor	Sensor ambiental	Capteur d'environnement	Umgebungssensor	環境センサー	Sensore ambientale	Sensor ambiental	Czujnik środowiska	Датчик довкілля	Αισθητήρας περιβάλλοντος
+Erase Device	Borrar dispositivo	Effacer l'appareil	Gerät löschen	デバイスを消去	Cancella dispositivo	Apagar dispositivo	Wyczyść urządzenie	Стерти пристрій	Διαγραφή συσκευής
+Erase Device...	Borrar dispositivo...	Effacer l'appareil...	Gerät löschen...	デバイスを消去...	Cancella dispositivo...	Apagar dispositivo...	Wyczyść urządzenie...	Стерти пристрій...	Διαγραφή συσκευής...
+Estimated for %1	Estimado para %1	Estimé pour %1	Geschätzt für %1	%1 の推定値	Stimato per %1	Estimado para %1	Szacunek dla %1	Оцінка для %1	Εκτίμηση για %1
+Every language	Todos los idiomas	Toutes les langues	Jede Sprache	すべての言語	Ogni lingua	Todos os idiomas	Każdy język	Усі мови	Κάθε γλώσσα
+Examples	Ejemplos	Exemples	Beispiele	サンプル	Esempi	Exemplos	Przykłady	Приклади	Παραδείγματα
+F&ormat Document	F&ormatear documento	Mettre en f&orme le document	Dokument f&ormatieren	ドキュメントを整形(&O)	F&ormatta documento	F&ormatar documento	F&ormatuj dokument	Ф&орматувати документ	Μ&ορφοποίηση εγγράφου
+FAILED	FALLÓ	ÉCHEC	FEHLGESCHLAGEN	失敗	NON RIUSCITO	FALHOU	NIEUDANE	НЕВДАЧА	ΑΠΕΤΥΧΕ
+Fetching %1 %2...	Obteniendo %1 %2...	Récupération de %1 %2...	%1 %2 wird geholt...	%1 %2 を取得中...	Recupero di %1 %2...	Buscando %1 %2...	Pobieranie %1 %2...	Отримання %1 %2...	Λήψη %1 %2...
+Fetching the stores' lists...	Obteniendo las listas de las tiendas...	Récupération des listes des boutiques...	Listen der Stores werden geholt...	ストアのリストを取得中...	Recupero degli elenchi degli store...	Buscando as listas das lojas...	Pobieranie list sklepów...	Отримання списків крамниць...	Λήψη των λιστών των καταστημάτων...
+Field	Campo	Champ	Feld	フィールド	Campo	Campo	Pole	Поле	Πεδίο
+File (name or pkg:path)	Archivo (nombre o pkg:ruta)	Fichier (nom ou pkg:chemin)	Datei (Name oder pkg:Pfad)	ファイル (名前または pkg:パス)	File (nome o pkg:percorso)	Arquivo (nome ou pkg:caminho)	Plik (nazwa lub pkg:ścieżka)	Файл (назва або pkg:шлях)	Αρχείο (όνομα ή pkg:διαδρομή)
+File name:	Nombre de archivo:	Nom du fichier :	Dateiname:	ファイル名:	Nome file:	Nome do arquivo:	Nazwa pliku:	Назва файлу:	Όνομα αρχείου:
+Files	Archivos	Fichiers	Dateien	ファイル	File	Arquivos	Pliki	Файли	Αρχεία
+Files on the Card	Archivos en la tarjeta	Fichiers sur la carte	Dateien auf der Karte	カード上のファイル	File sulla scheda	Arquivos no cartão	Pliki na karcie	Файли на картці	Αρχεία στην κάρτα
+Fill	Rellenar	Remplir	Füllen	塗りつぶし	Riempi	Preencher	Wypełnij	Заповнити	Γέμισμα
+Fill the Card	Llenar la tarjeta	Remplir la carte	Karte füllen	カードを満たす	Riempi la scheda	Encher o cartão	Wypełnij kartę	Заповнити картку	Γέμισμα κάρτας
+Filter examples	Filtrar ejemplos	Filtrer les exemples	Beispiele filtern	サンプルを絞り込む	Filtra esempi	Filtrar exemplos	Filtruj przykłady	Фільтр прикладів	Φιλτράρισμα παραδειγμάτων
+Filter projects	Filtrar proyectos	Filtrer les projets	Projekte filtern	プロジェクトを絞り込む	Filtra progetti	Filtrar projetos	Filtruj projekty	Фільтр проєктів	Φιλτράρισμα έργων
+Find	Buscar	Rechercher	Suchen	検索	Trova	Localizar	Znajdź	Знайти	Εύρεση
+Find &Next	Buscar &siguiente	Rechercher le &suivant	&Weitersuchen	次を検索(&N)	Trova &successivo	Localizar &próximo	Znajdź &następny	Знайти &наступне	Εύρεση &επόμενου
+Find &Previous	Buscar &anterior	Rechercher le &précédent	&Rückwärts suchen	前を検索(&P)	Trova &precedente	Localizar &anterior	Znajdź &poprzedni	Знайти &попереднє	Εύρεση &προηγούμενου
+Find a control	Buscar un control	Rechercher un contrôle	Steuerelement suchen	コントロールを検索	Trova un controllo	Localizar um controle	Znajdź kontrolkę	Знайти елемент	Εύρεση στοιχείου ελέγχου
+Find in F&iles...	Buscar en arc&hivos...	Rechercher dans les f&ichiers...	In D&ateien suchen...	ファイル内を検索(&I)...	Trova nei f&ile...	Localizar em arqu&ivos...	Znajdź w p&likach...	Знайти у ф&айлах...	Εύρεση σε α&ρχεία...
+Find in page	Buscar en la página	Rechercher dans la page	Auf der Seite suchen	ページ内を検索	Trova nella pagina	Localizar na página	Znajdź na stronie	Знайти на сторінці	Εύρεση στη σελίδα
+Find in the project's files	Buscar en los archivos del proyecto	Rechercher dans les fichiers du projet	In den Projektdateien suchen	プロジェクトのファイル内を検索	Trova nei file del progetto	Localizar nos arquivos do projeto	Znajdź w plikach projektu	Знайти у файлах проєкту	Εύρεση στα αρχεία του έργου
+Find looks in:	Buscar mira en:	La recherche porte sur :	Suchen durchsucht:	検索の対象:	Trova cerca in:	Localizar procura em:	Szukanie obejmuje:	Пошук охоплює:	Η εύρεση ψάχνει σε:
+Fingerprint Reader	Lector de huellas	Lecteur d'empreintes	Fingerabdruckleser	指紋リーダー	Lettore di impronte	Leitor de digitais	Czytnik linii papilarnych	Сканер відбитків	Αναγνώστης δακτυλικών αποτυπωμάτων
+First App Lesson	Lección de la primera app	Leçon de la première app	Lektion: erste App	最初のアプリのレッスン	Lezione sulla prima app	Lição do primeiro app	Lekcja pierwszej aplikacji	Урок першого застосунку	Μάθημα πρώτης εφαρμογής
+Fit	Ajustar	Ajuster	Einpassen	合わせる	Adatta	Ajustar	Dopasuj	Умістити	Προσαρμογή
+Fitness Band	Pulsera de actividad	Bracelet d'activité	Fitnessarmband	フィットネスバンド	Fascia fitness	Pulseira fitness	Opaska fitness	Фітнес-браслет	Βραχιόλι γυμναστικής
+Folder for the Project	Carpeta para el proyecto	Dossier du projet	Ordner für das Projekt	プロジェクトのフォルダー	Cartella per il progetto	Pasta do projeto	Folder projektu	Тека для проєкту	Φάκελος για το έργο
+Folder name:	Nombre de la carpeta:	Nom du dossier :	Ordnername:	フォルダー名:	Nome cartella:	Nome da pasta:	Nazwa folderu:	Назва теки:	Όνομα φακέλου:
+Follows:	Sigue a:	Suit :	Folgt:	追従:	Segue:	Segue:	Podąża za:	Слідує за:	Ακολουθεί:
+Font	Fuente	Police	Schrift	フォント	Carattere	Fonte	Czcionka	Шрифт	Γραμματοσειρά
+Form	Formulario	Formulaire	Formular	フォーム	Modulo	Formulário	Formularz	Форма	Φόρμα
+Form %1	Formulario %1	Formulaire %1	Formular %1	フォーム %1	Modulo %1	Formulário %1	Formularz %1	Форма %1	Φόρμα %1
+Form controls	Controles del formulario	Contrôles du formulaire	Formularelemente	フォームのコントロール	Controlli del modulo	Controles do formulário	Kontrolki formularza	Елементи форми	Στοιχεία φόρμας
+Form's &Code	&Código del formulario	&Code du formulaire	&Code des Formulars	フォームのコード(&C)	&Codice del modulo	&Código do formulário	&Kod formularza	&Код форми	&Κώδικας φόρμας
+Formatted.	Formateado.	Mis en forme.	Formatiert.	整形しました。	Formattato.	Formatado.	Sformatowano.	Відформатовано.	Μορφοποιήθηκε.
+Forward ▶	Adelante ▶	Suivant ▶	Vorwärts ▶	進む ▶	Avanti ▶	Avançar ▶	Dalej ▶	Вперед ▶	Εμπρός ▶
+Frame	Marco	Cadre	Rahmen	フレーム	Cornice	Moldura	Ramka	Рамка	Πλαίσιο
+From	De	De	Von	差出元	Da	De	Od	Від	Από
+From %1.	De %1.	De %1.	Von %1.	%1 から。	Da %1.	De %1.	Z %1.	З %1.	Από %1.
+From the end	Desde el final	Depuis la fin	Vom Ende	末尾から	Dalla fine	Do fim	Od końca	З кінця	Από το τέλος
+From your system's packages.	De los paquetes de tu sistema.	Depuis les paquets de votre système.	Aus den Paketen Ihres Systems.	システムのパッケージから。	Dai pacchetti del tuo sistema.	Dos pacotes do seu sistema.	Z pakietów systemu.	З пакунків вашої системи.	Από τα πακέτα του συστήματός σας.
+Full	Completo	Plein	Voll	フル	Pieno	Cheio	Pełny	Повний	Πλήρες
+Gadget	Gadget	Gadget	Gadget	ガジェット	Gadget	Gadget	Gadżet	Гаджет	Gadget
+Get the commits others pushed	Obtener los commits que otros enviaron	Récupérer les commits poussés par d'autres	Commits holen, die andere gepusht haben	他の人がプッシュしたコミットを取得	Ottieni i commit inviati da altri	Obter os commits que outros enviaram	Pobierz commity wypchnięte przez innych	Отримати коміти, надіслані іншими	Λήψη των υποβολών που έστειλαν άλλοι
+Git Changes	Cambios de Git	Modifications Git	Git-Änderungen	Git の変更	Modifiche Git	Alterações do Git	Zmiany Git	Зміни Git	Αλλαγές Git
+Git failed (%1).	Git falló (%1).	Git a échoué (%1).	Git ist fehlgeschlagen (%1).	Git が失敗しました (%1)。	Git non è riuscito (%1).	O Git falhou (%1).	Git nie powiódł się (%1).	Git не вдалося (%1).	Το Git απέτυχε (%1).
+Git isn't installed.	Git no está instalado.	Git n'est pas installé.	Git ist nicht installiert.	Git がインストールされていません。	Git non è installato.	O Git não está instalado.	Git nie jest zainstalowany.	Git не встановлено.	Το Git δεν είναι εγκατεστημένο.
+GitHub answered %1.	GitHub respondió %1.	GitHub a répondu %1.	GitHub antwortete %1.	GitHub の応答: %1。	GitHub ha risposto %1.	O GitHub respondeu %1.	GitHub odpowiedział %1.	GitHub відповів %1.	Το GitHub απάντησε %1.
+Global	Global	Global	Global	グローバル	Globale	Global	Globalny	Глобальна	Καθολική
+Go On	Seguir	Continuer	Weiter	続ける	Continua	Continuar	Dalej	Далі	Συνέχεια
+Go to Code	Ir al código	Aller au code	Zum Code	コードへ移動	Vai al codice	Ir para o código	Przejdź do kodu	Перейти до коду	Μετάβαση στον κώδικα
+Go to line %1	Ir a la línea %1	Aller à la ligne %1	Gehe zu Zeile %1	%1 行目へ移動	Vai alla riga %1	Ir para a linha %1	Przejdź do wiersza %1	Перейти до рядка %1	Μετάβαση στη γραμμή %1
+Group	Grupo	Groupe	Gruppe	グループ	Gruppo	Grupo	Grupa	Група	Ομάδα
+Group (radios)	Grupo (opciones)	Groupe (boutons radio)	Gruppe (Optionsfelder)	グループ (ラジオ)	Gruppo (radio)	Grupo (rádios)	Grupa (opcje)	Група (перемикачі)	Ομάδα (επιλογές)
+Guide	Guía	Guide	Leitfaden	ガイド	Guida	Guia	Przewodnik	Посібник	Οδηγός
+Guide (Making Apps for Almanac)	Guía (Crear apps para Almanac)	Guide (Créer des apps pour Almanac)	Leitfaden (Apps für Almanac erstellen)	ガイド (Almanac 用アプリの作り方)	Guida (Creare app per Almanac)	Guia (Criando apps para o Almanac)	Przewodnik (Tworzenie aplikacji dla Almanac)	Посібник (Створення застосунків для Almanac)	Οδηγός (Δημιουργία εφαρμογών για το Almanac)
+Half	Medio	Moitié	Halb	半分	Metà	Metade	Połowa	Половина	Μισό
+Hand to the Device	Entregar al dispositivo	Donner à l'appareil	An das Gerät übergeben	デバイスに渡す	Passa al dispositivo	Entregar ao dispositivo	Przekaż urządzeniu	Передати пристрою	Παράδοση στη συσκευή
+Heart Rate...	Ritmo cardíaco...	Fréquence cardiaque...	Herzfrequenz...	心拍数...	Frequenza cardiaca...	Frequência cardíaca...	Tętno...	Пульс...	Καρδιακός ρυθμός...
+Help on This Call	Ayuda sobre esta llamada	Aide sur cet appel	Hilfe zu diesem Aufruf	この呼び出しのヘルプ	Aiuto su questa chiamata	Ajuda sobre esta chamada	Pomoc dla tego wywołania	Довідка щодо цього виклику	Βοήθεια για αυτή την κλήση
+Hint (while empty)	Pista (mientras está vacío)	Indication (tant que vide)	Hinweis (solange leer)	ヒント (空のとき)	Suggerimento (finché è vuoto)	Dica (enquanto vazio)	Podpowiedź (gdy puste)	Підказка (поки порожньо)	Υπόδειξη (όσο είναι κενό)
+History	Historial	Historique	Verlauf	履歴	Cronologia	Histórico	Historia	Історія	Ιστορικό
+How Slow?	¿Cuánto más lento?	Combien plus lent ?	Wie langsam?	どのくらい遅い?	Quanto più lento?	Quão lento?	Jak wolno?	Наскільки повільно?	Πόσο αργό;
+How to Add an AI	Cómo añadir una IA	Comment ajouter une IA	Wie man eine KI hinzufügt	AI の追加方法	Come aggiungere un'IA	Como adicionar uma IA	Jak dodać AI	Як додати ШІ	Πώς να προσθέσετε ΤΝ
+I&nstall Plugin	I&nstalar complemento	I&nstaller l'extension	Plugin i&nstallieren	プラグインをインストール(&N)	I&nstalla plugin	I&nstalar plugin	Zai&nstaluj wtyczkę	Вс&тановити плагін	Ε&γκατάσταση πρόσθετου
+Icon	Icono	Icône	Symbol	アイコン	Icona	Ícone	Ikona	Значок	Εικονίδιο
+Icon height	Alto del icono	Hauteur de l'icône	Symbolhöhe	アイコンの高さ	Altezza dell'icona	Altura do ícone	Wysokość ikony	Висота значка	Ύψος εικονιδίου
+Icon width	Ancho del icono	Largeur de l'icône	Symbolbreite	アイコンの幅	Larghezza dell'icona	Largura do ícone	Szerokość ikony	Ширина значка	Πλάτος εικονιδίου
+Id:	Id:	Id :	ID:	ID:	Id:	Id:	Id:	Id:	Id:
+Image	Imagen	Image	Bild	画像	Immagine	Imagem	Obraz	Зображення	Εικόνα
+In Every &Language...	En todos los &idiomas...	Dans toutes les &langues...	In jeder &Sprache...	すべての言語で(&L)...	In ogni &lingua...	Em todos os &idiomas...	W każdym &języku...	Усіма &мовами...	Σε κάθε &γλώσσα...
+In Every Language	En todos los idiomas	Dans toutes les langues	In jeder Sprache	すべての言語で	In ogni lingua	Em todos os idiomas	W każdym języku	Усіма мовами	Σε κάθε γλώσσα
+In MSYS2's shell (msys2.org):	En el shell de MSYS2 (msys2.org):	Dans le shell de MSYS2 (msys2.org) :	In der Shell von MSYS2 (msys2.org):	MSYS2 のシェルで (msys2.org):	Nella shell di MSYS2 (msys2.org):	No shell do MSYS2 (msys2.org):	W powłoce MSYS2 (msys2.org):	В оболонці MSYS2 (msys2.org):	Στο κέλυφος του MSYS2 (msys2.org):
+In folder:	En la carpeta:	Dans le dossier :	Im Ordner:	フォルダー内:	Nella cartella:	Na pasta:	W folderze:	У теці:	Στον φάκελο:
+In pane:	En el panel:	Dans le volet :	Im Bereich:	ペイン内:	Nel riquadro:	No painel:	W panelu:	У панелі:	Στο πλαίσιο:
+In the launcher:	En el lanzador:	Dans le lanceur :	Im Starter:	ランチャーで:	Nel launcher:	No inicializador:	W programie startowym:	У запускачі:	Στην εκκίνηση:
+Ink pad	Tampón de tinta	Bloc d'encre	Zeichenfläche	インクパッド	Tampone d'inchiostro	Bloco de tinta	Pole do rysowania	Поле для малювання	Επιφάνεια μελανιού
+Inspector	Inspector	Inspecteur	Inspektor	インスペクター	Ispettore	Inspetor	Inspektor	Інспектор	Επιθεωρητής
+Install Plugin	Instalar complemento	Installer l'extension	Plugin installieren	プラグインをインストール	Installa plugin	Instalar plugin	Zainstaluj wtyczkę	Встановити плагін	Εγκατάσταση πρόσθετου
+Install to &Card...	Instalar en la &tarjeta...	Installer sur la &carte...	Auf &Karte installieren...	カードにインストール(&C)...	Installa sulla &scheda...	Instalar no &cartão...	Zainstaluj na &karcie...	Встановити на &картку...	Εγκατάσταση στην &κάρτα...
+Install to Card	Instalar en la tarjeta	Installer sur la carte	Auf Karte installieren	カードにインストール	Installa sulla scheda	Instalar no cartão	Zainstaluj na karcie	Встановити на картку	Εγκατάσταση στην κάρτα
+Installed	Instalado	Installé	Installiert	インストール済み	Installato	Instalado	Zainstalowane	Встановлено	Εγκατεστημένο
+Installed in %1/PDA/apps/%2.pda.	Instalado en %1/PDA/apps/%2.pda.	Installé dans %1/PDA/apps/%2.pda.	Installiert in %1/PDA/apps/%2.pda.	%1/PDA/apps/%2.pda にインストールしました。	Installato in %1/PDA/apps/%2.pda.	Instalado em %1/PDA/apps/%2.pda.	Zainstalowano w %1/PDA/apps/%2.pda.	Встановлено в %1/PDA/apps/%2.pda.	Εγκαταστάθηκε στο %1/PDA/apps/%2.pda.
+Installing...	Instalando...	Installation...	Wird installiert...	インストール中...	Installazione...	Instalando...	Instalowanie...	Встановлення...	Εγκατάσταση...
+Invert	Invertir	Inverser	Invertieren	反転	Inverti	Inverter	Odwróć	Інвертувати	Αντιστροφή
+It Is the Same: Add	Es el mismo: añadir	C'est le même : ajouter	Es ist dasselbe: hinzufügen	同じもの: 追加	È lo stesso: aggiungi	É o mesmo: adicionar	To ten sam: dodaj	Це той самий: додати	Είναι το ίδιο: προσθήκη
+It asks to:	Pide:	Il demande à :	Es möchte:	要求:	Chiede di:	Ele pede para:	Prosi o:	Просить:	Ζητά να:
+It can't run.	No puede ejecutarse.	Il ne peut pas s'exécuter.	Es kann nicht laufen.	実行できません。	Non può essere eseguito.	Não pode ser executado.	Nie może działać.	Не може запуститися.	Δεν μπορεί να εκτελεστεί.
+It could not be drawn.	No se pudo dibujar.	Il n'a pas pu être dessiné.	Es konnte nicht gezeichnet werden.	描画できませんでした。	Non è stato possibile disegnarlo.	Não foi possível desenhá-lo.	Nie udało się go narysować.	Не вдалося намалювати.	Δεν ήταν δυνατή η σχεδίαση.
+It could not be fetched: %1.	No se pudo obtener: %1.	Il n'a pas pu être récupéré : %1.	Es konnte nicht geholt werden: %1.	取得できませんでした: %1。	Non è stato possibile recuperarlo: %1.	Não foi possível obtê-lo: %1.	Nie udało się go pobrać: %1.	Не вдалося отримати: %1.	Δεν ήταν δυνατή η λήψη: %1.
+It does not have:	No tiene:	Il n'a pas :	Es hat nicht:	ないもの:	Non ha:	Ele não tem:	Nie ma:	Не має:	Δεν έχει:
+It has no main.lua.	No tiene main.lua.	Il n'a pas de main.lua.	Es hat keine main.lua.	main.lua がありません。	Non ha main.lua.	Ele não tem main.lua.	Nie ma main.lua.	Немає main.lua.	Δεν έχει main.lua.
+It has no plugin.json.	No tiene plugin.json.	Il n'a pas de plugin.json.	Es hat keine plugin.json.	plugin.json がありません。	Non ha plugin.json.	Ele não tem plugin.json.	Nie ma plugin.json.	Немає plugin.json.	Δεν έχει plugin.json.
+It needs a name.	Necesita un nombre.	Il lui faut un nom.	Es braucht einen Namen.	名前が必要です。	Serve un nome.	Precisa de um nome.	Potrzebuje nazwy.	Потрібна назва.	Χρειάζεται όνομα.
+It sends no events.	No envía eventos.	Il n'envoie aucun événement.	Es sendet keine Ereignisse.	イベントを送りません。	Non invia eventi.	Não envia eventos.	Nie wysyła zdarzeń.	Не надсилає подій.	Δεν στέλνει συμβάντα.
+Items	Elementos	Éléments	Einträge	項目	Voci	Itens	Elementy	Елементи	Στοιχεία
+Its battery, in percent:	Su batería, en porcentaje:	Sa batterie, en pourcentage :	Sein Akku, in Prozent:	バッテリー残量 (%):	La sua batteria, in percentuale:	Sua bateria, em porcentagem:	Bateria, w procentach:	Батарея, у відсотках:	Η μπαταρία του, σε ποσοστό:
+Its commands:	Sus órdenes:	Ses commandes :	Seine Befehle:	コマンド:	I suoi comandi:	Seus comandos:	Polecenia:	Команди:	Οι εντολές του:
+Its model	Su modelo	Son modèle	Sein Modell	モデル	Il suo modello	Seu modelo	Model	Модель	Το μοντέλο του
+Its newest version asks to:	Su versión más nueva pide:	Sa version la plus récente demande à :	Seine neueste Version möchte:	最新版の要求:	La sua versione più recente chiede di:	A versão mais nova pede para:	Najnowsza wersja prosi o:	Найновіша версія просить:	Η νεότερη έκδοση ζητά να:
+Keep This Project's Chats	Guardar las conversaciones de este proyecto	Conserver les discussions de ce projet	Chats dieses Projekts behalten	このプロジェクトのチャットを保存	Conserva le chat di questo progetto	Guardar as conversas deste projeto	Zachowaj rozmowy tego projektu	Зберігати чати цього проєкту	Διατήρηση συνομιλιών αυτού του έργου
+Keep the New Speed	Mantener la nueva velocidad	Garder la nouvelle vitesse	Neue Geschwindigkeit behalten	新しい速度を保持	Mantieni la nuova velocità	Manter a nova velocidade	Zachowaj nową szybkość	Залишити нову швидкість	Διατήρηση νέας ταχύτητας
+Keyboard	Teclado	Clavier	Tastatur	キーボード	Tastiera	Teclado	Klawiatura	Клавіатура	Πληκτρολόγιο
+Keypad	Teclado numérico	Pavé numérique	Tastenfeld	キーパッド	Tastierino	Teclado numérico	Klawiatura numeryczna	Цифрова клавіатура	Αριθμητικό πληκτρολόγιο
+Keys	Teclas	Touches	Tasten	キー	Tasti	Teclas	Klawisze	Клавіші	Πλήκτρα
+Label	Etiqueta	Étiquette	Beschriftung	ラベル	Etichetta	Rótulo	Etykieta	Мітка	Ετικέτα
+Languages	Idiomas	Langues	Sprachen	言語	Lingue	Idiomas	Języki	Мови	Γλώσσες
+Languages...	Idiomas...	Langues...	Sprachen...	言語...	Lingue...	Idiomas...	Języki...	Мови...	Γλώσσες...
+Languages:	Idiomas:	Langues :	Sprachen:	言語:	Lingue:	Idiomas:	Języki:	Мови:	Γλώσσες:
+Later in Tab Order	Después en el orden de tabulación	Plus tard dans l'ordre de tabulation	Später in der Tab-Reihenfolge	タブ順で後へ	Dopo nell'ordine di tabulazione	Depois na ordem de tabulação	Później w kolejności tabulacji	Пізніше в порядку табуляції	Αργότερα στη σειρά Tab
+Left	Izquierda	Gauche	Links	左	Sinistra	Esquerda	Lewo	Ліворуч	Αριστερά
+Left Edges	Bordes izquierdos	Bords gauches	Linke Kanten	左端	Bordi sinistri	Bordas esquerdas	Lewe krawędzie	Ліві краї	Αριστερές άκρες
+Left edge	Borde izquierdo	Bord gauche	Linke Kante	左端	Bordo sinistro	Borda esquerda	Lewa krawędź	Лівий край	Αριστερή άκρη
+Lesson	Lección	Leçon	Lektion	レッスン	Lezione	Lição	Lekcja	Урок	Μάθημα
+Let AI programs use Studio	Permitir que los programas de IA usen Studio	Laisser les programmes d'IA utiliser Studio	KI-Programmen erlauben, Studio zu nutzen	AI プログラムに Studio の使用を許可	Consenti ai programmi di IA di usare Studio	Permitir que programas de IA usem o Studio	Pozwól programom AI używać Studio	Дозволити програмам ШІ використовувати Studio	Να επιτρέπεται στα προγράμματα ΤΝ η χρήση του Studio
+Light	Claro	Clair	Hell	ライト	Chiaro	Claro	Jasny	Світла	Ανοιχτό
+Like Almanac Rev 0	Como Almanac Rev 0	Comme Almanac Rev 0	Wie Almanac Rev 0	Almanac Rev 0 相当	Come Almanac Rev 0	Como o Almanac Rev 0	Jak Almanac Rev 0	Як Almanac Rev 0	Όπως το Almanac Rev 0
+Like Almanac Rev 1	Como Almanac Rev 1	Comme Almanac Rev 1	Wie Almanac Rev 1	Almanac Rev 1 相当	Come Almanac Rev 1	Como o Almanac Rev 1	Jak Almanac Rev 1	Як Almanac Rev 1	Όπως το Almanac Rev 1
+Like Rev 1 at 300 MHz (To Try)	Como Rev 1 a 300 MHz (para probar)	Comme Rev 1 à 300 MHz (à essayer)	Wie Rev 1 mit 300 MHz (zum Ausprobieren)	300 MHz の Rev 1 相当 (お試し)	Come Rev 1 a 300 MHz (da provare)	Como o Rev 1 a 300 MHz (para testar)	Jak Rev 1 przy 300 MHz (do wypróbowania)	Як Rev 1 на 300 МГц (для спроби)	Όπως το Rev 1 στα 300 MHz (για δοκιμή)
+Line %1	Línea %1	Ligne %1	Zeile %1	%1 行目	Riga %1	Linha %1	Wiersz %1	Рядок %1	Γραμμή %1
+Line %1: %2	Línea %1: %2	Ligne %1 : %2	Zeile %1: %2	%1 行目: %2	Riga %1: %2	Linha %1: %2	Wiersz %1: %2	Рядок %1: %2	Γραμμή %1: %2
+Line up the bottom edges	Alinear los bordes inferiores	Aligner les bords inférieurs	Unterkanten ausrichten	下端を揃える	Allinea i bordi inferiori	Alinhar as bordas inferiores	Wyrównaj dolne krawędzie	Вирівняти нижні краї	Στοίχιση των κάτω άκρων
+Line up the centres, across	Alinear los centros, en horizontal	Aligner les centres, horizontalement	Mitten waagerecht ausrichten	中央を横に揃える	Allinea i centri in orizzontale	Alinhar os centros na horizontal	Wyrównaj środki w poziomie	Вирівняти центри по горизонталі	Στοίχιση των κέντρων οριζόντια
+Line up the left edges	Alinear los bordes izquierdos	Aligner les bords gauches	Linke Kanten ausrichten	左端を揃える	Allinea i bordi sinistri	Alinhar as bordas esquerdas	Wyrównaj lewe krawędzie	Вирівняти ліві краї	Στοίχιση των αριστερών άκρων
+Line up the middles, down	Alinear los centros, en vertical	Aligner les milieux, verticalement	Mitten senkrecht ausrichten	中央を縦に揃える	Allinea i centri in verticale	Alinhar os centros na vertical	Wyrównaj środki w pionie	Вирівняти середини по вертикалі	Στοίχιση των μέσων κάθετα
+Line up the right edges	Alinear los bordes derechos	Aligner les bords droits	Rechte Kanten ausrichten	右端を揃える	Allinea i bordi destri	Alinhar as bordas direitas	Wyrównaj prawe krawędzie	Вирівняти праві краї	Στοίχιση των δεξιών άκρων
+Line up the top edges	Alinear los bordes superiores	Aligner les bords supérieurs	Oberkanten ausrichten	上端を揃える	Allinea i bordi superiori	Alinhar as bordas superiores	Wyrównaj górne krawędzie	Вирівняти верхні краї	Στοίχιση των πάνω άκρων
+List	Lista	Liste	Liste	リスト	Elenco	Lista	Lista	Список	Λίστα
+List (side 1)	Lista (lado 1)	Liste (côté 1)	Liste (Seite 1)	リスト (サイド 1)	Elenco (lato 1)	Lista (lado 1)	Lista (strona 1)	Список (бік 1)	Λίστα (πλευρά 1)
+List files	Listar archivos	Lister les fichiers	Dateien auflisten	ファイル一覧	Elenca file	Listar arquivos	Wyświetl pliki	Список файлів	Λίστα αρχείων
+List side	Lado de la lista	Côté liste	Listenseite	リスト側	Lato elenco	Lado da lista	Strona listy	Бік списку	Πλευρά λίστας
+Listens to the microphone	Escucha el micrófono	Écoute le microphone	Hört das Mikrofon	マイクを聞く	Ascolta il microfono	Ouve o microfone	Słucha mikrofonu	Слухає мікрофон	Ακούει το μικρόφωνο
+Local	Local	Locale	Lokal	ローカル	Locale	Local	Lokalna	Локальна	Τοπική
+Long enough to notice.	Lo bastante para notarlo.	Assez pour s'en apercevoir.	Lang genug, um es zu bemerken.	気づく程度の長さ。	Abbastanza da notarlo.	O bastante para notar.	Dość długo, by zauważyć.	Досить, щоб помітити.	Αρκετά για να γίνει αντιληπτό.
+Look Now	Buscar ahora	Vérifier maintenant	Jetzt nachsehen	今すぐ確認	Controlla ora	Verificar agora	Sprawdź teraz	Перевірити зараз	Έλεγχος τώρα
+Looking for %1...	Buscando %1...	Recherche de %1...	%1 wird gesucht...	%1 を探しています...	Ricerca di %1...	Procurando %1...	Szukanie %1...	Пошук %1...	Αναζήτηση του %1...
+Low	Bajo	Faible	Niedrig	低	Basso	Baixo	Niski	Низький	Χαμηλό
+Lua (the simplest)	Lua (el más sencillo)	Lua (le plus simple)	Lua (am einfachsten)	Lua (最も簡単)	Lua (il più semplice)	Lua (o mais simples)	Lua (najprostszy)	Lua (найпростіша)	Lua (η πιο απλή)
+Lua API Reference	Referencia de la API de Lua	Référence de l'API Lua	Lua-API-Referenz	Lua API リファレンス	Riferimento API Lua	Referência da API Lua	Dokumentacja API Lua	Довідник API Lua	Αναφορά API Lua
+Lua memory	Memoria de Lua	Mémoire Lua	Lua-Speicher	Lua メモリー	Memoria Lua	Memória Lua	Pamięć Lua	Пам'ять Lua	Μνήμη Lua
+Made in:	Hecho en:	Fait dans :	Erstellt in:	作成元:	Creato in:	Feito em:	Utworzono w:	Створено в:	Φτιάχτηκε σε:
+Main	Principal	Principal	Haupt	メイン	Principale	Principal	Główny	Головний	Κύριο
+Make Package &File...	Crear archivo de &paquete...	Créer un &fichier de paquet...	Paket&datei erstellen...	パッケージファイルを作成(&F)...	Crea &file del pacchetto...	Criar &arquivo de pacote...	Utwórz &plik pakietu...	Створити &файл пакета...	Δημιουργία &αρχείου πακέτου...
+Make Package File	Crear archivo de paquete	Créer un fichier de paquet	Paketdatei erstellen	パッケージファイルを作成	Crea file del pacchetto	Criar arquivo de pacote	Utwórz plik pakietu	Створити файл пакета	Δημιουργία αρχείου πακέτου
+Make a folder in the chosen one	Crear una carpeta en la elegida	Créer un dossier dans celui choisi	Einen Ordner im gewählten anlegen	選んだフォルダーの中にフォルダーを作成	Crea una cartella in quella scelta	Criar uma pasta na escolhida	Utwórz folder w wybranym	Створити теку у вибраній	Δημιουργία φακέλου στον επιλεγμένο
+Maker	Maker	Maker	Maker	メイカー	Maker	Maker	Maker	Maker	Maker
+Makes %1	Crea %1	Crée %1	Erstellt %1	%1 を作成	Crea %1	Cria %1	Tworzy %1	Створює %1	Δημιουργεί %1
+Making Apps for Almanac (Ctrl+4)	Crear apps para Almanac (Ctrl+4)	Créer des apps pour Almanac (Ctrl+4)	Apps für Almanac erstellen (Ctrl+4)	Almanac 用アプリの作り方 (Ctrl+4)	Creare app per Almanac (Ctrl+4)	Criando apps para o Almanac (Ctrl+4)	Tworzenie aplikacji dla Almanac (Ctrl+4)	Створення застосунків для Almanac (Ctrl+4)	Δημιουργία εφαρμογών για το Almanac (Ctrl+4)
+Manage Plugins	Gestionar complementos	Gérer les extensions	Plugins verwalten	プラグインの管理	Gestisci plugin	Gerenciar plugins	Zarządzaj wtyczkami	Керувати плагінами	Διαχείριση πρόσθετων
+Map	Mapa	Carte	Übersicht	マップ	Mappa	Mapa	Mapa	Мапа	Χάρτης
+Match case	Coincidir mayúsculas	Respecter la casse	Groß-/Kleinschreibung beachten	大文字と小文字を区別	Maiuscole/minuscole	Diferenciar maiúsculas	Uwzględnij wielkość liter	Враховувати регістр	Διάκριση πεζών-κεφαλαίων
+Max	Máx.	Max	Max.	最大	Max	Máx.	Maks.	Макс.	Μέγ.
+Max characters	Máx. de caracteres	Caractères max	Max. Zeichen	最大文字数	Caratteri max	Máx. de caracteres	Maks. znaków	Макс. символів	Μέγ. χαρακτήρες
+Meet at the harbour, 6pm	Quedamos en el puerto, a las 18:00	Rendez-vous au port, 18 h	Treffen am Hafen, 18 Uhr	午後6時に港で会おう	Ci vediamo al porto, alle 18	Encontro no porto, às 18h	Spotkanie w porcie, 18:00	Зустріч у порту, о 18:00	Συνάντηση στο λιμάνι, 6 μ.μ.
+Memory	Memoria	Mémoire	Speicher	メモリー	Memoria	Memória	Pamięć	Пам'ять	Μνήμη
+Merge %1	Fusionar %1	Fusionner %1	%1 zusammenführen	%1 をマージ	Unisci %1	Mesclar %1	Scal %1	Злити %1	Συγχώνευση %1
+Meshtastic Radio	Radio Meshtastic	Radio Meshtastic	Meshtastic-Funk	Meshtastic 無線	Radio Meshtastic	Rádio Meshtastic	Radio Meshtastic	Радіо Meshtastic	Ραδιόφωνο Meshtastic
+Microphone:	Micrófono:	Microphone :	Mikrofon:	マイク:	Microfono:	Microfone:	Mikrofon:	Мікрофон:	Μικρόφωνο:
+Middle	Centro	Milieu	Mitte	中央	Centro	Meio	Środek	Середина	Μέση
+Middles (Down)	Centros (vertical)	Milieux (vertical)	Mitten (senkrecht)	中央 (縦方向)	Centri (verticale)	Meios (vertical)	Środki (w pionie)	Середини (по вертикалі)	Μέσα (κάθετα)
+Min	Mín.	Min	Min.	最小	Min	Mín.	Min.	Мін.	Ελάχ.
+Min (= max: from the values)	Mín. (= máx.: según los valores)	Min (= max : d'après les valeurs)	Min. (= Max.: aus den Werten)	最小 (= 最大: 値から)	Min (= max: dai valori)	Mín. (= máx.: pelos valores)	Min. (= maks.: z wartości)	Мін. (= макс.: зі значень)	Ελάχ. (= μέγ.: από τις τιμές)
+Missing: %1	Falta: %1	Manquant : %1	Fehlt: %1	不足: %1	Mancante: %1	Faltando: %1	Brakuje: %1	Бракує: %1	Λείπει: %1
+Month	Mes	Mois	Monat	月	Mese	Mês	Miesiąc	Місяць	Μήνας
+Month calendar	Calendario mensual	Calendrier mensuel	Monatskalender	月カレンダー	Calendario mensile	Calendário mensal	Kalendarz miesięczny	Календар на місяць	Μηνιαίο ημερολόγιο
+Monthly limit, cost:	Límite mensual, coste:	Limite mensuelle, coût :	Monatliches Limit, Kosten:	月の上限 (費用):	Limite mensile, costo:	Limite mensal, custo:	Limit miesięczny, koszt:	Місячний ліміт, вартість:	Μηνιαίο όριο, κόστος:
+Monthly limit, tokens:	Límite mensual, tokens:	Limite mensuelle, jetons :	Monatliches Limit, Tokens:	月の上限 (トークン):	Limite mensile, token:	Limite mensal, tokens:	Limit miesięczny, tokeny:	Місячний ліміт, токени:	Μηνιαίο όριο, tokens:
+Move %1 to the trash?	¿Mover %1 a la papelera?	Mettre %1 à la corbeille ?	%1 in den Papierkorb verschieben?	%1 をごみ箱に移しますか?	Spostare %1 nel cestino?	Mover %1 para a lixeira?	Przenieść %1 do kosza?	Перемістити %1 у смітник?	Μεταφορά του %1 στον κάδο;
+Move the drawing one pixel	Mover el dibujo un píxel	Déplacer le dessin d'un pixel	Zeichnung um ein Pixel verschieben	描画を 1 ピクセル移動	Sposta il disegno di un pixel	Mover o desenho um pixel	Przesuń rysunek o piksel	Зсунути малюнок на піксель	Μετακίνηση σχεδίου κατά ένα εικονοστοιχείο
+Move:	Mover:	Déplacer :	Verschieben:	移動:	Sposta:	Mover:	Przesuń:	Зсунути:	Μετακίνηση:
+My App	Mi app	Mon app	Meine App	マイアプリ	La mia app	Meu app	Moja aplikacja	Мій застосунок	Η εφαρμογή μου
+Name	Nombre	Nom	Name	名前	Nome	Nome	Nazwa	Назва	Όνομα
+Name in the launcher	Nombre en el lanzador	Nom dans le lanceur	Name im Starter	ランチャーでの名前	Nome nel launcher	Nome no inicializador	Nazwa w programie startowym	Назва в запускачі	Όνομα στην εκκίνηση
+Name:	Nombre:	Nom :	Name:	名前:	Nome:	Nome:	Nazwa:	Назва:	Όνομα:
+Names:	Nombres:	Noms :	Namen:	名前:	Nomi:	Nomes:	Nazwy:	Назви:	Ονόματα:
+Needs	Necesita	Nécessite	Braucht	必要	Richiede	Precisa	Wymaga	Потребує	Χρειάζεται
+Needs API:	Necesita la API:	API requise :	Braucht API:	必要な API:	API richiesta:	Precisa da API:	Wymaga API:	Потрібен API:	Χρειάζεται API:
+Network:	Red:	Réseau :	Netzwerk:	ネットワーク:	Rete:	Rede:	Sieć:	Мережа:	Δίκτυο:
+New &Form...	Nuevo &formulario...	Nouveau &formulaire...	Neues &Formular...	新しいフォーム(&F)...	Nuovo &modulo...	Novo &formulário...	Nowy &formularz...	Нова &форма...	Νέα &φόρμα...
+New Chat	Nueva conversación	Nouvelle discussion	Neuer Chat	新しいチャット	Nuova chat	Nova conversa	Nowa rozmowa	Новий чат	Νέα συνομιλία
+New File	Archivo nuevo	Nouveau fichier	Neue Datei	新しいファイル	Nuovo file	Novo arquivo	Nowy plik	Новий файл	Νέο αρχείο
+New File...	Archivo nuevo...	Nouveau fichier...	Neue Datei...	新しいファイル...	Nuovo file...	Novo arquivo...	Nowy plik...	Новий файл...	Νέο αρχείο...
+New Folder	Carpeta nueva	Nouveau dossier	Neuer Ordner	新しいフォルダー	Nuova cartella	Nova pasta	Nowy folder	Нова тека	Νέος φάκελος
+New Folder...	Carpeta nueva...	Nouveau dossier...	Neuer Ordner...	新しいフォルダー...	Nuova cartella...	Nova pasta...	Nowy folder...	Нова тека...	Νέος φάκελος...
+New Form	Formulario nuevo	Nouveau formulaire	Neues Formular	新しいフォーム	Nuovo modulo	Novo formulário	Nowy formularz	Нова форма	Νέα φόρμα
+New Form...	Formulario nuevo...	Nouveau formulaire...	Neues Formular...	新しいフォーム...	Nuovo modulo...	Novo formulário...	Nowy formularz...	Нова форма...	Νέα φόρμα...
+New Project	Proyecto nuevo	Nouveau projet	Neues Projekt	新しいプロジェクト	Nuovo progetto	Novo projeto	Nowy projekt	Новий проєкт	Νέο έργο
+New Shell Here	Nuevo shell aquí	Nouveau shell ici	Neue Shell hier	ここで新しいシェル	Nuova shell qui	Novo shell aqui	Nowa powłoka tutaj	Нова оболонка тут	Νέο κέλυφος εδώ
+New form %1, its code in %2.	Formulario nuevo %1, su código en %2.	Nouveau formulaire %1, son code dans %2.	Neues Formular %1, sein Code in %2.	新しいフォーム %1、コードは %2。	Nuovo modulo %1, il codice in %2.	Novo formulário %1, seu código em %2.	Nowy formularz %1, kod w %2.	Нова форма %1, її код у %2.	Νέα φόρμα %1, ο κώδικάς της στο %2.
+New from Template	Nuevo desde plantilla	Nouveau depuis un modèle	Neu aus Vorlage	テンプレートから新規	Nuovo da modello	Novo a partir de modelo	Nowy z szablonu	Новий із шаблону	Νέο από πρότυπο
+New name for %1:	Nuevo nombre para %1:	Nouveau nom pour %1 :	Neuer Name für %1:	%1 の新しい名前:	Nuovo nome per %1:	Novo nome para %1:	Nowa nazwa dla %1:	Нова назва для %1:	Νέο όνομα για το %1:
+New name:	Nuevo nombre:	Nouveau nom :	Neuer Name:	新しい名前:	Nuovo nome:	Novo nome:	Nowa nazwa:	Нова назва:	Νέο όνομα:
+New versions:	Nuevas versiones:	Nouvelles versions :	Neue Versionen:	新しいバージョン:	Nuove versioni:	Novas versões:	Nowe wersje:	Нові версії:	Νέες εκδόσεις:
+Next	Siguiente	Suivant	Weiter	次へ	Avanti	Próximo	Dalej	Далі	Επόμενο
+Next ▶	Siguiente ▶	Suivant ▶	Weiter ▶	次へ ▶	Avanti ▶	Próximo ▶	Dalej ▶	Далі ▶	Επόμενο ▶
+No	No	Non	Nein	いいえ	No	Não	Nie	Ні	Όχι
+No AI is set up.	No hay ninguna IA configurada.	Aucune IA n'est configurée.	Keine KI eingerichtet.	AI が設定されていません。	Nessuna IA configurata.	Nenhuma IA configurada.	Nie skonfigurowano AI.	ШІ не налаштовано.	Δεν έχει ρυθμιστεί ΤΝ.
+No Plugins Here Yet	Aún no hay complementos aquí	Pas encore d'extensions ici	Hier noch keine Plugins	まだプラグインはありません	Ancora nessun plugin qui	Ainda não há plugins aqui	Jeszcze nie ma tu wtyczek	Тут ще немає плагінів	Δεν υπάρχουν ακόμη πρόσθετα εδώ
+No Plugins Yet	Aún no hay complementos	Pas encore d'extensions	Noch keine Plugins	まだプラグインはありません	Ancora nessun plugin	Ainda não há plugins	Brak wtyczek	Ще немає плагінів	Δεν υπάρχουν ακόμη πρόσθετα
+No Stores Yet	Aún no hay tiendas	Pas encore de boutiques	Noch keine Stores	まだストアはありません	Ancora nessuno store	Ainda não há lojas	Brak sklepów	Ще немає крамниць	Δεν υπάρχουν ακόμη καταστήματα
+No changes yet.	Aún no hay cambios.	Pas encore de modifications.	Noch keine Änderungen.	まだ変更はありません。	Ancora nessuna modifica.	Ainda sem alterações.	Brak zmian.	Ще немає змін.	Δεν υπάρχουν ακόμη αλλαγές.
+No commits yet.	Aún no hay commits.	Pas encore de commits.	Noch keine Commits.	まだコミットはありません。	Ancora nessun commit.	Ainda sem commits.	Brak commitów.	Ще немає комітів.	Δεν υπάρχουν ακόμη υποβολές.
+No definition found there.	No se encontró ninguna definición ahí.	Aucune définition trouvée ici.	Dort wurde keine Definition gefunden.	そこに定義はありません。	Nessuna definizione trovata lì.	Nenhuma definição encontrada ali.	Nie znaleziono tam definicji.	Там не знайдено визначення.	Δεν βρέθηκε ορισμός εκεί.
+No examples found.	No se encontraron ejemplos.	Aucun exemple trouvé.	Keine Beispiele gefunden.	サンプルが見つかりません。	Nessun esempio trovato.	Nenhum exemplo encontrado.	Nie znaleziono przykładów.	Прикладів не знайдено.	Δεν βρέθηκαν παραδείγματα.
+No form is open.	No hay ningún formulario abierto.	Aucun formulaire n'est ouvert.	Kein Formular ist geöffnet.	フォームが開かれていません。	Nessun modulo aperto.	Nenhum formulário aberto.	Żaden formularz nie jest otwarty.	Жодна форма не відкрита.	Καμία φόρμα δεν είναι ανοιχτή.
+No limit	Sin límite	Aucune limite	Kein Limit	上限なし	Nessun limite	Sem limite	Bez limitu	Без обмежень	Χωρίς όριο
+No matches.	No hay coincidencias.	Aucun résultat.	Keine Treffer.	一致するものはありません。	Nessuna corrispondenza.	Nenhum resultado.	Brak dopasowań.	Збігів немає.	Κανένα αποτέλεσμα.
+No pictures of this example yet.	Aún no hay imágenes de este ejemplo.	Pas encore d'images de cet exemple.	Noch keine Bilder dieses Beispiels.	このサンプルの画像はまだありません。	Ancora nessuna immagine di questo esempio.	Ainda não há imagens deste exemplo.	Brak obrazów tego przykładu.	Ще немає зображень цього прикладу.	Δεν υπάρχουν ακόμη εικόνες αυτού του παραδείγματος.
+No pixel differs.	Ningún píxel es distinto.	Aucun pixel ne diffère.	Kein Pixel weicht ab.	異なるピクセルはありません。	Nessun pixel è diverso.	Nenhum pixel difere.	Żaden piksel się nie różni.	Жоден піксель не відрізняється.	Κανένα εικονοστοιχείο δεν διαφέρει.
+No problems found.	No se encontraron problemas.	Aucun problème trouvé.	Keine Probleme gefunden.	問題は見つかりませんでした。	Nessun problema trovato.	Nenhum problema encontrado.	Nie znaleziono problemów.	Проблем не знайдено.	Δεν βρέθηκαν προβλήματα.
+No string files yet.	Aún no hay archivos de textos.	Pas encore de fichiers de textes.	Noch keine Textdateien.	まだ文字列ファイルはありません。	Ancora nessun file di testi.	Ainda não há arquivos de textos.	Brak plików tekstów.	Ще немає файлів рядків.	Δεν υπάρχουν ακόμη αρχεία κειμένων.
+No syntax errors.	No hay errores de sintaxis.	Aucune erreur de syntaxe.	Keine Syntaxfehler.	構文エラーはありません。	Nessun errore di sintassi.	Nenhum erro de sintaxe.	Brak błędów składni.	Синтаксичних помилок немає.	Κανένα συντακτικό σφάλμα.
+Not a form file: %1.	No es un archivo de formulario: %1.	Pas un fichier de formulaire : %1.	Keine Formulardatei: %1.	フォームファイルではありません: %1。	Non è un file di modulo: %1.	Não é um arquivo de formulário: %1.	To nie plik formularza: %1.	Не файл форми: %1.	Δεν είναι αρχείο φόρμας: %1.
+Not a regular expression: %1	No es una expresión regular: %1	Pas une expression régulière : %1	Kein regulärer Ausdruck: %1	正規表現ではありません: %1	Non è un'espressione regolare: %1	Não é uma expressão regular: %1	To nie wyrażenie regularne: %1	Не регулярний вираз: %1	Δεν είναι κανονική έκφραση: %1
+Not built yet: run the app once.	Aún no compilada: ejecuta la app una vez.	Pas encore compilée : lancez l'app une fois.	Noch nicht gebaut: Führen Sie die App einmal aus.	まだビルドされていません: 一度アプリを実行してください。	Non ancora compilata: esegui l'app una volta.	Ainda não compilado: execute o app uma vez.	Jeszcze nie zbudowano: uruchom aplikację raz.	Ще не зібрано: запустіть застосунок один раз.	Δεν έχει μεταγλωττιστεί: εκτελέστε την εφαρμογή μία φορά.
+Not drawn	Sin dibujar	Non dessiné	Nicht gezeichnet	未描画	Non disegnato	Não desenhado	Nie narysowano	Не намальовано	Δεν σχεδιάστηκε
+Not formatted: %1	Sin formatear: %1	Non mis en forme : %1	Nicht formatiert: %1	整形されていません: %1	Non formattato: %1	Não formatado: %1	Nie sformatowano: %1	Не відформатовано: %1	Δεν μορφοποιήθηκε: %1
+Not published: %1	No publicada: %1	Non publiée : %1	Nicht veröffentlicht: %1	公開されていません: %1	Non pubblicata: %1	Não publicado: %1	Nie opublikowano: %1	Не опубліковано: %1	Δεν δημοσιεύτηκε: %1
+Not published: see the console.	No publicada: mira la consola.	Non publiée : voir la console.	Nicht veröffentlicht: siehe Konsole.	公開されていません: コンソールを参照してください。	Non pubblicata: vedi la console.	Não publicado: veja o console.	Nie opublikowano: zobacz konsolę.	Не опубліковано: дивіться консоль.	Δεν δημοσιεύτηκε: δείτε την κονσόλα.
+Not pulled.	No se obtuvo.	Non récupéré.	Nicht geholt.	プルしていません。	Non scaricato.	Não obtido.	Nie pobrano.	Не отримано.	Δεν έγινε λήψη.
+Not running	Detenido	Arrêté	Läuft nicht	停止中	Non in esecuzione	Parado	Nie działa	Не запущено	Δεν εκτελείται
+Not running.\nPress Run (F5).	Detenido.\nPulsa Ejecutar (F5).	Arrêté.\nAppuyez sur Exécuter (F5).	Läuft nicht.\nDrücken Sie Ausführen (F5).	停止中。\n実行 (F5) を押してください。	Non in esecuzione.\nPremi Esegui (F5).	Parado.\nPressione Executar (F5).	Nie działa.\nNaciśnij Uruchom (F5).	Не запущено.\nНатисніть «Запустити» (F5).	Δεν εκτελείται.\nΠατήστε Εκτέλεση (F5).
+Not undone: %1	No deshecho: %1	Non annulé : %1	Nicht rückgängig gemacht: %1	元に戻せませんでした: %1	Non annullato: %1	Não desfeito: %1	Nie cofnięto: %1	Не скасовано: %1	Δεν αναιρέθηκε: %1
+Not used	Sin usar	Inutilisé	Nicht verwendet	未使用	Non usato	Não usado	Nieużywane	Не використовується	Δεν χρησιμοποιείται
+Nothing Found	No se encontró nada	Rien trouvé	Nichts gefunden	見つかりません	Nessun risultato	Nada encontrado	Nic nie znaleziono	Нічого не знайдено	Δεν βρέθηκε τίποτα
+Nothing matches "%1".	Nada coincide con "%1".	Rien ne correspond à « %1 ».	Nichts passt zu „%1“.	「%1」に一致するものはありません。	Niente corrisponde a "%1".	Nada corresponde a "%1".	Nic nie pasuje do „%1”.	Ніщо не відповідає «%1».	Τίποτα δεν ταιριάζει με «%1».
+Nothing new on the server.	Nada nuevo en el servidor.	Rien de nouveau sur le serveur.	Nichts Neues auf dem Server.	サーバーに新しいものはありません。	Niente di nuovo sul server.	Nada de novo no servidor.	Nic nowego na serwerze.	На сервері нічого нового.	Τίποτα νέο στον διακομιστή.
+Nothing was recorded.	No se grabó nada.	Rien n'a été enregistré.	Es wurde nichts aufgezeichnet.	何も記録されませんでした。	Non è stato registrato nulla.	Nada foi gravado.	Nic nie nagrano.	Нічого не записано.	Δεν καταγράφηκε τίποτα.
+Numbers only	Solo números	Chiffres seulement	Nur Zahlen	数字のみ	Solo numeri	Somente números	Tylko liczby	Лише числа	Μόνο αριθμοί
+Offers No Time	No ofrece hora	Ne donne pas l'heure	Bietet keine Uhrzeit	時刻を提供しない	Non fornisce l'ora	Não oferece hora	Nie podaje czasu	Не надає часу	Δεν δίνει ώρα
+On	Activado	Activé	An	オン	Attivo	Ativado	Włączone	Увімкнено	Ενεργό
+On &Every Screen...	En &todas las pantallas...	Sur &chaque écran...	Auf &jedem Bildschirm...	すべての画面で(&E)...	Su &ogni schermo...	Em &todas as telas...	Na &każdym ekranie...	На &кожному екрані...	Σε &κάθε οθόνη...
+On Every Screen	En todas las pantallas	Sur chaque écran	Auf jedem Bildschirm	すべての画面で	Su ogni schermo	Em todas as telas	Na każdym ekranie	На кожному екрані	Σε κάθε οθόνη
+On every screen	En todas las pantallas	Sur chaque écran	Auf jedem Bildschirm	すべての画面で	Su ogni schermo	Em todas as telas	Na każdym ekranie	На кожному екрані	Σε κάθε οθόνη
+On side:	En el lado:	Sur le côté :	Auf Seite:	サイド:	Sul lato:	No lado:	Na stronie:	На боці:	Στην πλευρά:
+On tab:	En la pestaña:	Sur l'onglet :	Auf Reiter:	タブ:	Sulla scheda:	Na aba:	Na karcie:	На вкладці:	Στην καρτέλα:
+On the device	En el dispositivo	Sur l'appareil	Auf dem Gerät	デバイス上	Sul dispositivo	No dispositivo	Na urządzeniu	На пристрої	Στη συσκευή
+On. Connected: %1.	Activado. Conectado: %1.	Activé. Connecté : %1.	An. Verbunden: %1.	オン。接続中: %1。	Attivo. Connesso: %1.	Ativado. Conectado: %1.	Włączone. Połączono: %1.	Увімкнено. Під'єднано: %1.	Ενεργό. Συνδεδεμένο: %1.
+One per line.	Uno por línea.	Un par ligne.	Einer pro Zeile.	1 行に 1 つ。	Uno per riga.	Um por linha.	Jeden w wierszu.	По одному в рядку.	Ένα ανά γραμμή.
+Only %1 apps	Solo apps en %1	Seulement les apps %1	Nur %1-Apps	%1 アプリのみ	Solo app in %1	Somente apps em %1	Tylko aplikacje %1	Лише застосунки %1	Μόνο εφαρμογές %1
+Only text files can be written.	Solo se pueden escribir archivos de texto.	Seuls les fichiers texte peuvent être écrits.	Nur Textdateien können geschrieben werden.	書き込めるのはテキストファイルだけです。	Si possono scrivere solo file di testo.	Somente arquivos de texto podem ser gravados.	Można zapisywać tylko pliki tekstowe.	Записувати можна лише текстові файли.	Μόνο αρχεία κειμένου μπορούν να γραφτούν.
+Open	Abrir	Ouvrir	Öffnen	開く	Apri	Abrir	Otwórz	Відкрити	Άνοιγμα
+Open %1	Abrir %1	Ouvrir %1	%1 öffnen	%1 を開く	Apri %1	Abrir %1	Otwórz %1	Відкрити %1	Άνοιγμα %1
+Open &Example...	Abrir &ejemplo...	Ouvrir un &exemple...	&Beispiel öffnen...	サンプルを開く(&E)...	Apri &esempio...	Abrir &exemplo...	Otwórz &przykład...	Відкрити &приклад...	Άνοιγμα &παραδείγματος...
+Open Example	Abrir ejemplo	Ouvrir un exemple	Beispiel öffnen	サンプルを開く	Apri esempio	Abrir exemplo	Otwórz przykład	Відкрити приклад	Άνοιγμα παραδείγματος
+Open Form	Abrir formulario	Ouvrir le formulaire	Formular öffnen	フォームを開く	Apri modulo	Abrir formulário	Otwórz formularz	Відкрити форму	Άνοιγμα φόρμας
+Open Link	Abrir enlace	Ouvrir le lien	Link öffnen	リンクを開く	Apri link	Abrir link	Otwórz łącze	Відкрити посилання	Άνοιγμα συνδέσμου
+Open My Copy	Abrir mi copia	Ouvrir ma copie	Meine Kopie öffnen	自分のコピーを開く	Apri la mia copia	Abrir minha cópia	Otwórz moją kopię	Відкрити мою копію	Άνοιγμα του αντιγράφου μου
+Open Project	Abrir proyecto	Ouvrir un projet	Projekt öffnen	プロジェクトを開く	Apri progetto	Abrir projeto	Otwórz projekt	Відкрити проєкт	Άνοιγμα έργου
+Open Script	Abrir script	Ouvrir le script	Skript öffnen	スクリプトを開く	Apri script	Abrir script	Otwórz skrypt	Відкрити скрипт	Άνοιγμα σεναρίου
+Open a File on the Device	Abrir un archivo en el dispositivo	Ouvrir un fichier sur l'appareil	Eine Datei auf dem Gerät öffnen	デバイスでファイルを開く	Apri un file sul dispositivo	Abrir um arquivo no dispositivo	Otwórz plik na urządzeniu	Відкрити файл на пристрої	Άνοιγμα αρχείου στη συσκευή
+Open a File...	Abrir un archivo...	Ouvrir un fichier...	Eine Datei öffnen...	ファイルを開く...	Apri un file...	Abrir um arquivo...	Otwórz plik...	Відкрити файл...	Άνοιγμα αρχείου...
+Open a Link	Abrir un enlace	Ouvrir un lien	Einen Link öffnen	リンクを開く	Apri un link	Abrir um link	Otwórz łącze	Відкрити посилання	Άνοιγμα συνδέσμου
+Open a Link...	Abrir un enlace...	Ouvrir un lien...	Einen Link öffnen...	リンクを開く...	Apri un link...	Abrir um link...	Otwórz łącze...	Відкрити посилання...	Άνοιγμα συνδέσμου...
+Open a project to search it.	Abre un proyecto para buscar en él.	Ouvrez un projet pour y chercher.	Öffnen Sie ein Projekt, um es zu durchsuchen.	検索するにはプロジェクトを開いてください。	Apri un progetto per cercarvi.	Abra um projeto para pesquisá-lo.	Otwórz projekt, aby go przeszukać.	Відкрийте проєкт, щоб шукати в ньому.	Ανοίξτε ένα έργο για αναζήτηση.
+Open as Text	Abrir como texto	Ouvrir en texte	Als Text öffnen	テキストとして開く	Apri come testo	Abrir como texto	Otwórz jako tekst	Відкрити як текст	Άνοιγμα ως κείμενο
+Open in Browser	Abrir en el navegador	Ouvrir dans le navigateur	Im Browser öffnen	ブラウザーで開く	Apri nel browser	Abrir no navegador	Otwórz w przeglądarce	Відкрити в браузері	Άνοιγμα στο πρόγραμμα περιήγησης
+Open or make a project first.	Abre o crea un proyecto primero.	Ouvrez ou créez d'abord un projet.	Öffnen oder erstellen Sie zuerst ein Projekt.	まずプロジェクトを開くか作成してください。	Apri o crea prima un progetto.	Abra ou crie um projeto primeiro.	Najpierw otwórz lub utwórz projekt.	Спершу відкрийте або створіть проєкт.	Ανοίξτε ή δημιουργήστε πρώτα ένα έργο.
+Open or make a project to start.	Abre o crea un proyecto para empezar.	Ouvrez ou créez un projet pour commencer.	Öffnen oder erstellen Sie ein Projekt, um zu beginnen.	始めるにはプロジェクトを開くか作成してください。	Apri o crea un progetto per iniziare.	Abra ou crie um projeto para começar.	Otwórz lub utwórz projekt, aby zacząć.	Відкрийте або створіть проєкт, щоб почати.	Ανοίξτε ή δημιουργήστε ένα έργο για να ξεκινήσετε.
+Open the File	Abrir el archivo	Ouvrir le fichier	Datei öffnen	ファイルを開く	Apri il file	Abrir o arquivo	Otwórz plik	Відкрити файл	Άνοιγμα του αρχείου
+Opening the app	Abriendo la app	Ouverture de l'app	App wird geöffnet	アプリを開いています	Apertura dell'app	Abrindo o app	Otwieranie aplikacji	Відкриття застосунку	Άνοιγμα της εφαρμογής
+Opens:	Abre:	Ouvre :	Öffnet:	開くもの:	Apre:	Abre:	Otwiera:	Відкриває:	Ανοίγει:
+Other Device Profile...	Otro perfil de dispositivo...	Autre profil d'appareil...	Anderes Geräteprofil...	他のデバイスプロファイル...	Altro profilo di dispositivo...	Outro perfil de dispositivo...	Inny profil urządzenia...	Інший профіль пристрою...	Άλλο προφίλ συσκευής...
+Out of Range	Fuera de alcance	Hors de portée	Außer Reichweite	範囲外	Fuori portata	Fora de alcance	Poza zasięgiem	Поза зоною досяжності	Εκτός εμβέλειας
+Output	Salida	Sortie	Ausgabe	出力	Output	Saída	Wyjście	Вивід	Έξοδος
+P&lugins	Comp&lementos	E&xtensions	P&lugins	プラグイン(&L)	P&lugin	P&lugins	Wtycz&ki	П&лагіни	Π&ρόσθετα
+Package	Paquete	Paquet	Paket	パッケージ	Pacchetto	Pacote	Pakiet	Пакет	Πακέτο
+Page	Página	Page	Seite	ページ	Pagina	Página	Strona	Сторінка	Σελίδα
+Password (shown as *)	Contraseña (se ve como *)	Mot de passe (affiché en *)	Passwort (als * gezeigt)	パスワード (* で表示)	Password (mostrata come *)	Senha (mostrada como *)	Hasło (pokazywane jako *)	Пароль (показано як *)	Κωδικός (εμφανίζεται ως *)
+Paste	Pegar	Coller	Einfügen	貼り付け	Incolla	Colar	Wklej	Вставити	Επικόλληση
+Pause	Pausa	Pause	Pause	一時停止	Pausa	Pausar	Pauza	Пауза	Παύση
+Pencil	Lápiz	Crayon	Stift	鉛筆	Matita	Lápis	Ołówek	Олівець	Μολύβι
+Performance	Rendimiento	Performances	Leistung	パフォーマンス	Prestazioni	Desempenho	Wydajność	Продуктивність	Επιδόσεις
+Picture	Imagen	Image	Bild	画像	Immagine	Imagem	Obraz	Зображення	Εικόνα
+Play	Reproducir	Lire	Abspielen	再生	Riproduci	Reproduzir	Odtwórz	Відтворити	Αναπαραγωγή
+Plug In Headphones	Conectar auriculares	Brancher des écouteurs	Kopfhörer einstecken	ヘッドホンを接続	Collega le cuffie	Conectar fones	Podłącz słuchawki	Під'єднати навушники	Σύνδεση ακουστικών
+Plugin	Complemento	Extension	Plugin	プラグイン	Plugin	Plugin	Wtyczka	Плагін	Πρόσθετο
+Plugin Stores	Tiendas de complementos	Boutiques d'extensions	Plugin-Stores	プラグインストア	Store di plugin	Lojas de plugins	Sklepy z wtyczkami	Крамниці плагінів	Καταστήματα πρόσθετων
+Plugins for Studio (%1)	Complementos para Studio (%1)	Extensions pour Studio (%1)	Plugins für Studio (%1)	Studio のプラグイン (%1)	Plugin per Studio (%1)	Plugins para o Studio (%1)	Wtyczki do Studio (%1)	Плагіни для Studio (%1)	Πρόσθετα για το Studio (%1)
+Plugins...	Complementos...	Extensions...	Plugins...	プラグイン...	Plugin...	Plugins...	Wtyczki...	Плагіни...	Πρόσθετα...
+Popup	Desplegable	Menu déroulant	Aufklappliste	ポップアップ	Menu a comparsa	Menu suspenso	Lista rozwijana	Спливний список	Αναδυόμενο
+Power	Encendido	Alimentation	Ein/Aus	電源	Accensione	Energia	Zasilanie	Живлення	Ενέργεια
+Power Source	Fuente de alimentación	Source d'alimentation	Stromquelle	電源	Fonte di alimentazione	Fonte de energia	Źródło zasilania	Джерело живлення	Πηγή ενέργειας
+Pre&view Store Page	&Vista previa de la página de la tienda	&Aperçu de la page de la boutique	Store-Seite &voransehen	ストアページのプレビュー(&V)	&Anteprima pagina dello store	&Prévia da página da loja	&Podgląd strony w sklepie	&Попередній перегляд сторінки крамниці	Π&ροεπισκόπηση σελίδας καταστήματος
+Preferences	Preferencias	Préférences	Einstellungen	環境設定	Preferenze	Preferências	Preferencje	Параметри	Προτιμήσεις
+Press a button	Pulsar un botón	Appuyer sur un bouton	Eine Taste drücken	ボタンを押す	Premi un pulsante	Pressionar um botão	Naciśnij przycisk	Натиснути кнопку	Πάτημα κουμπιού
+Press on the Headphones	Pulsar en los auriculares	Appuyer sur les écouteurs	Auf den Kopfhörern drücken	ヘッドホンのボタンを押す	Premi sulle cuffie	Pressionar nos fones	Naciśnij na słuchawkach	Натиснути на навушниках	Πάτημα στα ακουστικά
+Press the Power Button	Pulsar el botón de encendido	Appuyer sur le bouton marche	Ein/Aus-Taste drücken	電源ボタンを押す	Premi il pulsante di accensione	Pressionar o botão liga/desliga	Naciśnij przycisk zasilania	Натиснути кнопку живлення	Πάτημα κουμπιού ενέργειας
+Pretend &Web...	&Web simulada...	&Web simulé...	&Web vortäuschen...	仮想ウェブ(&W)...	&Web simulato...	&Web simulada...	&Udawana sieć...	&Імітація вебу...	&Προσομοίωση ιστού...
+Pretend Web	Web simulada	Web simulé	Web vortäuschen	仮想ウェブ	Web simulato	Web simulada	Udawana sieć	Імітація вебу	Προσομοίωση ιστού
+Preview Store Page	Vista previa de la página de la tienda	Aperçu de la page de la boutique	Store-Seite voransehen	ストアページのプレビュー	Anteprima pagina dello store	Prévia da página da loja	Podgląd strony w sklepie	Попередній перегляд сторінки крамниці	Προεπισκόπηση σελίδας καταστήματος
+Previous	Anterior	Précédent	Zurück	前へ	Precedente	Anterior	Poprzedni	Попереднє	Προηγούμενο
+Problem	Problema	Problème	Problem	問題	Problema	Problema	Problem	Проблема	Πρόβλημα
+Problems	Problemas	Problèmes	Probleme	問題	Problemi	Problemas	Problemy	Проблеми	Προβλήματα
+Problems (%1)	Problemas (%1)	Problèmes (%1)	Probleme (%1)	問題 (%1)	Problemi (%1)	Problemas (%1)	Problemy (%1)	Проблеми (%1)	Προβλήματα (%1)
+Problems in this file now:	Problemas en este archivo ahora:	Problèmes dans ce fichier maintenant :	Probleme in dieser Datei jetzt:	このファイルの現在の問題:	Problemi in questo file ora:	Problemas neste arquivo agora:	Problemy w tym pliku teraz:	Проблеми в цьому файлі зараз:	Προβλήματα σε αυτό το αρχείο τώρα:
+Problems:	Problemas:	Problèmes :	Probleme:	問題:	Problemi:	Problemas:	Problemy:	Проблеми:	Προβλήματα:
+Processor	Procesador	Processeur	Prozessor	プロセッサー	Processore	Processador	Procesor	Процесор	Επεξεργαστής
+Progress bar	Barra de progreso	Barre de progression	Fortschrittsbalken	プログレスバー	Barra di avanzamento	Barra de progresso	Pasek postępu	Індикатор прогресу	Γραμμή προόδου
+Project &Manager	&Gestor de proyectos	&Gestionnaire de projets	Projekt&verwaltung	プロジェクトマネージャー(&M)	&Gestore progetti	&Gerenciador de projetos	&Menedżer projektów	&Менеджер проєктів	&Διαχείριση έργων
+Project &Settings	&Ajustes del proyecto	&Paramètres du projet	Projekt&einstellungen	プロジェクト設定(&S)	&Impostazioni progetto	&Configurações do projeto	&Ustawienia projektu	&Налаштування проєкту	&Ρυθμίσεις έργου
+Project Settings	Ajustes del proyecto	Paramètres du projet	Projekteinstellungen	プロジェクト設定	Impostazioni progetto	Configurações do projeto	Ustawienia projektu	Налаштування проєкту	Ρυθμίσεις έργου
+Project info	Información del proyecto	Informations du projet	Projektinformationen	プロジェクト情報	Informazioni sul progetto	Informações do projeto	Informacje o projekcie	Відомості про проєкт	Πληροφορίες έργου
+Project settings saved.	Ajustes del proyecto guardados.	Paramètres du projet enregistrés.	Projekteinstellungen gespeichert.	プロジェクト設定を保存しました。	Impostazioni del progetto salvate.	Configurações do projeto salvas.	Zapisano ustawienia projektu.	Налаштування проєкту збережено.	Οι ρυθμίσεις έργου αποθηκεύτηκαν.
+Publish to Store	Publicar en la tienda	Publier dans la boutique	Im Store veröffentlichen	ストアに公開	Pubblica nello store	Publicar na loja	Opublikuj w sklepie	Опублікувати в крамниці	Δημοσίευση στο κατάστημα
+Published %1 %2: %3	Publicada %1 %2: %3	%1 %2 publiée : %3	%1 %2 veröffentlicht: %3	%1 %2 を公開しました: %3	Pubblicata %1 %2: %3	Publicado %1 %2: %3	Opublikowano %1 %2: %3	Опубліковано %1 %2: %3	Δημοσιεύτηκε %1 %2: %3
+Published.	Publicada.	Publiée.	Veröffentlicht.	公開しました。	Pubblicata.	Publicado.	Opublikowano.	Опубліковано.	Δημοσιεύτηκε.
+Publishes as <b>%1</b> to %2.	Publica como <b>%1</b> en %2.	Publie en tant que <b>%1</b> sur %2.	Veröffentlicht als <b>%1</b> in %2.	<b>%1</b> として %2 に公開します。	Pubblica come <b>%1</b> su %2.	Publica como <b>%1</b> em %2.	Publikuje jako <b>%1</b> w %2.	Публікує як <b>%1</b> до %2.	Δημοσιεύει ως <b>%1</b> στο %2.
+Publishing %1 to %2...	Publicando %1 en %2...	Publication de %1 sur %2...	%1 wird in %2 veröffentlicht...	%1 を %2 に公開中...	Pubblicazione di %1 su %2...	Publicando %1 em %2...	Publikowanie %1 w %2...	Публікація %1 до %2...	Δημοσίευση του %1 στο %2...
+Publishing...	Publicando...	Publication...	Wird veröffentlicht...	公開中...	Pubblicazione...	Publicando...	Publikowanie...	Публікація...	Δημοσίευση...
+Pull	Obtener	Récupérer	Pull	プル	Pull	Pull	Pobierz	Отримати	Λήψη
+Pull (%1)	Obtener (%1)	Récupérer (%1)	Pull (%1)	プル (%1)	Pull (%1)	Pull (%1)	Pobierz (%1)	Отримати (%1)	Λήψη (%1)
+Pulled %1 commits.	Se obtuvieron %1 commits.	%1 commits récupérés.	%1 Commits geholt.	%1 件のコミットをプルしました。	Scaricati %1 commit.	%1 commits obtidos.	Pobrano commity: %1.	Отримано комітів: %1.	Λήφθηκαν %1 υποβολές.
+Pulled 1 commit.	Se obtuvo 1 commit.	1 commit récupéré.	1 Commit geholt.	1 件のコミットをプルしました。	Scaricato 1 commit.	1 commit obtido.	Pobrano 1 commit.	Отримано 1 коміт.	Λήφθηκε 1 υποβολή.
+Pulling...	Obteniendo...	Récupération...	Pull läuft...	プル中...	Pull in corso...	Obtendo...	Pobieranie...	Отримання...	Λήψη...
+Push	Enviar	Pousser	Push	プッシュ	Push	Push	Wypchnij	Надіслати	Αποστολή
+Push (%1)	Enviar (%1)	Pousser (%1)	Push (%1)	プッシュ (%1)	Push (%1)	Push (%1)	Wypchnij (%1)	Надіслати (%1)	Αποστολή (%1)
+Push button	Botón pulsador	Bouton-poussoir	Drucktaste	プッシュボタン	Pulsante a pressione	Botão de pressão	Przycisk przełączany	Кнопка-перемикач	Κουμπί πίεσης
+Pushed.	Enviado.	Poussé.	Gepusht.	プッシュしました。	Inviato.	Enviado.	Wypchnięto.	Надіслано.	Στάλθηκε.
+Pushing...	Enviando...	Envoi...	Push läuft...	プッシュ中...	Invio...	Enviando...	Wypychanie...	Надсилання...	Αποστολή...
+QR code	Código QR	Code QR	QR-Code	QR コード	Codice QR	Código QR	Kod QR	QR-код	Κωδικός QR
+RISC-V compiler	Compilador RISC-V	Compilateur RISC-V	RISC-V-Compiler	RISC-V コンパイラ	Compilatore RISC-V	Compilador RISC-V	Kompilator RISC-V	Компілятор RISC-V	Μεταγλωττιστής RISC-V
+Re&fresh	Ac&tualizar	Actu&aliser	Akt&ualisieren	更新(&F)	Ag&giorna	At&ualizar	Odś&wież	Онов&ити	Ανα&νέωση
+Re&move	&Quitar	&Retirer	Ent&fernen	削除(&M)	Ri&muovi	Re&mover	U&suń	Ви&лучити	Αφαί&ρεση
+Read a file	Leer un archivo	Lire un fichier	Eine Datei lesen	ファイルを読む	Leggi un file	Ler um arquivo	Odczytaj plik	Прочитати файл	Ανάγνωση αρχείου
+Read a form	Leer un formulario	Lire un formulaire	Ein Formular lesen	フォームを読む	Leggi un modulo	Ler um formulário	Odczytaj formularz	Прочитати форму	Ανάγνωση φόρμας
+Read only	Solo lectura	Lecture seule	Schreibgeschützt	読み取り専用	Sola lettura	Somente leitura	Tylko do odczytu	Лише читання	Μόνο ανάγνωση
+Read the open project's files	Leer los archivos del proyecto abierto	Lire les fichiers du projet ouvert	Die Dateien des offenen Projekts lesen	開いているプロジェクトのファイルを読む	Leggi i file del progetto aperto	Ler os arquivos do projeto aberto	Odczytaj pliki otwartego projektu	Читати файли відкритого проєкту	Ανάγνωση των αρχείων του ανοιχτού έργου
+Reads the GPS app's tracks	Lee las rutas de la app GPS	Lit les traces de l'app GPS	Liest die Tracks der GPS-App	GPS アプリのトラックを読む	Legge i tracciati dell'app GPS	Lê as trilhas do app GPS	Odczytuje ślady aplikacji GPS	Читає треки застосунку GPS	Διαβάζει τις διαδρομές της εφαρμογής GPS
+Record	Grabar	Enregistrer	Aufzeichnen	記録	Registra	Gravar	Nagraj	Записати	Καταγραφή
+Record a Test	Grabar una prueba	Enregistrer un test	Test aufzeichnen	テストを記録	Registra un test	Gravar um teste	Nagraj test	Записати тест	Καταγραφή δοκιμής
+Recording %1: %2	Grabando %1: %2	Enregistrement de %1 : %2	Aufzeichnung %1: %2	%1 を記録中: %2	Registrazione di %1: %2	Gravando %1: %2	Nagrywanie %1: %2	Запис %1: %2	Καταγραφή %1: %2
+Records:	Registros:	Fiches :	Datensätze:	レコード:	Record:	Registros:	Rekordy:	Записи:	Εγγραφές:
+Redo	Rehacer	Rétablir	Wiederholen	やり直し	Ripeti	Refazer	Ponów	Повторити	Επανάληψη
+Reload &Keeping State	Recargar &conservando el estado	Recharger en &gardant l'état	Neu laden und Zustand &behalten	状態を保ったまま再読み込み(&K)	Ricarica &mantenendo lo stato	Recarregar &mantendo o estado	Wczytaj ponownie, &zachowując stan	Перезавантажити, &зберігши стан	Επαναφόρτωση με &διατήρηση κατάστασης
+Reloaded where it was.	Recargada donde estaba.	Rechargée là où elle était.	Dort neu geladen, wo sie war.	元の場所で再読み込みしました。	Ricaricata dov'era.	Recarregado onde estava.	Wczytano ponownie w tym samym miejscu.	Перезавантажено там, де був.	Επαναφορτώθηκε εκεί που ήταν.
+Remove	Quitar	Retirer	Entfernen	削除	Rimuovi	Remover	Usuń	Вилучити	Αφαίρεση
+Remove All Breakpoints	Quitar todos los puntos de interrupción	Retirer tous les points d'arrêt	Alle Haltepunkte entfernen	すべてのブレークポイントを削除	Rimuovi tutti i punti di interruzione	Remover todos os pontos de interrupção	Usuń wszystkie punkty przerwania	Вилучити всі точки зупину	Αφαίρεση όλων των σημείων διακοπής
+Remove Plugin	Quitar complemento	Retirer l'extension	Plugin entfernen	プラグインを削除	Rimuovi plugin	Remover plugin	Usuń wtyczkę	Вилучити плагін	Αφαίρεση πρόσθετου
+Rena&me...	Cambiar &nombre...	Reno&mmer...	Umbe&nennen...	名前を変更(&M)...	Rino&mina...	Reno&mear...	Zmień &nazwę...	Перей&менувати...	Μετο&νομασία...
+Rename	Cambiar nombre	Renommer	Umbenennen	名前を変更	Rinomina	Renomear	Zmień nazwę	Перейменувати	Μετονομασία
+Rename...	Cambiar nombre...	Renommer...	Umbenennen...	名前を変更...	Rinomina...	Renomear...	Zmień nazwę...	Перейменувати...	Μετονομασία...
+Repeat button	Botón de repetición	Bouton de répétition	Wiederholtaste	リピートボタン	Pulsante a ripetizione	Botão de repetição	Przycisk powtarzania	Кнопка повтору	Κουμπί επανάληψης
+Replace	Reemplazar	Remplacer	Ersetzen	置換	Sostituisci	Substituir	Zamień	Замінити	Αντικατάσταση
+Replace All	Reemplazar todo	Tout remplacer	Alle ersetzen	すべて置換	Sostituisci tutto	Substituir tudo	Zamień wszystko	Замінити все	Αντικατάσταση όλων
+Replace the test %1?	¿Reemplazar la prueba %1?	Remplacer le test %1 ?	Test %1 ersetzen?	テスト %1 を置き換えますか?	Sostituire il test %1?	Substituir o teste %1?	Zastąpić test %1?	Замінити тест %1?	Αντικατάσταση της δοκιμής %1;
+Replace with	Reemplazar por	Remplacer par	Ersetzen durch	置換後	Sostituisci con	Substituir por	Zamień na	Замінити на	Αντικατάσταση με
+Replaced %1 in %2 files.	Reemplazados %1 en %2 archivos.	%1 remplacés dans %2 fichiers.	%1 in %2 Dateien ersetzt.	%2 ファイルで %1 件置換しました。	Sostituiti %1 in %2 file.	Substituídos %1 em %2 arquivos.	Zastąpiono %1 w %2 plikach.	Замінено %1 у %2 файлах.	Αντικαταστάθηκαν %1 σε %2 αρχεία.
+Restart	Reiniciar	Redémarrer	Neu starten	再起動	Riavvia	Reiniciar	Uruchom ponownie	Перезапустити	Επανεκκίνηση
+Result	Resultado	Résultat	Ergebnis	結果	Risultato	Resultado	Wynik	Результат	Αποτέλεσμα
+Right	Derecha	Droite	Rechts	右	Destra	Direita	Prawo	Праворуч	Δεξιά
+Right Edges	Bordes derechos	Bords droits	Rechte Kanten	右端	Bordi destri	Bordas direitas	Prawe krawędzie	Праві краї	Δεξιές άκρες
+Right edge	Borde derecho	Bord droit	Rechte Kante	右端	Bordo destro	Borda direita	Prawa krawędź	Правий край	Δεξιά άκρη
+Row height (0: auto)	Alto de fila (0: auto)	Hauteur de ligne (0 : auto)	Zeilenhöhe (0: auto)	行の高さ (0: 自動)	Altezza riga (0: auto)	Altura da linha (0: auto)	Wysokość wiersza (0: auto)	Висота рядка (0: авто)	Ύψος γραμμής (0: αυτόματο)
+Row menu (hold a row)	Menú de fila (mantén pulsada una fila)	Menu de ligne (maintenir une ligne)	Zeilenmenü (Zeile halten)	行メニュー (行を長押し)	Menu riga (tieni premuta una riga)	Menu de linha (segure uma linha)	Menu wiersza (przytrzymaj wiersz)	Меню рядка (утримуйте рядок)	Μενού γραμμής (κρατήστε μια γραμμή)
+Rows	Filas	Lignes	Zeilen	行	Righe	Linhas	Wiersze	Рядки	Γραμμές
+Run	Ejecutar	Exécuter	Ausführen	実行	Esegui	Executar	Uruchom	Запустити	Εκτέλεση
+Run %1 in this Studio?	¿Ejecutar %1 en este Studio?	Exécuter %1 dans ce Studio ?	%1 in diesem Studio ausführen?	この Studio で %1 を実行しますか?	Eseguire %1 in questo Studio?	Executar %1 neste Studio?	Uruchomić %1 w tym Studio?	Запустити %1 у цій Studio?	Εκτέλεση του %1 σε αυτό το Studio;
+Run &Tests	Ejecutar &pruebas	Exécuter les &tests	&Tests ausführen	テストを実行(&T)	Esegui &test	Executar &testes	Uruchom &testy	Запустити &тести	Εκτέλεση &δοκιμών
+Run All	Ejecutar todas	Tout exécuter	Alle ausführen	すべて実行	Esegui tutti	Executar todos	Uruchom wszystkie	Запустити всі	Εκτέλεση όλων
+Run Chosen	Ejecutar elegidas	Exécuter la sélection	Gewählte ausführen	選択したものを実行	Esegui scelti	Executar escolhidos	Uruchom wybrane	Запустити вибрані	Εκτέλεση επιλεγμένων
+Run Plugin	Ejecutar complemento	Exécuter l'extension	Plugin ausführen	プラグインを実行	Esegui plugin	Executar plugin	Uruchom wtyczkę	Запустити плагін	Εκτέλεση πρόσθετου
+Run every test	Ejecutar todas las pruebas	Exécuter tous les tests	Alle Tests ausführen	すべてのテストを実行	Esegui tutti i test	Executar todos os testes	Uruchom wszystkie testy	Запустити всі тести	Εκτέλεση όλων των δοκιμών
+Run the app	Ejecutar la app	Exécuter l'app	App ausführen	アプリを実行	Esegui l'app	Executar o app	Uruchom aplikację	Запустити застосунок	Εκτέλεση της εφαρμογής
+Run the chosen tests	Ejecutar las pruebas elegidas	Exécuter les tests choisis	Gewählte Tests ausführen	選択したテストを実行	Esegui i test scelti	Executar os testes escolhidos	Uruchom wybrane testy	Запустити вибрані тести	Εκτέλεση των επιλεγμένων δοκιμών
+Run the tests	Ejecutar las pruebas	Exécuter les tests	Tests ausführen	テストを実行	Esegui i test	Executar os testes	Uruchom testy	Запустити тести	Εκτέλεση των δοκιμών
+Run this line, then stop (F10)	Ejecutar esta línea y parar (F10)	Exécuter cette ligne, puis s'arrêter (F10)	Diese Zeile ausführen, dann anhalten (F10)	この行を実行して停止 (F10)	Esegui questa riga, poi fermati (F10)	Executar esta linha e parar (F10)	Wykonaj ten wiersz i zatrzymaj (F10)	Виконати цей рядок і зупинитися (F10)	Εκτέλεση αυτής της γραμμής και διακοπή (F10)
+Run, %1	Ejecución, %1	Exécution, %1	Lauf, %1	実行、%1	Esecuzione, %1	Execução, %1	Uruchomienie, %1	Запуск, %1	Εκτέλεση, %1
+Running %1	Ejecutando %1	Exécution de %1	%1 läuft	%1 を実行中	Esecuzione di %1	Executando %1	Działa %1	Виконується %1	Εκτελείται το %1
+Running %1 on the %2 panel...	Ejecutando %1 en el panel %2...	Exécution de %1 sur l'écran %2...	%1 läuft auf dem Bildschirm %2...	%2 パネルで %1 を実行中...	Esecuzione di %1 sul pannello %2...	Executando %1 na tela %2...	Uruchamianie %1 na ekranie %2...	Запуск %1 на панелі %2...	Εκτέλεση του %1 στην οθόνη %2...
+Running %1...	Ejecutando %1...	Exécution de %1...	%1 wird ausgeführt...	%1 を実行中...	Esecuzione di %1...	Executando %1...	Uruchamianie %1...	Запуск %1...	Εκτέλεση του %1...
+Running at the start	Ejecución al iniciar	Exécution au démarrage	Lauf beim Start	起動時の実行	Esecuzione all'avvio	Execução ao iniciar	Uruchomienie na starcie	Запуск на початку	Εκτέλεση στην αρχή
+Running the plugin's tests...	Ejecutando las pruebas del complemento...	Exécution des tests de l'extension...	Tests des Plugins laufen...	プラグインのテストを実行中...	Esecuzione dei test del plugin...	Executando os testes do plugin...	Uruchamianie testów wtyczki...	Запуск тестів плагіна...	Εκτέλεση των δοκιμών του πρόσθετου...
+Runs while the device is off	Se ejecuta con el dispositivo apagado	Tourne quand l'appareil est éteint	Läuft, während das Gerät aus ist	デバイスがオフの間に実行	Funziona a dispositivo spento	Executa com o dispositivo desligado	Działa, gdy urządzenie jest wyłączone	Працює, коли пристрій вимкнено	Εκτελείται όταν η συσκευή είναι σβηστή
+Rust (native)	Rust (nativo)	Rust (natif)	Rust (nativ)	Rust (ネイティブ)	Rust (nativo)	Rust (nativo)	Rust (natywny)	Rust (нативний)	Rust (εγγενές)
+Rust apps need Rust (rustup.rs).	Las apps en Rust necesitan Rust (rustup.rs).	Les apps Rust ont besoin de Rust (rustup.rs).	Rust-Apps brauchen Rust (rustup.rs).	Rust アプリには Rust (rustup.rs) が必要です。	Le app in Rust richiedono Rust (rustup.rs).	Apps em Rust precisam do Rust (rustup.rs).	Aplikacje w Rust wymagają Rust (rustup.rs).	Застосункам на Rust потрібен Rust (rustup.rs).	Οι εφαρμογές Rust χρειάζονται Rust (rustup.rs).
+Rust apps: Format Document	Apps en Rust: Formatear documento	Apps Rust : Mettre en forme le document	Rust-Apps: Dokument formatieren	Rust アプリ: ドキュメントを整形	App in Rust: Formatta documento	Apps em Rust: Formatar documento	Aplikacje w Rust: Formatuj dokument	Застосунки на Rust: Форматувати документ	Εφαρμογές Rust: Μορφοποίηση εγγράφου
+Rust apps: builds them	Apps en Rust: las compila	Apps Rust : les compile	Rust-Apps: baut sie	Rust アプリ: ビルドします	App in Rust: le compila	Apps em Rust: compila-os	Aplikacje w Rust: buduje je	Застосунки на Rust: збирає їх	Εφαρμογές Rust: τις μεταγλωττίζει
+Rust apps: code help	Apps en Rust: ayuda de código	Apps Rust : aide au code	Rust-Apps: Code-Hilfe	Rust アプリ: コード支援	App in Rust: aiuto al codice	Apps em Rust: ajuda de código	Aplikacje w Rust: pomoc w kodzie	Застосунки на Rust: допомога з кодом	Εφαρμογές Rust: βοήθεια κώδικα
+Rust's RISC-V target	Destino RISC-V de Rust	Cible RISC-V de Rust	RISC-V-Ziel von Rust	Rust の RISC-V ターゲット	Target RISC-V di Rust	Alvo RISC-V do Rust	Cel RISC-V dla Rust	Ціль RISC-V для Rust	Στόχος RISC-V του Rust
+Rust's device target	Destino de dispositivo de Rust	Cible appareil de Rust	Geräteziel von Rust	Rust のデバイスターゲット	Target dispositivo di Rust	Alvo de dispositivo do Rust	Cel urządzenia dla Rust	Ціль пристрою для Rust	Στόχος συσκευής του Rust
+SDK in %1	SDK en %1	SDK dans %1	SDK in %1	SDK: %1	SDK in %1	SDK em %1	SDK w %1	SDK у %1	SDK στο %1
+Same Height	Misma altura	Même hauteur	Gleiche Höhe	同じ高さ	Stessa altezza	Mesma altura	Ta sama wysokość	Однакова висота	Ίδιο ύψος
+Same Width	Mismo ancho	Même largeur	Gleiche Breite	同じ幅	Stessa larghezza	Mesma largura	Ta sama szerokość	Однакова ширина	Ίδιο πλάτος
+Same height	Misma altura	Même hauteur	Gleiche Höhe	同じ高さ	Stessa altezza	Mesma altura	Ta sama wysokość	Однакова висота	Ίδιο ύψος
+Same width	Mismo ancho	Même largeur	Gleiche Breite	同じ幅	Stessa larghezza	Mesma largura	Ta sama szerokość	Однакова ширина	Ίδιο πλάτος
+Save	Guardar	Enregistrer	Speichern	保存	Salva	Salvar	Zapisz	Зберегти	Αποθήκευση
+Save a &Screenshot	Guardar una &captura	Enregistrer une &capture	&Bildschirmfoto speichern	スクリーンショットを保存(&S)	Salva uno &screenshot	Salvar uma &captura	Zapisz &zrzut ekranu	Зберегти &знімок екрана	Αποθήκευση &στιγμιότυπου
+Save the changes first?	¿Guardar los cambios primero?	Enregistrer d'abord les modifications ?	Änderungen zuerst speichern?	先に変更を保存しますか?	Salvare prima le modifiche?	Salvar as alterações primeiro?	Najpierw zapisać zmiany?	Спершу зберегти зміни?	Αποθήκευση των αλλαγών πρώτα;
+Save the changes to %1 first?	¿Guardar primero los cambios en %1?	Enregistrer d'abord les modifications de %1 ?	Änderungen an %1 zuerst speichern?	先に %1 の変更を保存しますか?	Salvare prima le modifiche a %1?	Salvar primeiro as alterações em %1?	Najpierw zapisać zmiany w %1?	Спершу зберегти зміни в %1?	Αποθήκευση πρώτα των αλλαγών στο %1;
+Save the changes to %1?	¿Guardar los cambios en %1?	Enregistrer les modifications de %1 ?	Änderungen an %1 speichern?	%1 の変更を保存しますか?	Salvare le modifiche a %1?	Salvar as alterações em %1?	Zapisać zmiany w %1?	Зберегти зміни в %1?	Αποθήκευση των αλλαγών στο %1;
+Saving writes its code: %1	Al guardar se escribe su código: %1	L'enregistrement écrit son code : %1	Beim Speichern wird sein Code geschrieben: %1	保存するとコードを書き出します: %1	Il salvataggio scrive il suo codice: %1	Salvar grava seu código: %1	Zapis tworzy jego kod: %1	Збереження записує його код: %1	Η αποθήκευση γράφει τον κώδικά του: %1
+Scene	Escena	Scène	Szene	シーン	Scena	Cena	Scena	Сцена	Σκηνή
+Screen:	Pantalla:	Écran :	Bildschirm:	画面:	Schermo:	Tela:	Ekran:	Екран:	Οθόνη:
+Screens	Pantallas	Écrans	Bildschirme	画面	Schermate	Telas	Ekrany	Екрани	Οθόνες
+Screenshot	Captura	Capture d'écran	Bildschirmfoto	スクリーンショット	Screenshot	Captura de tela	Zrzut ekranu	Знімок екрана	Στιγμιότυπο
+Script	Script	Script	Skript	スクリプト	Script	Script	Skrypt	Скрипт	Σενάριο
+Scroll bar	Barra de desplazamiento	Barre de défilement	Bildlaufleiste	スクロールバー	Barra di scorrimento	Barra de rolagem	Pasek przewijania	Смуга прокрутки	Γραμμή κύλισης
+Scroll pane	Panel desplazable	Volet défilant	Bildlaufbereich	スクロールペイン	Riquadro scorrevole	Painel rolável	Panel przewijany	Панель прокрутки	Πλαίσιο κύλισης
+Search	Buscar	Rechercher	Suchen	検索	Cerca	Pesquisar	Szukaj	Пошук	Αναζήτηση
+Search plugins	Buscar complementos	Rechercher des extensions	Plugins suchen	プラグインを検索	Cerca plugin	Pesquisar plugins	Szukaj wtyczek	Пошук плагінів	Αναζήτηση πρόσθετων
+Search the project	Buscar en el proyecto	Rechercher dans le projet	Projekt durchsuchen	プロジェクトを検索	Cerca nel progetto	Pesquisar no projeto	Przeszukaj projekt	Шукати в проєкті	Αναζήτηση στο έργο
+Seconds	Segundos	Secondes	Sekunden	秒	Secondi	Segundos	Sekundy	Секунди	Δευτερόλεπτα
+Select All	Seleccionar todo	Tout sélectionner	Alles auswählen	すべて選択	Seleziona tutto	Selecionar tudo	Zaznacz wszystko	Вибрати все	Επιλογή όλων
+Selected (0: none)	Seleccionado (0: ninguno)	Sélectionné (0 : aucun)	Ausgewählt (0: keiner)	選択 (0: なし)	Selezionato (0: nessuno)	Selecionado (0: nenhum)	Wybrany (0: brak)	Вибрано (0: нічого)	Επιλεγμένο (0: κανένα)
+Send	Enviar	Envoyer	Senden	送信	Invia	Enviar	Wyślij	Надіслати	Αποστολή
+Send Text	Enviar texto	Envoyer du texte	Text senden	テキストを送信	Invia testo	Enviar texto	Wyślij tekst	Надіслати текст	Αποστολή κειμένου
+Send Text...	Enviar texto...	Envoyer du texte...	Text senden...	テキストを送信...	Invia testo...	Enviar texto...	Wyślij tekst...	Надіслати текст...	Αποστολή κειμένου...
+Send To:	Enviar a:	Envoyer à :	Senden an:	送信先:	Invia a:	Enviar para:	Wyślij do:	Надіслати до:	Αποστολή σε:
+Send your commits to the server	Enviar tus commits al servidor	Envoyer vos commits au serveur	Ihre Commits zum Server senden	コミットをサーバーに送る	Invia i tuoi commit al server	Enviar seus commits ao servidor	Wyślij swoje commity na serwer	Надіслати ваші коміти на сервер	Αποστολή των υποβολών σας στον διακομιστή
+Set the Clock	Poner en hora	Régler l'horloge	Uhr stellen	時計を設定	Imposta l'orologio	Ajustar o relógio	Ustaw zegar	Налаштувати годинник	Ρύθμιση ρολογιού
+Set the Clock...	Poner en hora...	Régler l'horloge...	Uhr stellen...	時計を設定...	Imposta l'orologio...	Ajustar o relógio...	Ustaw zegar...	Налаштувати годинник...	Ρύθμιση ρολογιού...
+Settings	Ajustes	Paramètres	Einstellungen	設定	Impostazioni	Configurações	Ustawienia	Налаштування	Ρυθμίσεις
+Several lines	Varias líneas	Plusieurs lignes	Mehrere Zeilen	複数行	Più righe	Várias linhas	Kilka wierszy	Кілька рядків	Πολλές γραμμές
+Show	Mostrar	Afficher	Zeigen	表示	Mostra	Mostrar	Pokaż	Показати	Εμφάνιση
+Show Changes	Mostrar cambios	Afficher les modifications	Änderungen zeigen	変更を表示	Mostra modifiche	Mostrar alterações	Pokaż zmiany	Показати зміни	Εμφάνιση αλλαγών
+Show Glance Cards	Mostrar tarjetas de vistazo	Afficher les cartes d'aperçu	Kurzinfokarten zeigen	グランスカードを表示	Mostra schede di riepilogo	Mostrar cartões de resumo	Pokaż karty podglądu	Показати картки огляду	Εμφάνιση καρτών ματιάς
+Show Tab Order	Mostrar orden de tabulación	Afficher l'ordre de tabulation	Tab-Reihenfolge zeigen	タブ順を表示	Mostra ordine di tabulazione	Mostrar ordem de tabulação	Pokaż kolejność tabulacji	Показати порядок табуляції	Εμφάνιση σειράς Tab
+Show in &Folder	Mostrar en la &carpeta	Afficher dans le &dossier	Im &Ordner zeigen	フォルダーで表示(&F)	Mostra nella &cartella	Mostrar na &pasta	Pokaż w &folderze	Показати в &теці	Εμφάνιση στον &φάκελο
+Show in Folder	Mostrar en la carpeta	Afficher dans le dossier	Im Ordner zeigen	フォルダーで表示	Mostra nella cartella	Mostrar na pasta	Pokaż w folderze	Показати в теці	Εμφάνιση στον φάκελο
+Show the Change	Mostrar el cambio	Afficher la modification	Änderung zeigen	変更を表示	Mostra la modifica	Mostrar a alteração	Pokaż zmianę	Показати зміну	Εμφάνιση της αλλαγής
+Showing the form preview	Mostrando la vista previa del formulario	Affichage de l'aperçu du formulaire	Formularvorschau wird gezeigt	フォームのプレビューを表示中	Anteprima del modulo	Mostrando a prévia do formulário	Wyświetlanie podglądu formularza	Показ попереднього перегляду форми	Εμφάνιση προεπισκόπησης φόρμας
+Shown here:	Se muestra aquí:	Affiché ici :	Hier gezeigt:	ここに表示:	Mostrato qui:	Mostrado aqui:	Pokazane tutaj:	Показано тут:	Εμφανίζεται εδώ:
+Side by Side	Lado a lado	Côte à côte	Nebeneinander	並べて表示	Affiancati	Lado a lado	Obok siebie	Поруч	Δίπλα-δίπλα
+Simulator Commands	Órdenes del simulador	Commandes du simulateur	Simulatorbefehle	シミュレーターのコマンド	Comandi del simulatore	Comandos do simulador	Polecenia symulatora	Команди симулятора	Εντολές προσομοιωτή
+Simulator command	Orden del simulador	Commande du simulateur	Simulatorbefehl	シミュレーターのコマンド	Comando del simulatore	Comando do simulador	Polecenie symulatora	Команда симулятора	Εντολή προσομοιωτή
+Simulator command: %1	Orden del simulador: %1	Commande du simulateur : %1	Simulatorbefehl: %1	シミュレーターのコマンド: %1	Comando del simulatore: %1	Comando do simulador: %1	Polecenie symulatora: %1	Команда симулятора: %1	Εντολή προσομοιωτή: %1
+Size:	Tamaño:	Taille :	Größe:	サイズ:	Dimensione:	Tamanho:	Rozmiar:	Розмір:	Μέγεθος:
+Skip Ahead	Adelantar	Avancer	Vorspulen	先に進める	Salta avanti	Avançar	Przewiń do przodu	Перемотати вперед	Μετάβαση μπροστά
+Skipping ahead: %1 minutes to go	Adelantando: faltan %1 minutos	Avance : encore %1 minutes	Vorspulen: noch %1 Minuten	先に進めています: 残り %1 分	Salto avanti: mancano %1 minuti	Avançando: faltam %1 minutos	Przewijanie: zostało %1 minut	Перемотування: лишилося %1 хв	Μετάβαση μπροστά: απομένουν %1 λεπτά
+Slide Between	Deslizar entre ambas	Glisser entre les deux	Dazwischen schieben	スライドで比較	Scorri tra le due	Deslizar entre as duas	Przesuwaj między nimi	Повзунок між ними	Ολίσθηση μεταξύ
+Slider	Deslizador	Curseur	Schieberegler	スライダー	Cursore	Controle deslizante	Suwak	Повзунок	Ολισθητής
+Slowest: %1, %2 (#%3)	El más lento: %1, %2 (n.º %3)	Le plus lent : %1, %2 (n° %3)	Am langsamsten: %1, %2 (Nr. %3)	最も遅い: %1、%2 (#%3)	Il più lento: %1, %2 (n. %3)	O mais lento: %1, %2 (n.º %3)	Najwolniejszy: %1, %2 (nr %3)	Найповільніший: %1, %2 (№%3)	Το πιο αργό: %1, %2 (#%3)
+Some files could not be changed.	Algunos archivos no se pudieron cambiar.	Certains fichiers n'ont pas pu être modifiés.	Einige Dateien konnten nicht geändert werden.	一部のファイルを変更できませんでした。	Alcuni file non sono stati modificati.	Alguns arquivos não puderam ser alterados.	Nie udało się zmienić niektórych plików.	Деякі файли не вдалося змінити.	Ορισμένα αρχεία δεν ήταν δυνατό να αλλάξουν.
+Sorted by column (0: none)	Ordenado por columna (0: ninguna)	Trié par colonne (0 : aucune)	Sortiert nach Spalte (0: keine)	列で並べ替え (0: なし)	Ordinato per colonna (0: nessuna)	Ordenado por coluna (0: nenhuma)	Sortowanie według kolumny (0: brak)	Сортування за стовпцем (0: немає)	Ταξινόμηση κατά στήλη (0: καμία)
+Sound	Sonido	Son	Ton	サウンド	Suono	Som	Dźwięk	Звук	Ήχος
+Speaker and Headphone Jack	Altavoz y toma de auriculares	Haut-parleur et prise casque	Lautsprecher und Kopfhörerbuchse	スピーカーとヘッドホン端子	Altoparlante e jack cuffie	Alto-falante e entrada de fones	Głośnik i gniazdo słuchawkowe	Динамік і гніздо навушників	Ηχείο και υποδοχή ακουστικών
+Speed	Velocidad	Vitesse	Geschwindigkeit	速度	Velocità	Velocidade	Szybkość	Швидкість	Ταχύτητα
+Spread Across	Repartir en horizontal	Répartir horizontalement	Waagerecht verteilen	横に均等配置	Distribuisci in orizzontale	Distribuir na horizontal	Rozłóż w poziomie	Розподілити по горизонталі	Κατανομή οριζόντια
+Spread Down	Repartir en vertical	Répartir verticalement	Senkrecht verteilen	縦に均等配置	Distribuisci in verticale	Distribuir na vertical	Rozłóż w pionie	Розподілити по вертикалі	Κατανομή κάθετα
+Spread across	Repartir en horizontal	Répartir horizontalement	Waagerecht verteilen	横に均等配置	Distribuisci in orizzontale	Distribuir na horizontal	Rozłóż w poziomie	Розподілити по горизонталі	Κατανομή οριζόντια
+Spread down	Repartir en vertical	Répartir verticalement	Senkrecht verteilen	縦に均等配置	Distribuisci in verticale	Distribuir na vertical	Rozłóż w pionie	Розподілити по вертикалі	Κατανομή κάθετα
+Start	Iniciar	Démarrer	Starten	開始	Avvia	Iniciar	Uruchom	Почати	Έναρξη
+Start Device	Iniciar dispositivo	Démarrer l'appareil	Gerät starten	デバイスを起動	Avvia dispositivo	Iniciar dispositivo	Uruchom urządzenie	Запустити пристрій	Εκκίνηση συσκευής
+Start a Repository	Crear un repositorio	Créer un dépôt	Repository anlegen	リポジトリを作成	Crea un repository	Criar um repositório	Utwórz repozytorium	Створити репозиторій	Δημιουργία αποθετηρίου
+Start from:	Empezar desde:	Partir de :	Beginnen mit:	開始元:	Parti da:	Começar de:	Zacznij od:	Почати з:	Έναρξη από:
+Start here	Empieza aquí	Commencez ici	Hier beginnen	ここから始める	Inizia qui	Comece aqui	Zacznij tutaj	Почніть тут	Ξεκινήστε εδώ
+Start the device first (Run).	Inicia primero el dispositivo (Ejecutar).	Démarrez d'abord l'appareil (Exécuter).	Starten Sie zuerst das Gerät (Ausführen).	まずデバイスを起動してください (実行)。	Avvia prima il dispositivo (Esegui).	Inicie primeiro o dispositivo (Executar).	Najpierw uruchom urządzenie (Uruchom).	Спершу запустіть пристрій («Запустити»).	Ξεκινήστε πρώτα τη συσκευή (Εκτέλεση).
+Starting…	Iniciando…	Démarrage…	Wird gestartet…	起動中…	Avvio…	Iniciando…	Uruchamianie…	Запуск…	Εκκίνηση…
+Status	Estado	État	Status	状態	Stato	Status	Stan	Стан	Κατάσταση
+Step	Paso	Étape	Schritt	ステップ	Passo	Passo	Krok	Крок	Βήμα
+Step %1 of %2	Paso %1 de %2	Étape %1 sur %2	Schritt %1 von %2	ステップ %1 / %2	Passo %1 di %2	Passo %1 de %2	Krok %1 z %2	Крок %1 з %2	Βήμα %1 από %2
+Step In	Entrar	Entrer	Hineinspringen	ステップイン	Entra	Entrar	Wejdź	Увійти	Βήμα μέσα
+Step Out	Salir	Sortir	Herausspringen	ステップアウト	Esci	Sair	Wyjdź	Вийти	Βήμα έξω
+Step Over	Pasar por encima	Passer	Überspringen	ステップオーバー	Scavalca	Passar por cima	Przejdź dalej	Переступити	Βήμα πάνω
+Stepper	Selector numérico	Compteur	Stufenregler	ステッパー	Selettore a passi	Seletor numérico	Licznik	Лічильник	Βηματικός επιλογέας
+Still publishing the last one.	Aún se está publicando la anterior.	La précédente est encore en cours de publication.	Die letzte wird noch veröffentlicht.	前回の公開がまだ終わっていません。	Ancora in pubblicazione la precedente.	Ainda publicando a anterior.	Poprzednia publikacja wciąż trwa.	Попередня ще публікується.	Η προηγούμενη ακόμη δημοσιεύεται.
+Stop	Detener	Arrêter	Anhalten	停止	Ferma	Parar	Zatrzymaj	Зупинити	Διακοπή
+Stop Recording	Detener la grabación	Arrêter l'enregistrement	Aufzeichnung beenden	記録を停止	Ferma registrazione	Parar gravação	Zatrzymaj nagrywanie	Зупинити запис	Διακοπή καταγραφής
+Stop This Plugin	Detener este complemento	Arrêter cette extension	Dieses Plugin anhalten	このプラグインを停止	Ferma questo plugin	Parar este plugin	Zatrzymaj tę wtyczkę	Зупинити цей плагін	Διακοπή αυτού του πρόσθετου
+Stop the app	Detener la app	Arrêter l'app	App anhalten	アプリを停止	Ferma l'app	Parar o app	Zatrzymaj aplikację	Зупинити застосунок	Διακοπή της εφαρμογής
+Stop the app (Shift+F5)	Detener la app (Mayús+F5)	Arrêter l'app (Maj+F5)	App anhalten (Umschalt+F5)	アプリを停止 (Shift+F5)	Ferma l'app (Maiusc+F5)	Parar o app (Shift+F5)	Zatrzymaj aplikację (Shift+F5)	Зупинити застосунок (Shift+F5)	Διακοπή της εφαρμογής (Shift+F5)
+Stop the plugin (Shift+F5)	Detener el complemento (Mayús+F5)	Arrêter l'extension (Maj+F5)	Plugin anhalten (Umschalt+F5)	プラグインを停止 (Shift+F5)	Ferma il plugin (Maiusc+F5)	Parar o plugin (Shift+F5)	Zatrzymaj wtyczkę (Shift+F5)	Зупинити плагін (Shift+F5)	Διακοπή του πρόσθετου (Shift+F5)
+Stop the tests	Detener las pruebas	Arrêter les tests	Tests anhalten	テストを停止	Ferma i test	Parar os testes	Zatrzymaj testy	Зупинити тести	Διακοπή των δοκιμών
+Stopped by a plugin. %1	Detenido por un complemento. %1	Arrêté par une extension. %1	Von einem Plugin angehalten. %1	プラグインにより停止しました。%1	Fermato da un plugin. %1	Parado por um plugin. %1	Zatrzymane przez wtyczkę. %1	Зупинено плагіном. %1	Σταμάτησε από πρόσθετο. %1
+Stopped in the debugger	Detenido en el depurador	Arrêté dans le débogueur	Im Debugger angehalten	デバッガーで停止中	Fermato nel debugger	Parado no depurador	Zatrzymane w debuggerze	Зупинено в налагоджувачі	Σταμάτησε στον αποσφαλματωτή
+Stopped.	Detenido.	Arrêté.	Angehalten.	停止しました。	Fermato.	Parado.	Zatrzymano.	Зупинено.	Σταμάτησε.
+Stopped: %1	Detenido: %1	Arrêté : %1	Angehalten: %1	停止: %1	Fermato: %1	Parado: %1	Zatrzymano: %1	Зупинено: %1	Σταμάτησε: %1
+Storage	Almacenamiento	Stockage	Speicherplatz	ストレージ	Archiviazione	Armazenamento	Pamięć masowa	Сховище	Αποθήκευση
+Stretch	Estirar	Étirer	Dehnen	伸縮	Estendi	Esticar	Rozciągnij	Розтягнути	Τέντωμα
+Studio %1 is out	Ya ha salido Studio %1	Studio %1 est disponible	Studio %1 ist erschienen	Studio %1 が出ました	È uscito Studio %1	O Studio %1 foi lançado	Wyszło Studio %1	Вийшла Studio %1	Κυκλοφόρησε το Studio %1
+Studio edits text files only.	Studio solo edita archivos de texto.	Studio ne modifie que les fichiers texte.	Studio bearbeitet nur Textdateien.	Studio が編集できるのはテキストファイルだけです。	Studio modifica solo file di testo.	O Studio só edita arquivos de texto.	Studio edytuje tylko pliki tekstowe.	Studio редагує лише текстові файли.	Το Studio επεξεργάζεται μόνο αρχεία κειμένου.
+Style	Estilo	Style	Stil	スタイル	Stile	Estilo	Styl	Стиль	Στυλ
+Tab %1	Pestaña %1	Onglet %1	Reiter %1	タブ %1	Scheda %1	Aba %1	Karta %1	Вкладка %1	Καρτέλα %1
+Table	Tabla	Tableau	Tabelle	テーブル	Tabella	Tabela	Tabela	Таблиця	Πίνακας
+Tabs	Pestañas	Onglets	Reiter	タブ	Schede	Abas	Karty	Вкладки	Καρτέλες
+Take Out	Sacar	Retirer	Herausnehmen	取り出す	Estrai	Remover	Wyjmij	Вийняти	Αφαίρεση
+Takes text sent to it	Acepta texto que se le envía	Accepte le texte qu'on lui envoie	Nimmt gesendeten Text an	送られたテキストを受け取る	Accetta il testo inviato	Aceita texto enviado a ele	Przyjmuje wysłany tekst	Приймає надісланий текст	Δέχεται κείμενο που του στέλνεται
+Talks to Bluetooth devices	Habla con dispositivos Bluetooth	Communique avec des appareils Bluetooth	Spricht mit Bluetooth-Geräten	Bluetooth デバイスと通信	Comunica con dispositivi Bluetooth	Conversa com dispositivos Bluetooth	Komunikuje się z urządzeniami Bluetooth	Спілкується з пристроями Bluetooth	Επικοινωνεί με συσκευές Bluetooth
+Tap	Toque	Toucher	Tippen	タップ	Tocco	Toque	Dotknij	Дотик	Πάτημα
+Tap the screen	Tocar la pantalla	Toucher l'écran	Auf den Bildschirm tippen	画面をタップ	Tocca lo schermo	Tocar a tela	Dotknij ekranu	Торкнутися екрана	Πάτημα της οθόνης
+Terminal	Terminal	Terminal	Terminal	ターミナル	Terminale	Terminal	Terminal	Термінал	Τερματικό
+Test	Prueba	Test	Test	テスト	Test	Teste	Test	Тест	Δοκιμή
+Test %1: %2	Prueba %1: %2	Test %1 : %2	Test %1: %2	テスト %1: %2	Test %1: %2	Teste %1: %2	Test %1: %2	Тест %1: %2	Δοκιμή %1: %2
+Tests	Pruebas	Tests	Tests	テスト	Test	Testes	Testy	Тести	Δοκιμές
+Tests: %1 passed, %2 failed.	Pruebas: %1 correctas, %2 fallidas.	Tests : %1 réussis, %2 échoués.	Tests: %1 bestanden, %2 fehlgeschlagen.	テスト: %1 件成功、%2 件失敗。	Test: %1 superati, %2 non superati.	Testes: %1 aprovados, %2 falharam.	Testy: zaliczone %1, nieudane %2.	Тести: успішно %1, невдало %2.	Δοκιμές: %1 επιτυχείς, %2 αποτυχημένες.
+Tests: %1 passed.	Pruebas: %1 correctas.	Tests : %1 réussis.	Tests: %1 bestanden.	テスト: %1 件成功。	Test: %1 superati.	Testes: %1 aprovados.	Testy: zaliczone %1.	Тести: успішно %1.	Δοκιμές: %1 επιτυχείς.
+Text	Texto	Texte	Text	テキスト	Testo	Texto	Tekst	Текст	Κείμενο
+Text (light Markdown)	Texto (Markdown ligero)	Texte (Markdown léger)	Text (leichtes Markdown)	テキスト (簡易 Markdown)	Testo (Markdown leggero)	Texto (Markdown leve)	Tekst (lekki Markdown)	Текст (легкий Markdown)	Κείμενο (απλό Markdown)
+Text field	Campo de texto	Champ de texte	Textfeld	テキストフィールド	Campo di testo	Campo de texto	Pole tekstowe	Текстове поле	Πεδίο κειμένου
+Text view	Vista de texto	Vue de texte	Textansicht	テキストビュー	Vista testo	Visualização de texto	Widok tekstu	Перегляд тексту	Προβολή κειμένου
+That is not a store's address.	Esa no es la dirección de una tienda.	Ce n'est pas l'adresse d'une boutique.	Das ist keine Store-Adresse.	それはストアのアドレスではありません。	Non è l'indirizzo di uno store.	Esse não é o endereço de uma loja.	To nie jest adres sklepu.	Це не адреса крамниці.	Δεν είναι διεύθυνση καταστήματος.
+The AI didn't answer.	La IA no respondió.	L'IA n'a pas répondu.	Die KI hat nicht geantwortet.	AI が応答しませんでした。	L'IA non ha risposto.	A IA não respondeu.	AI nie odpowiedziała.	ШІ не відповів.	Η ΤΝ δεν απάντησε.
+The AI gave an empty answer.	La IA dio una respuesta vacía.	L'IA a donné une réponse vide.	Die KI gab eine leere Antwort.	AI の応答が空でした。	L'IA ha dato una risposta vuota.	A IA deu uma resposta vazia.	AI udzieliła pustej odpowiedzi.	ШІ дав порожню відповідь.	Η ΤΝ έδωσε κενή απάντηση.
+The AI that answers	La IA que responde	L'IA qui répond	Die KI, die antwortet	応答する AI	L'IA che risponde	A IA que responde	AI, która odpowiada	ШІ, що відповідає	Η ΤΝ που απαντά
+The AI's plugin is off.	El complemento de la IA está desactivado.	L'extension de l'IA est désactivée.	Das Plugin der KI ist aus.	AI のプラグインがオフです。	Il plugin dell'IA è disattivato.	O plugin da IA está desativado.	Wtyczka AI jest wyłączona.	Плагін ШІ вимкнено.	Το πρόσθετο της ΤΝ είναι απενεργοποιημένο.
+The App's First Screen	La primera pantalla de la app	Le premier écran de l'app	Der erste Bildschirm der App	アプリの最初の画面	La prima schermata dell'app	A primeira tela do app	Pierwszy ekran aplikacji	Перший екран застосунку	Η πρώτη οθόνη της εφαρμογής
+The C template is missing (%1).	Falta la plantilla de C (%1).	Le modèle C est introuvable (%1).	Die C-Vorlage fehlt (%1).	C のテンプレートがありません (%1)。	Manca il modello C (%1).	O modelo C está faltando (%1).	Brakuje szablonu C (%1).	Бракує шаблону C (%1).	Λείπει το πρότυπο C (%1).
+The Change, Enlarged	El cambio, ampliado	La modification, agrandie	Die Änderung, vergrößert	変更箇所の拡大	La modifica, ingrandita	A alteração, ampliada	Zmiana, powiększona	Зміна, збільшено	Η αλλαγή, μεγεθυμένη
+The Plugin's Folder	La carpeta del complemento	Le dossier de l'extension	Der Ordner des Plugins	プラグインのフォルダー	La cartella del plugin	A pasta do plugin	Folder wtyczki	Тека плагіна	Ο φάκελος του πρόσθετου
+The SDK guide	La guía del SDK	Le guide du SDK	Der SDK-Leitfaden	SDK ガイド	La guida dell'SDK	O guia do SDK	Przewodnik SDK	Посібник SDK	Ο οδηγός του SDK
+The Simulated Device's Parts	Las piezas del dispositivo simulado	Les composants de l'appareil simulé	Die Bauteile des simulierten Geräts	シミュレートされたデバイスの部品	I componenti del dispositivo simulato	As peças do dispositivo simulado	Części symulowanego urządzenia	Деталі симульованого пристрою	Τα εξαρτήματα της προσομοιωμένης συσκευής
+The System's	El del sistema	Celui du système	Die des Systems	システムのもの	Quello del sistema	O do sistema	Systemowy	Системний	Του συστήματος
+The answer, %1:	La respuesta, %1:	La réponse, %1 :	Die Antwort, %1:	応答 (%1):	La risposta, %1:	A resposta, %1:	Odpowiedź, %1:	Відповідь, %1:	Η απάντηση, %1:
+The app can't run without it.	La app no puede ejecutarse sin ello.	L'app ne peut pas fonctionner sans.	Die App kann ohne das nicht laufen.	それがないとアプリは実行できません。	L'app non può funzionare senza.	O app não pode rodar sem isso.	Aplikacja nie może bez tego działać.	Застосунок не може працювати без цього.	Η εφαρμογή δεν μπορεί να εκτελεστεί χωρίς αυτό.
+The app crashed	La app se cerró inesperadamente	L'app a planté	Die App ist abgestürzt	アプリがクラッシュしました	L'app si è arrestata	O app travou	Aplikacja uległa awarii	Застосунок аварійно завершився	Η εφαρμογή κατέρρευσε
+The app crashed: %1.	La app se cerró inesperadamente: %1.	L'app a planté : %1.	Die App ist abgestürzt: %1.	アプリがクラッシュしました: %1。	L'app si è arrestata: %1.	O app travou: %1.	Aplikacja uległa awarii: %1.	Застосунок аварійно завершився: %1.	Η εφαρμογή κατέρρευσε: %1.
+The app stopped the device: %1.	La app detuvo el dispositivo: %1.	L'app a arrêté l'appareil : %1.	Die App hat das Gerät angehalten: %1.	アプリがデバイスを停止しました: %1。	L'app ha fermato il dispositivo: %1.	O app parou o dispositivo: %1.	Aplikacja zatrzymała urządzenie: %1.	Застосунок зупинив пристрій: %1.	Η εφαρμογή σταμάτησε τη συσκευή: %1.
+The app's code (Ctrl+2)	El código de la app (Ctrl+2)	Le code de l'app (Ctrl+2)	Der Code der App (Ctrl+2)	アプリのコード (Ctrl+2)	Il codice dell'app (Ctrl+2)	O código do app (Ctrl+2)	Kod aplikacji (Ctrl+2)	Код застосунку (Ctrl+2)	Ο κώδικας της εφαρμογής (Ctrl+2)
+The app's tests	Las pruebas de la app	Les tests de l'app	Die Tests der App	アプリのテスト	I test dell'app	Os testes do app	Testy aplikacji	Тести застосунку	Οι δοκιμές της εφαρμογής
+The build failed.	La compilación falló.	La compilation a échoué.	Der Build ist fehlgeschlagen.	ビルドに失敗しました。	La compilazione non è riuscita.	A compilação falhou.	Budowanie nie powiodło się.	Збирання не вдалося.	Η μεταγλώττιση απέτυχε.
+The clock moved on %1 minutes.	El reloj avanzó %1 minutos.	L'horloge a avancé de %1 minutes.	Die Uhr ist %1 Minuten weitergelaufen.	時計を %1 分進めました。	L'orologio è avanzato di %1 minuti.	O relógio avançou %1 minutos.	Zegar przesunął się o %1 minut.	Годинник просунувся на %1 хв.	Το ρολόι προχώρησε %1 λεπτά.
+The device could not start.	El dispositivo no pudo iniciarse.	L'appareil n'a pas pu démarrer.	Das Gerät konnte nicht starten.	デバイスを起動できませんでした。	Il dispositivo non è riuscito ad avviarsi.	O dispositivo não conseguiu iniciar.	Nie udało się uruchomić urządzenia.	Не вдалося запустити пристрій.	Η συσκευή δεν μπόρεσε να ξεκινήσει.
+The device isn't running.	El dispositivo no está en marcha.	L'appareil ne tourne pas.	Das Gerät läuft nicht.	デバイスは動作していません。	Il dispositivo non è in esecuzione.	O dispositivo não está rodando.	Urządzenie nie działa.	Пристрій не запущено.	Η συσκευή δεν εκτελείται.
+The device or a form calls it	Lo llama el dispositivo o un formulario	L'appareil ou un formulaire l'appelle	Das Gerät oder ein Formular ruft es auf	デバイスまたはフォームが呼び出します	Lo chiama il dispositivo o un modulo	O dispositivo ou um formulário o chama	Wywołuje ją urządzenie lub formularz	Його викликає пристрій або форма	Το καλεί η συσκευή ή μια φόρμα
+The file has a syntax error: %1	El archivo tiene un error de sintaxis: %1	Le fichier a une erreur de syntaxe : %1	Die Datei hat einen Syntaxfehler: %1	ファイルに構文エラーがあります: %1	Il file ha un errore di sintassi: %1	O arquivo tem um erro de sintaxe: %1	Plik zawiera błąd składni: %1	У файлі синтаксична помилка: %1	Το αρχείο έχει συντακτικό σφάλμα: %1
+The folder is bigger than %1 MB.	La carpeta ocupa más de %1 MB.	Le dossier dépasse %1 Mo.	Der Ordner ist größer als %1 MB.	フォルダーが %1 MB を超えています。	La cartella supera %1 MB.	A pasta é maior que %1 MB.	Folder jest większy niż %1 MB.	Тека більша за %1 МБ.	Ο φάκελος είναι μεγαλύτερος από %1 MB.
+The form has no control "%1".	El formulario no tiene el control "%1".	Le formulaire n'a pas de contrôle « %1 ».	Das Formular hat kein Steuerelement „%1“.	フォームにコントロール「%1」はありません。	Il modulo non ha il controllo "%1".	O formulário não tem o controle "%1".	Formularz nie ma kontrolki „%1”.	Форма не має елемента «%1».	Η φόρμα δεν έχει στοιχείο «%1».
+The form has no control %1.	El formulario no tiene el control %1.	Le formulaire n'a pas de contrôle %1.	Das Formular hat kein Steuerelement %1.	フォームにコントロール %1 はありません。	Il modulo non ha il controllo %1.	O formulário não tem o controle %1.	Formularz nie ma kontrolki %1.	Форма не має елемента %1.	Η φόρμα δεν έχει στοιχείο %1.
+The forms made in the designer	Los formularios hechos en el diseñador	Les formulaires faits dans le concepteur	Die im Designer erstellten Formulare	デザイナーで作ったフォーム	I moduli creati nel designer	Os formulários feitos no designer	Formularze utworzone w projektancie	Форми, створені в конструкторі	Οι φόρμες του σχεδιαστή
+The guide isn't in %1/sdk/docs.	La guía no está en %1/sdk/docs.	Le guide n'est pas dans %1/sdk/docs.	Der Leitfaden ist nicht in %1/sdk/docs.	ガイドが %1/sdk/docs にありません。	La guida non è in %1/sdk/docs.	O guia não está em %1/sdk/docs.	Przewodnika nie ma w %1/sdk/docs.	Посібника немає в %1/sdk/docs.	Ο οδηγός δεν βρίσκεται στο %1/sdk/docs.
+The helper "%1" has no file %2.	El ayudante "%1" no tiene el archivo %2.	L'assistant « %1 » n'a pas de fichier %2.	Der Helfer „%1“ hat keine Datei %2.	ヘルパー「%1」にファイル %2 はありません。	L'assistente "%1" non ha il file %2.	O auxiliar "%1" não tem o arquivo %2.	Pomocnik „%1” nie ma pliku %2.	Помічник «%1» не має файлу %2.	Ο βοηθός «%1» δεν έχει αρχείο %2.
+The language %1 is listed twice.	El idioma %1 aparece dos veces.	La langue %1 figure deux fois.	Die Sprache %1 steht zweimal in der Liste.	言語 %1 が二回あります。	La lingua %1 compare due volte.	O idioma %1 aparece duas vezes.	Język %1 jest na liście dwa razy.	Мова %1 є у списку двічі.	Η γλώσσα %1 υπάρχει δύο φορές.
+The merge was cancelled.	Se canceló la fusión.	La fusion a été annulée.	Die Zusammenführung wurde abgebrochen.	マージを中止しました。	L'unione è stata annullata.	A mesclagem foi cancelada.	Scalanie anulowano.	Злиття скасовано.	Η συγχώνευση ακυρώθηκε.
+The next match (F3, Enter)	La siguiente coincidencia (F3, Intro)	Le résultat suivant (F3, Entrée)	Nächster Treffer (F3, Eingabe)	次の一致 (F3、Enter)	La corrispondenza successiva (F3, Invio)	O próximo resultado (F3, Enter)	Następne dopasowanie (F3, Enter)	Наступний збіг (F3, Enter)	Το επόμενο αποτέλεσμα (F3, Enter)
+The next page in your history	La página siguiente del historial	La page suivante de votre historique	Die nächste Seite im Verlauf	履歴の次のページ	La pagina successiva della cronologia	A próxima página do histórico	Następna strona w historii	Наступна сторінка в історії	Η επόμενη σελίδα στο ιστορικό
+The next picture	La imagen siguiente	L'image suivante	Das nächste Bild	次の画像	L'immagine successiva	A próxima imagem	Następny obraz	Наступне зображення	Η επόμενη εικόνα
+The package %1 can't be read.	No se puede leer el paquete %1.	Impossible de lire le paquet %1.	Das Paket %1 kann nicht gelesen werden.	パッケージ %1 を読み込めません。	Impossibile leggere il pacchetto %1.	Não é possível ler o pacote %1.	Nie można odczytać pakietu %1.	Не вдається прочитати пакет %1.	Δεν είναι δυνατή η ανάγνωση του πακέτου %1.
+The package is damaged.	El paquete está dañado.	Le paquet est endommagé.	Das Paket ist beschädigt.	パッケージが壊れています。	Il pacchetto è danneggiato.	O pacote está danificado.	Pakiet jest uszkodzony.	Пакет пошкоджено.	Το πακέτο είναι κατεστραμμένο.
+The page before	La página anterior	La page précédente	Die Seite davor	前のページ	La pagina precedente	A página anterior	Poprzednia strona	Попередня сторінка	Η προηγούμενη σελίδα
+The pda calls the app makes	Las llamadas pda que hace la app	Les appels pda de l'app	Die pda-Aufrufe der App	アプリが行う pda 呼び出し	Le chiamate pda dell'app	As chamadas pda que o app faz	Wywołania pda wykonywane przez aplikację	Виклики pda, які робить застосунок	Οι κλήσεις pda της εφαρμογής
+The picture before	La imagen anterior	L'image précédente	Das Bild davor	前の画像	L'immagine precedente	A imagem anterior	Poprzedni obraz	Попереднє зображення	Η προηγούμενη εικόνα
+The plugin stopped.	El complemento se detuvo.	L'extension s'est arrêtée.	Das Plugin hat angehalten.	プラグインが停止しました。	Il plugin si è fermato.	O plugin parou.	Wtyczka się zatrzymała.	Плагін зупинився.	Το πρόσθετο σταμάτησε.
+The plugin's tests passed.	Las pruebas del complemento son correctas.	Les tests de l'extension ont réussi.	Die Tests des Plugins sind bestanden.	プラグインのテストに合格しました。	I test del plugin sono superati.	Os testes do plugin passaram.	Testy wtyczki zaliczone.	Тести плагіна пройдено.	Οι δοκιμές του πρόσθετου πέτυχαν.
+The project has no tests yet.	El proyecto aún no tiene pruebas.	Le projet n'a pas encore de tests.	Das Projekt hat noch keine Tests.	プロジェクトにはまだテストがありません。	Il progetto non ha ancora test.	O projeto ainda não tem testes.	Projekt nie ma jeszcze testów.	У проєкті ще немає тестів.	Το έργο δεν έχει ακόμη δοκιμές.
+The simulated device was erased.	Se borró el dispositivo simulado.	L'appareil simulé a été effacé.	Das simulierte Gerät wurde gelöscht.	シミュレートされたデバイスを消去しました。	Il dispositivo simulato è stato cancellato.	O dispositivo simulado foi apagado.	Symulowane urządzenie zostało wyczyszczone.	Симульований пристрій стерто.	Η προσομοιωμένη συσκευή διαγράφηκε.
+The slowest of %1.	El más lento de %1.	Le plus lent sur %1.	Der langsamste von %1.	%1 件中で最も遅いもの。	Il più lento di %1.	O mais lento de %1.	Najwolniejszy z %1.	Найповільніший з %1.	Το πιο αργό από %1.
+The starter is missing (%1).	Falta el proyecto inicial (%1).	Le projet de départ est introuvable (%1).	Die Startvorlage fehlt (%1).	スターターがありません (%1)。	Manca il progetto iniziale (%1).	O projeto inicial está faltando (%1).	Brakuje projektu startowego (%1).	Бракує стартового проєкту (%1).	Λείπει το αρχικό έργο (%1).
+The store answered %1 (%2).	La tienda respondió %1 (%2).	La boutique a répondu %1 (%2).	Der Store antwortete %1 (%2).	ストアの応答: %1 (%2)。	Lo store ha risposto %1 (%2).	A loja respondeu %1 (%2).	Sklep odpowiedział %1 (%2).	Крамниця відповіла %1 (%2).	Το κατάστημα απάντησε %1 (%2).
+The store's address:	La dirección de la tienda:	L'adresse de la boutique :	Die Adresse des Stores:	ストアのアドレス:	L'indirizzo dello store:	O endereço da loja:	Adres sklepu:	Адреса крамниці:	Η διεύθυνση του καταστήματος:
+The test could not run (%1).	La prueba no pudo ejecutarse (%1).	Le test n'a pas pu s'exécuter (%1).	Der Test konnte nicht laufen (%1).	テストを実行できませんでした (%1)。	Il test non è stato eseguito (%1).	O teste não pôde ser executado (%1).	Nie udało się uruchomić testu (%1).	Не вдалося запустити тест (%1).	Η δοκιμή δεν μπόρεσε να εκτελεστεί (%1).
+The test's picture	La imagen de la prueba	L'image du test	Das Bild des Tests	テストの画像	L'immagine del test	A imagem do teste	Obraz testu	Зображення тесту	Η εικόνα της δοκιμής
+The tests didn't start.	Las pruebas no empezaron.	Les tests n'ont pas démarré.	Die Tests sind nicht gestartet.	テストが開始しませんでした。	I test non sono partiti.	Os testes não começaram.	Testy się nie rozpoczęły.	Тести не почалися.	Οι δοκιμές δεν ξεκίνησαν.
+The title tab, set by create().	La pestaña de título, fijada por create().	L'onglet de titre, fixé par create().	Der Titelreiter, gesetzt von create().	create() が設定するタイトルタブ。	La scheda del titolo, impostata da create().	A aba de título, definida por create().	Karta tytułu, ustawiana przez create().	Вкладка заголовка, задана create().	Η καρτέλα τίτλου, ορίζεται από τη create().
+The user opened another project.	El usuario abrió otro proyecto.	L'utilisateur a ouvert un autre projet.	Der Benutzer hat ein anderes Projekt geöffnet.	ユーザーが別のプロジェクトを開きました。	L'utente ha aperto un altro progetto.	O usuário abriu outro projeto.	Użytkownik otworzył inny projekt.	Користувач відкрив інший проєкт.	Ο χρήστης άνοιξε άλλο έργο.
+Theme: %1.	Tema: %1.	Thème : %1.	Design: %1.	テーマ: %1。	Tema: %1.	Tema: %1.	Motyw: %1.	Тема: %1.	Θέμα: %1.
+There is a form "%1" already.	Ya hay un formulario "%1".	Il y a déjà un formulaire « %1 ».	Es gibt schon ein Formular „%1“.	フォーム「%1」は既にあります。	C'è già un modulo "%1".	Já existe um formulário "%1".	Formularz „%1” już istnieje.	Форма «%1» уже є.	Υπάρχει ήδη φόρμα «%1».
+There is no %1 in the project.	No hay %1 en el proyecto.	Il n'y a pas de %1 dans le projet.	Im Projekt gibt es kein %1.	プロジェクトに %1 はありません。	Non c'è %1 nel progetto.	Não há %1 no projeto.	W projekcie nie ma %1.	У проєкті немає %1.	Δεν υπάρχει %1 στο έργο.
+There is no %1. Did you mean %2?	No hay %1. ¿Querías decir %2?	Il n'y a pas de %1. Vouliez-vous dire %2 ?	Es gibt kein %1. Meinten Sie %2?	%1 はありません。%2 のことですか?	Non c'è %1. Intendevi %2?	Não há %1. Você quis dizer %2?	Nie ma %1. Czy chodziło o %2?	Немає %1. Можливо, %2?	Δεν υπάρχει %1. Μήπως εννοούσατε %2;
+There is no %1: build the app.	No hay %1: compila la app.	Il n'y a pas de %1 : compilez l'app.	Es gibt kein %1: Bauen Sie die App.	%1 がありません: アプリをビルドしてください。	Non c'è %1: compila l'app.	Não há %1: compile o app.	Nie ma %1: zbuduj aplikację.	Немає %1: зберіть застосунок.	Δεν υπάρχει %1: μεταγλωττίστε την εφαρμογή.
+There is no main.lua.	No hay main.lua.	Il n'y a pas de main.lua.	Es gibt keine main.lua.	main.lua がありません。	Non c'è main.lua.	Não há main.lua.	Nie ma main.lua.	Немає main.lua.	Δεν υπάρχει main.lua.
+There is no room to unpack it.	No hay espacio para desempaquetarlo.	Pas assez de place pour le décompresser.	Kein Platz zum Entpacken.	展開する空きがありません。	Non c'è spazio per decomprimerlo.	Não há espaço para descompactá-lo.	Brak miejsca, aby to rozpakować.	Немає місця, щоб розпакувати.	Δεν υπάρχει χώρος για αποσυμπίεση.
+There is no such plugin.	No existe ese complemento.	Cette extension n'existe pas.	Dieses Plugin gibt es nicht.	そのようなプラグインはありません。	Questo plugin non esiste.	Esse plugin não existe.	Nie ma takiej wtyczki.	Такого плагіна немає.	Δεν υπάρχει τέτοιο πρόσθετο.
+There is no test "%1".	No hay ninguna prueba "%1".	Il n'y a pas de test « %1 ».	Es gibt keinen Test „%1“.	テスト「%1」はありません。	Non c'è il test "%1".	Não há o teste "%1".	Nie ma testu „%1”.	Немає тесту «%1».	Δεν υπάρχει δοκιμή «%1».
+Thermal Camera	Cámara térmica	Caméra thermique	Wärmebildkamera	サーマルカメラ	Termocamera	Câmera térmica	Kamera termowizyjna	Тепловізор	Θερμική κάμερα
+This chat can't be read.	No se puede leer esta conversación.	Impossible de lire cette discussion.	Dieser Chat kann nicht gelesen werden.	このチャットは読み込めません。	Impossibile leggere questa chat.	Não é possível ler esta conversa.	Nie można odczytać tej rozmowy.	Не вдається прочитати цей чат.	Αυτή η συνομιλία δεν μπορεί να διαβαστεί.
+This chat:	Esta conversación:	Cette discussion :	Dieser Chat:	このチャット:	Questa chat:	Esta conversa:	Ta rozmowa:	Цей чат:	Αυτή η συνομιλία:
+This file is not the app's.	Este archivo no es de la app.	Ce fichier n'appartient pas à l'app.	Diese Datei gehört nicht zur App.	このファイルはアプリのものではありません。	Questo file non è dell'app.	Este arquivo não é do app.	Ten plik nie należy do aplikacji.	Цей файл не належить застосунку.	Αυτό το αρχείο δεν ανήκει στην εφαρμογή.
+This month:	Este mes:	Ce mois-ci :	Diesen Monat:	今月:	Questo mese:	Este mês:	W tym miesiącu:	Цього місяця:	Αυτόν τον μήνα:
+Ticked	Marcado	Coché	Angehakt	チェック済み	Spuntato	Marcado	Zaznaczone	Позначено	Επιλεγμένο
+Time selector	Selector de hora	Sélecteur d'heure	Zeitauswahl	時刻選択	Selettore ora	Seletor de hora	Wybór godziny	Вибір часу	Επιλογέας ώρας
+Timer or message	Temporizador o mensaje	Minuterie ou message	Timer oder Nachricht	タイマーまたはメッセージ	Timer o messaggio	Timer ou mensagem	Minutnik lub wiadomość	Таймер або повідомлення	Χρονόμετρο ή μήνυμα
+Timer or message (%1 times)	Temporizador o mensaje (%1 veces)	Minuterie ou message (%1 fois)	Timer oder Nachricht (%1-mal)	タイマーまたはメッセージ (%1 回)	Timer o messaggio (%1 volte)	Timer ou mensagem (%1 vezes)	Minutnik lub wiadomość (%1 razy)	Таймер або повідомлення (%1 разів)	Χρονόμετρο ή μήνυμα (%1 φορές)
+Title:	Título:	Titre :	Titel:	タイトル:	Titolo:	Título:	Tytuł:	Назва:	Τίτλος:
+To compare two values, write ==.	Para comparar dos valores, escribe ==.	Pour comparer deux valeurs, écrivez ==.	Um zwei Werte zu vergleichen, schreiben Sie ==.	2 つの値を比べるには == と書きます。	Per confrontare due valori, scrivi ==.	Para comparar dois valores, escreva ==.	Aby porównać dwie wartości, napisz ==.	Щоб порівняти два значення, пишіть ==.	Για σύγκριση δύο τιμών, γράψτε ==.
+Toggle Breakpoint	Alternar punto de interrupción	Basculer le point d'arrêt	Haltepunkt umschalten	ブレークポイントの切り替え	Attiva/disattiva punto di interruzione	Alternar ponto de interrupção	Przełącz punkt przerwania	Перемкнути точку зупину	Εναλλαγή σημείου διακοπής
+Toolbar	Barra de herramientas	Barre d'outils	Werkzeugleiste	ツールバー	Barra degli strumenti	Barra de ferramentas	Pasek narzędzi	Панель інструментів	Γραμμή εργαλείων
+Top	Arriba	Haut	Oben	上	In alto	Em cima	Góra	Верх	Πάνω
+Top Edges	Bordes superiores	Bords supérieurs	Oberkanten	上端	Bordi superiori	Bordas superiores	Górne krawędzie	Верхні краї	Πάνω άκρες
+Top edge	Borde superior	Bord supérieur	Oberkante	上端	Bordo superiore	Borda superior	Górna krawędź	Верхній край	Πάνω άκρη
+Touch	Táctil	Tactile	Berührung	タッチ	Tocco	Toque	Dotyk	Дотик	Αφή
+Tracks:	Rutas:	Traces :	Tracks:	トラック:	Tracciati:	Trilhas:	Ślady:	Треки:	Διαδρομές:
+Turn On	Activar	Activer	Einschalten	オンにする	Attiva	Ativar	Włącz	Увімкнути	Ενεργοποίηση
+Turn On Plugin	Activar complemento	Activer l'extension	Plugin einschalten	プラグインをオンにする	Attiva plugin	Ativar plugin	Włącz wtyczkę	Увімкнути плагін	Ενεργοποίηση πρόσθετου
+Turn on %1?	¿Activar %1?	Activer %1 ?	%1 einschalten?	%1 をオンにしますか?	Attivare %1?	Ativar %1?	Włączyć %1?	Увімкнути %1?	Ενεργοποίηση του %1;
+Two controls are called %1.	Dos controles se llaman %1.	Deux contrôles s'appellent %1.	Zwei Steuerelemente heißen %1.	%1 という名前のコントロールが 2 つあります。	Due controlli si chiamano %1.	Dois controles se chamam %1.	Dwie kontrolki nazywają się %1.	Два елементи мають назву %1.	Δύο στοιχεία ονομάζονται %1.
+Two sides	Dos lados	Deux côtés	Zwei Seiten	2 サイド	Due lati	Dois lados	Dwie strony	Дві сторони	Δύο πλευρές
+Type	Tipo	Type	Typ	種類	Tipo	Tipo	Typ	Тип	Τύπος
+Type text	Escribir texto	Saisir du texte	Text tippen	テキストを入力	Digita testo	Digitar texto	Wpisz tekst	Ввести текст	Πληκτρολόγηση κειμένου
+Type the store's address.	Escribe la dirección de la tienda.	Saisissez l'adresse de la boutique.	Geben Sie die Adresse des Stores ein.	ストアのアドレスを入力してください。	Digita l'indirizzo dello store.	Digite o endereço da loja.	Wpisz adres sklepu.	Введіть адресу крамниці.	Πληκτρολογήστε τη διεύθυνση του καταστήματος.
+Undid the AI's change to %1	Se deshizo el cambio de la IA en %1	Modification de l'IA sur %1 annulée	KI-Änderung an %1 rückgängig gemacht	%1 への AI の変更を元に戻しました	Annullata la modifica dell'IA a %1	A alteração da IA em %1 foi desfeita	Cofnięto zmianę AI w %1	Скасовано зміну ШІ в %1	Αναιρέθηκε η αλλαγή της ΤΝ στο %1
+Undo	Deshacer	Annuler	Rückgängig	元に戻す	Annulla	Desfazer	Cofnij	Скасувати	Αναίρεση
+Undo This Change	Deshacer este cambio	Annuler cette modification	Diese Änderung rückgängig machen	この変更を元に戻す	Annulla questa modifica	Desfazer esta alteração	Cofnij tę zmianę	Скасувати цю зміну	Αναίρεση αυτής της αλλαγής
+Unknown	Desconocido	Inconnu	Unbekannt	不明	Sconosciuto	Desconhecido	Nieznany	Невідомо	Άγνωστο
+Unknown control kind "%1".	Tipo de control desconocido "%1".	Type de contrôle inconnu « %1 ».	Unbekannte Art von Steuerelement „%1“.	不明なコントロールの種類「%1」。	Tipo di controllo sconosciuto "%1".	Tipo de controle desconhecido "%1".	Nieznany rodzaj kontrolki „%1”.	Невідомий тип елемента «%1».	Άγνωστο είδος στοιχείου «%1».
+Unplug Headphones	Desconectar auriculares	Débrancher les écouteurs	Kopfhörer abziehen	ヘッドホンを外す	Scollega le cuffie	Desconectar fones	Odłącz słuchawki	Від'єднати навушники	Αποσύνδεση ακουστικών
+Unsaved Changes	Cambios sin guardar	Modifications non enregistrées	Ungespeicherte Änderungen	未保存の変更	Modifiche non salvate	Alterações não salvas	Niezapisane zmiany	Незбережені зміни	Μη αποθηκευμένες αλλαγές
+Up	Arriba	Haut	Hoch	上	Su	Para cima	W górę	Вгору	Πάνω
+Update Pictures	Actualizar imágenes	Mettre à jour les images	Bilder aktualisieren	画像を更新	Aggiorna immagini	Atualizar imagens	Aktualizuj obrazy	Оновити зображення	Ενημέρωση εικόνων
+Usage	Uso	Utilisation	Nutzung	使用量	Utilizzo	Uso	Użycie	Використання	Χρήση
+Use All New Pictures	Usar todas las imágenes nuevas	Utiliser toutes les nouvelles images	Alle neuen Bilder verwenden	新しい画像をすべて使う	Usa tutte le nuove immagini	Usar todas as imagens novas	Użyj wszystkich nowych obrazów	Використати всі нові зображення	Χρήση όλων των νέων εικόνων
+Use This Form	Usar este formulario	Utiliser ce formulaire	Dieses Formular verwenden	このフォームを使う	Usa questo modulo	Usar este formulário	Użyj tego formularza	Використати цю форму	Χρήση αυτής της φόρμας
+Use This Form in main.lua	Usar este formulario en main.lua	Utiliser ce formulaire dans main.lua	Dieses Formular in main.lua verwenden	このフォームを main.lua で使う	Usa questo modulo in main.lua	Usar este formulário no main.lua	Użyj tego formularza w main.lua	Використати цю форму в main.lua	Χρήση αυτής της φόρμας στο main.lua
+Use a-z, 0-9 and _ for the name.	Usa a-z, 0-9 y _ para el nombre.	Utilisez a-z, 0-9 et _ pour le nom.	Verwenden Sie a-z, 0-9 und _ für den Namen.	名前には a-z、0-9、_ を使ってください。	Usa a-z, 0-9 e _ per il nome.	Use a-z, 0-9 e _ no nome.	W nazwie użyj a-z, 0-9 i _.	Для назви використовуйте a-z, 0-9 і _.	Χρησιμοποιήστε a-z, 0-9 και _ για το όνομα.
+Use the New Picture	Usar la imagen nueva	Utiliser la nouvelle image	Neues Bild verwenden	新しい画像を使う	Usa la nuova immagine	Usar a imagem nova	Użyj nowego obrazu	Використати нове зображення	Χρήση της νέας εικόνας
+Use the internet	Usar internet	Utiliser Internet	Das Internet nutzen	インターネットを使う	Usa internet	Usar a internet	Korzystaj z internetu	Користуватися інтернетом	Χρήση του διαδικτύου
+Use them for all my repositories	Usarlos para todos mis repositorios	Les utiliser pour tous mes dépôts	Für alle meine Repositorys verwenden	すべてのリポジトリで使う	Usali per tutti i miei repository	Usá-los em todos os meus repositórios	Użyj ich we wszystkich moich repozytoriach	Використовувати для всіх моїх репозиторіїв	Χρήση για όλα τα αποθετήριά μου
+Value	Valor	Valeur	Wert	値	Valore	Valor	Wartość	Значення	Τιμή
+Value then	Valor entonces	Valeur alors	Wert damals	当時の値	Valore allora	Valor então	Wartość wtedy	Значення тоді	Τιμή τότε
+Values	Valores	Valeurs	Werte	値	Valori	Valores	Wartości	Значення	Τιμές
+Variable	Variable	Variable	Variable	変数	Variabile	Variável	Zmienna	Змінна	Μεταβλητή
+Version %1	Versión %1	Version %1	Version %1	バージョン %1	Versione %1	Versão %1	Wersja %1	Версія %1	Έκδοση %1
+Version:	Versión:	Version :	Version:	バージョン:	Versione:	Versão:	Wersja:	Версія:	Έκδοση:
+View:	Vista:	Affichage :	Ansicht:	表示:	Vista:	Exibição:	Widok:	Вигляд:	Προβολή:
+Waiting for the AI	Esperando a la IA	En attente de l'IA	Warten auf die KI	AI を待っています	In attesa dell'IA	Aguardando a IA	Oczekiwanie na AI	Очікування ШІ	Αναμονή για την ΤΝ
+What	Qué	Quoi	Was	内容	Cosa	O quê	Co	Що	Τι
+What %1's line %2 saw:	Lo que vio la línea %2 de %1:	Ce qu'a vu la ligne %2 de %1 :	Was Zeile %2 von %1 sah:	%1 の %2 行目で見えたもの:	Cosa ha visto la riga %2 di %1:	O que a linha %2 de %1 viu:	Co zobaczył wiersz %2 pliku %1:	Що побачив рядок %2 у %1:	Τι είδε η γραμμή %2 του %1:
+What changed	Qué cambió	Ce qui a changé	Was sich geändert hat	変わったこと	Cosa è cambiato	O que mudou	Co się zmieniło	Що змінилося	Τι άλλαξε
+What did you change?	¿Qué cambiaste?	Qu'avez-vous modifié ?	Was haben Sie geändert?	何を変更しましたか?	Cosa hai modificato?	O que você mudou?	Co zmieniłeś?	Що ви змінили?	Τι αλλάξατε;
+What it looks like	Cómo se ve	À quoi il ressemble	Wie es aussieht	見た目	Come appare	Como fica	Jak to wygląda	Як це виглядає	Πώς φαίνεται
+What the run saw	Lo que vio la ejecución	Ce qu'a vu l'exécution	Was der Lauf sah	実行で見えたもの	Cosa ha visto l'esecuzione	O que a execução viu	Co zobaczyło uruchomienie	Що побачив запуск	Τι είδε η εκτέλεση
+What the run saw ▶	Lo que vio la ejecución ▶	Ce qu'a vu l'exécution ▶	Was der Lauf sah ▶	実行で見えたもの ▶	Cosa ha visto l'esecuzione ▶	O que a execução viu ▶	Co zobaczyło uruchomienie ▶	Що побачив запуск ▶	Τι είδε η εκτέλεση ▶
+What was called	Lo que se llamó	Ce qui a été appelé	Was aufgerufen wurde	呼び出されたもの	Cosa è stato chiamato	O que foi chamado	Co zostało wywołane	Що було викликано	Τι κλήθηκε
+What's new in %1	Novedades de %1	Nouveautés de %1	Neu in %1	%1 の新機能	Novità di %1	Novidades da %1	Nowości w %1	Що нового в %1	Τι νέο υπάρχει στο %1
+When	Cuándo	Quand	Wann	いつ	Quando	Quando	Kiedy	Коли	Πότε
+When %1:	Cuando %1:	Quand %1 :	Wenn %1:	%1 のとき:	Quando %1:	Quando %1:	Gdy %1:	Коли %1:	Όταν %1:
+Where	Dónde	Où	Wo	場所	Dove	Onde	Gdzie	Де	Πού
+Who Commits?	¿Quién hace el commit?	Qui valide ?	Wer committet?	コミットするのは誰?	Chi fa il commit?	Quem faz o commit?	Kto zatwierdza?	Хто комітить?	Ποιος υποβάλλει;
+Whole words only	Solo palabras completas	Mots entiers seulement	Nur ganze Wörter	単語単位のみ	Solo parole intere	Somente palavras inteiras	Tylko całe słowa	Лише цілі слова	Μόνο ολόκληρες λέξεις
+Why, and how do I fix it?	¿Por qué, y cómo lo arreglo?	Pourquoi, et comment corriger ?	Warum, und wie behebe ich es?	なぜ? どう直せばいい?	Perché, e come lo risolvo?	Por quê, e como corrijo?	Dlaczego i jak to naprawić?	Чому і як це виправити?	Γιατί, και πώς το διορθώνω;
+Widths (0: share)	Anchos (0: repartir)	Largeurs (0 : partager)	Breiten (0: teilen)	幅 (0: 等分)	Larghezze (0: dividi)	Larguras (0: dividir)	Szerokości (0: podziel)	Ширини (0: розділити)	Πλάτη (0: μοιρασμένα)
+With %1 pictures.	Con %1 imágenes.	Avec %1 images.	Mit %1 Bildern.	%1 枚の画像付き。	Con %1 immagini.	Com %1 imagens.	Z %1 obrazami.	З %1 зображеннями.	Με %1 εικόνες.
+With 1 picture.	Con 1 imagen.	Avec 1 image.	Mit 1 Bild.	1 枚の画像付き。	Con 1 immagine.	Com 1 imagem.	Z 1 obrazem.	З 1 зображенням.	Με 1 εικόνα.
+Word suggestions	Sugerencias de palabras	Suggestions de mots	Wortvorschläge	単語の候補	Suggerimenti di parole	Sugestões de palavras	Podpowiedzi słów	Підказки слів	Προτάσεις λέξεων
+Write a file	Escribir un archivo	Écrire un fichier	Eine Datei schreiben	ファイルを書く	Scrivi un file	Gravar um arquivo	Zapisz plik	Записати файл	Εγγραφή αρχείου
+Write what you changed first.	Escribe primero qué cambiaste.	Écrivez d'abord ce que vous avez modifié.	Schreiben Sie zuerst, was Sie geändert haben.	まず何を変更したか書いてください。	Scrivi prima cosa hai modificato.	Escreva primeiro o que você mudou.	Najpierw napisz, co zmieniłeś.	Спершу напишіть, що ви змінили.	Γράψτε πρώτα τι αλλάξατε.
+Wrote %1.	Se escribió %1.	%1 écrit.	%1 geschrieben.	%1 を書き出しました。	%1 scritto.	%1 gravado.	Zapisano %1.	Записано %1.	Γράφτηκε το %1.
+Year (0: today's month)	Año (0: el mes actual)	Année (0 : le mois en cours)	Jahr (0: aktueller Monat)	年 (0: 今月)	Anno (0: il mese corrente)	Ano (0: o mês atual)	Rok (0: bieżący miesiąc)	Рік (0: поточний місяць)	Έτος (0: ο τρέχων μήνας)
+Yes, Look	Sí, buscar	Oui, vérifier	Ja, nachsehen	はい、確認する	Sì, controlla	Sim, verificar	Tak, sprawdź	Так, перевірити	Ναι, έλεγχος
+You have the newest version, %1.	Tienes la versión más nueva, %1.	Vous avez la version la plus récente, %1.	Sie haben die neueste Version, %1.	最新バージョン %1 をお使いです。	Hai la versione più recente, %1.	Você tem a versão mais nova, %1.	Masz najnowszą wersję, %1.	У вас найновіша версія, %1.	Έχετε τη νεότερη έκδοση, %1.
+Your Projects	Tus proyectos	Vos projets	Ihre Projekte	あなたのプロジェクト	I tuoi progetti	Seus projetos	Twoje projekty	Ваші проєкти	Τα έργα σας
+Your own category	Tu propia categoría	Votre propre catégorie	Ihre eigene Kategorie	独自のカテゴリー	La tua categoria	Sua própria categoria	Twoja własna kategoria	Ваша власна категорія	Δική σας κατηγορία
+Zoom:	Zoom:	Zoom :	Zoom:	ズーム:	Zoom:	Zoom:	Powiększenie:	Масштаб:	Μεγέθυνση:
+a message has no right length	un mensaje no tiene la longitud correcta	un message n'a pas la bonne longueur	eine Nachricht hat nicht die richtige Länge	メッセージの長さが正しくありません	un messaggio non ha la lunghezza giusta	uma mensagem não tem o tamanho certo	wiadomość ma złą długość	повідомлення має неправильну довжину	ένα μήνυμα δεν έχει σωστό μήκος
+a message isn't JSON	un mensaje no es JSON	un message n'est pas du JSON	eine Nachricht ist kein JSON	メッセージが JSON ではありません	un messaggio non è JSON	uma mensagem não é JSON	wiadomość nie jest JSON-em	повідомлення не є JSON	ένα μήνυμα δεν είναι JSON
+accepted	aceptado	accepté	angenommen	承認済み	accettato	aceito	zaakceptowano	прийнято	έγινε δεκτό
+after a step	tras un paso	après une étape	nach einem Schritt	ステップの後	dopo un passo	após um passo	po kroku	після кроку	μετά από ένα βήμα
+an AI program	un programa de IA	un programme d'IA	ein KI-Programm	AI プログラム	un programma di IA	um programa de IA	program AI	програма ШІ	ένα πρόγραμμα ΤΝ
+an error without a message	un error sin mensaje	une erreur sans message	ein Fehler ohne Meldung	メッセージのないエラー	un errore senza messaggio	um erro sem mensagem	błąd bez komunikatu	помилка без повідомлення	ένα σφάλμα χωρίς μήνυμα
+an unnamed author	un autor sin nombre	un auteur sans nom	ein unbenannter Autor	名前のない作者	un autore senza nome	um autor sem nome	nienazwany autor	автор без імені	ένας ανώνυμος δημιουργός
+asks for more	pide más	demande davantage	möchte mehr	さらに要求	chiede di più	pede mais	prosi o więcej	просить більше	ζητά περισσότερα
+at a breakpoint	en un punto de interrupción	sur un point d'arrêt	an einem Haltepunkt	ブレークポイントで	a un punto di interruzione	em um ponto de interrupção	w punkcie przerwania	на точці зупину	σε σημείο διακοπής
+at most 4 helpers at once	como mucho 4 ayudantes a la vez	au plus 4 assistants à la fois	höchstens 4 Helfer gleichzeitig	同時に最大 4 つのヘルパー	al massimo 4 assistenti alla volta	no máximo 4 auxiliares ao mesmo tempo	najwyżej 4 pomocników naraz	щонайбільше 4 помічники одночасно	το πολύ 4 βοηθοί ταυτόχρονα
+author	autor	auteur	Autor	作者	autore	autor	autor	автор	δημιουργός
+bad pattern	patrón incorrecto	motif incorrect	ungültiges Muster	不正なパターン	schema non valido	padrão inválido	zły wzorzec	хибний шаблон	λανθασμένο μοτίβο
+by %1	de %1	par %1	von %1	作者 %1	di %1	por %1	autor: %1	від %1	από %1
+by a crash (%1)	por un fallo (%1)	par un plantage (%1)	durch einen Absturz (%1)	クラッシュにより (%1)	per un arresto anomalo (%1)	por um travamento (%1)	przez awarię (%1)	через аварію (%1)	λόγω κατάρρευσης (%1)
+can't run	no puede ejecutarse	ne peut pas s'exécuter	kann nicht laufen	実行できません	non può essere eseguito	não pode ser executado	nie może działać	не може запуститися	δεν μπορεί να εκτελεστεί
+cannot remove %1	no se puede quitar %1	impossible de retirer %1	%1 kann nicht entfernt werden	%1 を削除できません	impossibile rimuovere %1	não é possível remover %1	nie można usunąć %1	не вдається вилучити %1	δεν είναι δυνατή η αφαίρεση του %1
+cannot write %1	no se puede escribir %1	impossible d'écrire %1	%1 kann nicht geschrieben werden	%1 を書き込めません	impossibile scrivere %1	não é possível gravar %1	nie można zapisać %1	не вдається записати %1	δεν είναι δυνατή η εγγραφή του %1
+cargo pda new failed: %1	cargo pda new falló: %1	cargo pda new a échoué : %1	cargo pda new fehlgeschlagen: %1	cargo pda new に失敗しました: %1	cargo pda new non riuscito: %1	cargo pda new falhou: %1	cargo pda new nie powiodło się: %1	cargo pda new не вдалося: %1	το cargo pda new απέτυχε: %1
+changed	cambiado	modifié	geändert	変更	modificato	alterado	zmieniono	змінено	άλλαξε
+changed %1	cambió %1	a modifié %1	hat %1 geändert	%1 を変更	ha modificato %1	alterou %1	zmieniono %1	змінено %1	άλλαξε το %1
+changed on both sides	cambiado en ambos lados	modifié des deux côtés	auf beiden Seiten geändert	双方で変更	modificato da entrambe le parti	alterado nos dois lados	zmieniono po obu stronach	змінено з обох боків	άλλαξε και στις δύο πλευρές
+checking...	comprobando...	vérification...	wird geprüft...	確認中...	controllo...	verificando...	sprawdzanie...	перевірка...	έλεγχος...
+could not run	no pudo ejecutarse	n'a pas pu s'exécuter	konnte nicht laufen	実行できませんでした	non è stato eseguito	não pôde ser executado	nie udało się uruchomić	не вдалося запустити	δεν μπόρεσε να εκτελεστεί
+declined	rechazado	refusé	abgelehnt	拒否	rifiutato	recusado	odrzucono	відхилено	απορρίφθηκε
+deleted	borrado	supprimé	gelöscht	削除	eliminato	excluído	usunięto	видалено	διαγράφηκε
+didn't work	no funcionó	n'a pas fonctionné	hat nicht funktioniert	うまくいきませんでした	non ha funzionato	não funcionou	nie zadziałało	не спрацювало	δεν λειτούργησε
+error %1	error %1	erreur %1	Fehler %1	エラー %1	errore %1	erro %1	błąd %1	помилка %1	σφάλμα %1
+failed	falló	échec	fehlgeschlagen	失敗	non riuscito	falhou	nieudane	невдало	απέτυχε
+failed to start	no pudo iniciarse	n'a pas pu démarrer	Start fehlgeschlagen	起動に失敗	avvio non riuscito	falhou ao iniciar	nie udało się uruchomić	не вдалося запустити	απέτυχε να ξεκινήσει
+follow the bottom edge	seguir el borde inferior	suivre le bord inférieur	der Unterkante folgen	下端に追従	segui il bordo inferiore	seguir a borda inferior	podążaj za dolną krawędzią	слідувати за нижнім краєм	ακολουθεί την κάτω άκρη
+follow the right edge	seguir el borde derecho	suivre le bord droit	der rechten Kante folgen	右端に追従	segui il bordo destro	seguir a borda direita	podążaj za prawą krawędzią	слідувати за правим краєм	ακολουθεί τη δεξιά άκρη
+gdb can't run the device: %1	gdb no puede ejecutar el dispositivo: %1	gdb ne peut pas exécuter l'appareil : %1	gdb kann das Gerät nicht ausführen: %1	gdb でデバイスを実行できません: %1	gdb non può eseguire il dispositivo: %1	o gdb não consegue executar o dispositivo: %1	gdb nie może uruchomić urządzenia: %1	gdb не може запустити пристрій: %1	το gdb δεν μπορεί να εκτελέσει τη συσκευή: %1
+gdb can't start: %1	gdb no puede iniciarse: %1	gdb ne peut pas démarrer : %1	gdb kann nicht starten: %1	gdb を起動できません: %1	gdb non può avviarsi: %1	o gdb não pode iniciar: %1	gdb nie może się uruchomić: %1	gdb не може запуститися: %1	το gdb δεν μπορεί να ξεκινήσει: %1
+icon.pbm is cut short.	icon.pbm está incompleto.	icon.pbm est tronqué.	icon.pbm ist abgeschnitten.	icon.pbm が途中で切れています。	icon.pbm è troncato.	icon.pbm está incompleto.	icon.pbm jest ucięty.	icon.pbm обрізано.	Το icon.pbm είναι κομμένο.
+icon.pbm was not saved.	icon.pbm no se guardó.	icon.pbm n'a pas été enregistré.	icon.pbm wurde nicht gespeichert.	icon.pbm は保存されませんでした。	icon.pbm non è stato salvato.	icon.pbm não foi salvo.	icon.pbm nie został zapisany.	icon.pbm не збережено.	Το icon.pbm δεν αποθηκεύτηκε.
+icon.pbm: %1 bytes	icon.pbm: %1 bytes	icon.pbm : %1 octets	icon.pbm: %1 Bytes	icon.pbm: %1 バイト	icon.pbm: %1 byte	icon.pbm: %1 bytes	icon.pbm: %1 bajtów	icon.pbm: %1 байтів	icon.pbm: %1 bytes
+id %1	id %1	id %1	ID %1	ID %1	id %1	id %1	id %1	id %1	id %1
+installed	instalado	installé	installiert	インストール済み	installato	instalado	zainstalowano	встановлено	εγκαταστάθηκε
+it answered %1	respondió %1	il a répondu %1	es antwortete %1	応答: %1	ha risposto %1	respondeu %1	odpowiedział %1	відповів %1	απάντησε %1
+it can't be started (%1)	no puede iniciarse (%1)	il ne peut pas démarrer (%1)	es kann nicht gestartet werden (%1)	起動できません (%1)	non può essere avviato (%1)	não pode ser iniciado (%1)	nie można go uruchomić (%1)	не вдається запустити (%1)	δεν μπορεί να ξεκινήσει (%1)
+it could not start	no pudo iniciarse	il n'a pas pu démarrer	es konnte nicht starten	起動できませんでした	non è riuscito ad avviarsi	não conseguiu iniciar	nie udało się go uruchomić	не вдалося запустити	δεν μπόρεσε να ξεκινήσει
+it crashed	se cerró inesperadamente	il a planté	es ist abgestürzt	クラッシュしました	si è arrestato	travou	uległ awarii	аварійно завершився	κατέρρευσε
+it did not run (%1)	no se ejecutó (%1)	il ne s'est pas exécuté (%1)	es ist nicht gelaufen (%1)	実行されませんでした (%1)	non è stato eseguito (%1)	não foi executado (%1)	nie uruchomił się (%1)	не запустився (%1)	δεν εκτελέστηκε (%1)
+it ended (%1)	terminó (%1)	il s'est terminé (%1)	es wurde beendet (%1)	終了しました (%1)	è terminato (%1)	terminou (%1)	zakończył działanie (%1)	завершився (%1)	τερμάτισε (%1)
+it isn't one JSON value	no es un único valor JSON	ce n'est pas une seule valeur JSON	es ist kein einzelner JSON-Wert	1 つの JSON 値ではありません	non è un solo valore JSON	não é um único valor JSON	to nie jest jedna wartość JSON	це не одне значення JSON	δεν είναι μία τιμή JSON
+light %1	luz %1	éclairage %1	Licht %1	ライト %1	luce %1	luz %1	podświetlenie %1	підсвічування %1	φωτισμός %1
+line %1	línea %1	ligne %1	Zeile %1	%1 行目	riga %1	linha %1	wiersz %1	рядок %1	γραμμή %1
+made	hecho	fait	erledigt	実施済み	fatto	feito	wykonano	зроблено	έγινε
+made, then undone by the user	hecho y luego deshecho por el usuario	fait, puis annulé par l'utilisateur	erledigt, dann vom Benutzer rückgängig gemacht	実施後、ユーザーが元に戻しました	fatto, poi annullato dall'utente	feito e depois desfeito pelo usuário	wykonano, potem cofnięte przez użytkownika	зроблено, потім скасовано користувачем	έγινε, μετά αναιρέθηκε από τον χρήστη
+made. %1	hecho. %1	fait. %1	erledigt. %1	実施済み。%1	fatto. %1	feito. %1	wykonano. %1	зроблено. %1	έγινε. %1
+manifest.json can't be read: %1	no se puede leer manifest.json: %1	impossible de lire manifest.json : %1	manifest.json kann nicht gelesen werden: %1	manifest.json を読み込めません: %1	impossibile leggere manifest.json: %1	não é possível ler manifest.json: %1	nie można odczytać manifest.json: %1	не вдається прочитати manifest.json: %1	δεν είναι δυνατή η ανάγνωση του manifest.json: %1
+manifest.json was not saved.	manifest.json no se guardó.	manifest.json n'a pas été enregistré.	manifest.json wurde nicht gespeichert.	manifest.json は保存されませんでした。	manifest.json non è stato salvato.	manifest.json não foi salvo.	manifest.json nie został zapisany.	manifest.json не збережено.	Το manifest.json δεν αποθηκεύτηκε.
+name	nombre	nom	Name	名前	nome	nome	nazwa	назва	όνομα
+name for %1	nombre para %1	nom pour %1	Name für %1	%1 の名前	nome per %1	nome para %1	nazwa dla %1	назва для %1	όνομα για το %1
+needs a newer Studio	necesita un Studio más nuevo	demande un Studio plus récent	braucht ein neueres Studio	新しい Studio が必要	richiede uno Studio più recente	precisa de um Studio mais novo	wymaga nowszego Studio	потрібна новіша Studio	χρειάζεται νεότερο Studio
+new	nuevo	nouveau	neu	新規	nuovo	novo	nowy	новий	νέο
+new picture kept: run again	imagen nueva guardada: ejecuta de nuevo	nouvelle image conservée : relancez	neues Bild behalten: erneut ausführen	新しい画像を保持: もう一度実行	nuova immagine conservata: esegui di nuovo	imagem nova mantida: execute de novo	zachowano nowy obraz: uruchom ponownie	нове зображення збережено: запустіть знову	η νέα εικόνα κρατήθηκε: εκτελέστε ξανά
+new speed kept: run again	velocidad nueva guardada: ejecuta de nuevo	nouvelle vitesse conservée : relancez	neue Geschwindigkeit behalten: erneut ausführen	新しい速度を保持: もう一度実行	nuova velocità conservata: esegui di nuovo	velocidade nova mantida: execute de novo	zachowano nową szybkość: uruchom ponownie	нову швидкість збережено: запустіть знову	η νέα ταχύτητα κρατήθηκε: εκτελέστε ξανά
+no matches	sin coincidencias	aucun résultat	keine Treffer	一致なし	nessuna corrispondenza	nenhum resultado	brak dopasowań	збігів немає	κανένα αποτέλεσμα
+no project is open	no hay ningún proyecto abierto	aucun projet n'est ouvert	kein Projekt ist geöffnet	プロジェクトが開かれていません	nessun progetto aperto	nenhum projeto aberto	żaden projekt nie jest otwarty	жоден проєкт не відкрито	κανένα έργο δεν είναι ανοιχτό
+no reason given	sin motivo	aucune raison donnée	kein Grund angegeben	理由なし	nessun motivo indicato	nenhum motivo informado	nie podano powodu	причину не вказано	δεν δόθηκε λόγος
+not added	no añadido	non ajouté	nicht hinzugefügt	追加されていません	non aggiunto	não adicionado	nie dodano	не додано	δεν προστέθηκε
+not enough memory	no hay memoria suficiente	mémoire insuffisante	nicht genug Speicher	メモリー不足	memoria insufficiente	memória insuficiente	za mało pamięci	недостатньо пам'яті	ανεπαρκής μνήμη
+not found	no encontrado	introuvable	nicht gefunden	見つかりません	non trovato	não encontrado	nie znaleziono	не знайдено	δεν βρέθηκε
+not made: %1	no hecho: %1	non fait : %1	nicht erledigt: %1	未実施: %1	non fatto: %1	não feito: %1	nie wykonano: %1	не зроблено: %1	δεν έγινε: %1
+off	desactivado	désactivé	aus	オフ	disattivo	desativado	wyłączone	вимкнено	ανενεργό
+on	activado	activé	an	オン	attivo	ativado	włączone	увімкнено	ενεργό
+passed	correcta	réussi	bestanden	成功	superato	aprovado	zaliczone	успішно	πέτυχε
+paused	en pausa	en pause	pausiert	一時停止中	in pausa	pausado	wstrzymano	призупинено	σε παύση
+pictures %1	imágenes %1	images %1	Bilder %1	画像 %1	immagini %1	imagens %1	obrazy %1	зображення %1	εικόνες %1
+pictures saved	imágenes guardadas	images enregistrées	Bilder gespeichert	画像を保存しました	immagini salvate	imagens salvas	zapisano obrazy	зображення збережено	οι εικόνες αποθηκεύτηκαν
+plugin.json has no helper "%1"	plugin.json no tiene el ayudante "%1"	plugin.json n'a pas d'assistant « %1 »	plugin.json hat keinen Helfer „%1“	plugin.json にヘルパー「%1」はありません	plugin.json non ha l'assistente "%1"	plugin.json não tem o auxiliar "%1"	plugin.json nie ma pomocnika „%1”	plugin.json не має помічника «%1»	το plugin.json δεν έχει βοηθό «%1»
+radios %1	radios %1	radios %1	Funk %1	無線 %1	radio %1	rádios %1	radia %1	радіо %1	ασύρματα %1
+running...	en marcha...	en cours...	läuft...	実行中...	in esecuzione...	executando...	działa...	виконується...	εκτελείται...
+rustup did not answer	rustup no respondió	rustup n'a pas répondu	rustup hat nicht geantwortet	rustup が応答しませんでした	rustup non ha risposto	o rustup não respondeu	rustup nie odpowiedział	rustup не відповів	το rustup δεν απάντησε
+started	iniciado	démarré	gestartet	開始	avviato	iniciado	uruchomiono	запущено	ξεκίνησε
+stretch to the bottom	estirar hasta abajo	étirer jusqu'en bas	bis unten dehnen	下端まで伸ばす	estendi fino in fondo	esticar até embaixo	rozciągnij do dołu	розтягнути донизу	τέντωμα έως κάτω
+stretch to the right edge	estirar hasta el borde derecho	étirer jusqu'au bord droit	bis zur rechten Kante dehnen	右端まで伸ばす	estendi fino al bordo destro	esticar até a borda direita	rozciągnij do prawej krawędzi	розтягнути до правого краю	τέντωμα έως τη δεξιά άκρη
+the answer is too big	la respuesta es demasiado grande	la réponse est trop grande	die Antwort ist zu groß	応答が大きすぎます	la risposta è troppo grande	a resposta é grande demais	odpowiedź jest za duża	відповідь завелика	η απάντηση είναι πολύ μεγάλη
+the app failed	la app falló	l'app a échoué	die App ist fehlgeschlagen	アプリが失敗しました	l'app non è riuscita	o app falhou	aplikacja zawiodła	застосунок дав збій	η εφαρμογή απέτυχε
+the device is not running	el dispositivo no está en marcha	l'appareil ne tourne pas	das Gerät läuft nicht	デバイスは動作していません	il dispositivo non è in esecuzione	o dispositivo não está rodando	urządzenie nie działa	пристрій не запущено	η συσκευή δεν εκτελείται
+the file doesn't return a table	el archivo no devuelve una tabla	le fichier ne renvoie pas de table	die Datei gibt keine Tabelle zurück	ファイルがテーブルを返しません	il file non restituisce una tabella	o arquivo não retorna uma tabela	plik nie zwraca tabeli	файл не повертає таблицю	το αρχείο δεν επιστρέφει πίνακα
+the file has no create()	el archivo no tiene create()	le fichier n'a pas de create()	die Datei hat kein create()	ファイルに create() がありません	il file non ha create()	o arquivo não tem create()	plik nie ma create()	файл не має create()	το αρχείο δεν έχει create()
+the file's name must end in .png	el nombre del archivo debe terminar en .png	le nom du fichier doit finir par .png	der Dateiname muss auf .png enden	ファイル名は .png で終わる必要があります	il nome del file deve finire con .png	o nome do arquivo deve terminar em .png	nazwa pliku musi kończyć się na .png	назва файлу має закінчуватися на .png	το όνομα του αρχείου πρέπει να τελειώνει σε .png
+the helper "%1" stopped: %2	el ayudante "%1" se detuvo: %2	l'assistant « %1 » s'est arrêté : %2	der Helfer „%1“ hat angehalten: %2	ヘルパー「%1」が停止しました: %2	l'assistente "%1" si è fermato: %2	o auxiliar "%1" parou: %2	pomocnik „%1” zatrzymał się: %2	помічник «%1» зупинився: %2	ο βοηθός «%1» σταμάτησε: %2
+the helper gave an error	el ayudante dio un error	l'assistant a renvoyé une erreur	der Helfer meldete einen Fehler	ヘルパーがエラーを返しました	l'assistente ha dato un errore	o auxiliar deu um erro	pomocnik zwrócił błąd	помічник повернув помилку	ο βοηθός έδωσε σφάλμα
+the helper isn't running	el ayudante no está en marcha	l'assistant ne tourne pas	der Helfer läuft nicht	ヘルパーが動作していません	l'assistente non è in esecuzione	o auxiliar não está rodando	pomocnik nie działa	помічник не запущений	ο βοηθός δεν εκτελείται
+the helper stopped: %1	el ayudante se detuvo: %1	l'assistant s'est arrêté : %1	der Helfer hat angehalten: %1	ヘルパーが停止しました: %1	l'assistente si è fermato: %1	o auxiliar parou: %1	pomocnik zatrzymał się: %1	помічник зупинився: %1	ο βοηθός σταμάτησε: %1
+the helper was stopped	el ayudante se detuvo	l'assistant a été arrêté	der Helfer wurde angehalten	ヘルパーは停止されました	l'assistente è stato fermato	o auxiliar foi parado	pomocnika zatrzymano	помічника зупинено	ο βοηθός σταμάτησε
+the new picture is kept	se guarda la imagen nueva	la nouvelle image est conservée	das neue Bild wird behalten	新しい画像を保持します	la nuova immagine viene conservata	a imagem nova é mantida	nowy obraz zostaje zachowany	нове зображення збережено	η νέα εικόνα διατηρείται
+the plugin's folder has no %1	la carpeta del complemento no tiene %1	le dossier de l'extension n'a pas de %1	der Plugin-Ordner hat kein %1	プラグインのフォルダーに %1 がありません	la cartella del plugin non ha %1	a pasta do plugin não tem %1	folder wtyczki nie ma %1	тека плагіна не має %1	ο φάκελος του πρόσθετου δεν έχει %1
+the user declined it	el usuario lo rechazó	l'utilisateur l'a refusé	der Benutzer hat abgelehnt	ユーザーが拒否しました	l'utente l'ha rifiutato	o usuário recusou	użytkownik odmówił	користувач відхилив	ο χρήστης το απέρριψε
+the user declined it: %1	el usuario lo rechazó: %1	l'utilisateur l'a refusé : %1	der Benutzer hat abgelehnt: %1	ユーザーが拒否しました: %1	l'utente l'ha rifiutato: %1	o usuário recusou: %1	użytkownik odmówił: %1	користувач відхилив: %1	ο χρήστης το απέρριψε: %1
+there is no %1	no hay %1	il n'y a pas de %1	es gibt kein %1	%1 はありません	non c'è %1	não há %1	nie ma %1	немає %1	δεν υπάρχει %1
+undone	deshecho	annulé	rückgängig gemacht	元に戻しました	annullato	desfeito	cofnięto	скасовано	αναιρέθηκε
+update to %1	actualizar a %1	mettre à jour vers %1	auf %1 aktualisieren	%1 に更新	aggiorna a %1	atualizar para %1	aktualizuj do %1	оновити до %1	ενημέρωση σε %1
+version	versión	version	Version	バージョン	versione	versão	wersja	версія	έκδοση
+waiting	esperando	en attente	wartet	待機中	in attesa	aguardando	oczekiwanie	очікування	σε αναμονή
+waits for the user	espera al usuario	attend l'utilisateur	wartet auf den Benutzer	ユーザーを待っています	attende l'utente	aguarda o usuário	czeka na użytkownika	чекає на користувача	περιμένει τον χρήστη
+web %1	web %1	web %1	Web %1	ウェブ %1	web %1	web %1	sieć %1	веб %1	ιστός %1
+◀ Back	◀ Atrás	◀ Retour	◀ Zurück	◀ 戻る	◀ Indietro	◀ Voltar	◀ Wstecz	◀ Назад	◀ Πίσω
+◀ Previous	◀ Anterior	◀ Précédent	◀ Zurück	◀ 前へ	◀ Precedente	◀ Anterior	◀ Poprzedni	◀ Попереднє	◀ Προηγούμενο
+◀ The test's picture	◀ La imagen de la prueba	◀ L'image du test	◀ Das Bild des Tests	◀ テストの画像	◀ L'immagine del test	◀ A imagem do teste	◀ Obraz testu	◀ Зображення тесту	◀ Η εικόνα της δοκιμής
