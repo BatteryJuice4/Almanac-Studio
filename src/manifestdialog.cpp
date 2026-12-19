@@ -95,7 +95,7 @@ ManifestDialog::ManifestDialog(const QString &path, const QString &id, QWidget *
     net_->setToolTip(tr("Needed for pda.fetch and pda.connect (revision 29): without it "
                         "every network call answers \"denied\"."));
 
-    records_ = new QCheckBox(tr("Reads and changes the calendar, contacts and to-dos"));
+    records_ = new QCheckBox(tr("Reads and changes the calendar, contacts, to-dos and expenses"));
     records_->setChecked(base_.records);
     records_->setToolTip(tr("Needed for pda.records, pda.record, pda.put_record and "
                             "pda.delete_record (revision 31, for sync apps): the device asks "
