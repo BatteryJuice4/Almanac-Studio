@@ -331,6 +331,17 @@ name in Studio's code; every AI, Claude included, is a provider plugin or an MCP
       `flash/` and `sd/PDA/appdata/<id>/` and records `penSent`/`keySent` from the first frame; Run ▸ Reload Keeping
       State (Ctrl+Shift+F5) puts the copy back in `startOnDevice` and replays the input, pauses at most 400 ms);
       `test_window` reloadKeepingState.
+- [x] A card panel (2026-12-18, plan item 9): `cardpanel.{h,cpp}`, the Card dock tabbed with Files and Git
+      (`kLayoutVersion` 11): a `QFileSystemModel` on the device's `sd/PDA`, App's Folder, Add/drop, New Folder,
+      Delete (never above `PDA/`), `CardFileDialog` for text (UTF-8 under 1 MB) and pictures; `resetRoot()` after
+      every `device_->erase()`. `test_window` cardPanel.
+- [x] Command errors in Output (2026-12-18, plan item 9): the OS's `script_command` logs a failure as an error with
+      the tag `command` (OS ec78e34); `onLog` adds a status message and, for an unknown command, a note. `test_window`
+      commandErrors.
+- [x] A project map (2026-12-18, plan item 9): `projectmap.{h,cpp}`, the Map dock tabbed with Files (`kLayoutVersion`
+      12): `ProjectMap::build` (Screens, Code, Device Calls with `permissionFor`, Files on the Card; Lua by
+      `luaTokens`, C and Rust by lines), read again with the Problems timer. A new permission key in the manifest gets
+      a line in `permissionFor`. `test_project` projectMap/projectMapC, `test_window` mapDock.
 - [x] Going back to an earlier moment (user, 2026-12-13): `history.{h,cpp}` (`MomentBar` under the
       device, `HistoryPanel` in the History dock), fed by `SimDevice::momentPassed` from
       `simlib_host_t.moment` (what was called, the variables as text). At most 500; the same call

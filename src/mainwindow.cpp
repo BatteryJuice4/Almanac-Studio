@@ -87,6 +87,8 @@
 #include "publishdialog.h"
 #include "storeclient.h"
 #include "packagecheck.h"
+#include "cardpanel.h"
+#include "projectmap.h"
 #include "runjournal.h"
 #include "storepreview.h"
 #include "pretendweb.h"
@@ -338,6 +340,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         }
     });
     command_ = new QLineEdit;
+    command_->setObjectName("simCommand");
     command_->setPlaceholderText(
         tr("Simulator command, e.g. settime 2026-12-25T09:00, power battery 3700"));
     connect(command_, &QLineEdit::returnPressed, this, [this]() {
@@ -380,6 +383,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     dl->setContentsMargins(4, 4, 4, 4);
     dl->addWidget(view_, 1);
     history_ = new HistoryPanel(this);
+    card_ = new CardPanel(device_->cardRoot(), this);
+    map_ = new ProjectMapPanel(this);
     dl->addWidget(history_->bar());
     auto *buttons = new QHBoxLayout;
     struct {
@@ -619,6 +624,19 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     perf_ = new PerfPanel(device_, this);
     dock("perf", tr("Performance"), perf_);
     dock("history", tr("History"), history_);
+    dock("card", tr("Card"), card_);
+    dock("map", tr("Map"), map_);
+    connect(map_, &ProjectMapPanel::openAt, this, [this](const QString &rel, int line) {
+        if (CodeEditor *ed = openFile(rel); ed && line > 0) {
+            ed->goToLine(line);
+        }
+    });
+    connect(docks_["map"], &QDockWidget::visibilityChanged, map_, [this](bool on) {
+        if (on) {
+            map_->refresh();
+        }
+    });
+    connect(card_, &CardPanel::note, this, [this](const QString &t) { console_->addNote(t); });
     connect(history_, &HistoryPanel::picked, this, [this]() { showDock("history"); });
     connect(device_, &SimDevice::momentPassed, history_, [this](const DeviceMoment &m) {
         if (m.run == device_->runs()) { // not one left over from the run before
@@ -637,6 +655,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         recordName_ = name;
         if (!project_.isNative()) { // a native app's device is erased when its build ends
             device_->erase();
+            card_->resetRoot();
         }
         if (!run()) {
             recordName_.clear();
@@ -1282,6 +1301,7 @@ void MainWindow::buildMenus()
                                   tr("Erase the simulated device's settings, data and apps? "
                                      "Your projects are not touched.")) == QMessageBox::Yes) {
             device_->erase();
+            card_->resetRoot();
             view_->update();
             console_->addNote(tr("The simulated device was erased."));
         }
@@ -1365,8 +1385,8 @@ void MainWindow::buildMenus()
                     [this]() { showPalette(">"); })
         ->setToolTip(tr("Run any command by typing part of its name"));
     view->addSeparator();
-    for (const char *k : {"files", "git", "scene", "controls", "inspector", "output", "problems", "applog", "search",
-                          "tests", "terminal", "ai",
+    for (const char *k : {"files", "git", "card", "map", "scene", "controls", "inspector", "output", "problems", "applog",
+                          "search", "tests", "terminal", "ai",
                           "deviceshell", "debugger", "perf", "device"}) {
         view->addAction(docks_[k]->toggleViewAction());
     }
@@ -1889,6 +1909,9 @@ void MainWindow::reloadFromDisk()
 
 void MainWindow::refreshProblems()
 {
+    if (docks_["map"]->isVisible()) { // the map is read again when the files are
+        map_->refresh();
+    }
     repo_->refreshSoon();
     QList<Issue> all;
     if (project_.isOpen()) {
@@ -2234,9 +2257,13 @@ void MainWindow::applyDefaultLayout(Workspace w)
         addDockWidget(Qt::LeftDockWidgetArea, docks_[k]);
         docks_[k]->hide();
     };
-    auto withGit = [this, put]() { // a tab beside Files
+    auto withGit = [this, put]() { // tabs beside Files: Git, and the device's card
         put("git", Qt::LeftDockWidgetArea);
         tabifyDockWidget(docks_["files"], docks_["git"]);
+        put("card", Qt::LeftDockWidgetArea);
+        tabifyDockWidget(docks_["files"], docks_["card"]);
+        put("map", Qt::LeftDockWidgetArea);
+        tabifyDockWidget(docks_["files"], docks_["map"]);
         docks_["files"]->raise();
     };
     switch (w) {
@@ -2303,6 +2330,8 @@ void MainWindow::applyDefaultLayout(Workspace w)
             hide(k);
         }
         hide("files");
+        hide("card");
+        hide("map");
         hide("problems");
         hide("tests");
         hide("search");
@@ -2695,6 +2724,8 @@ bool MainWindow::openProject(const QString &dir)
         delete w;
     }
     project_ = p;
+    card_->setApp(p.id);
+    map_->setProject(p);
     repo_->setFolder(p.dir);
     if (languages_) {
         languages_->close();
@@ -4371,6 +4402,7 @@ void MainWindow::onBuildDone(bool ok)
     }
     if (next == AfterBuild::Run && !recordName_.isEmpty()) {
         device_->erase(); // a recording starts on a fresh device
+        card_->resetRoot();
     }
     if (next == AfterBuild::Run) {
         if (checkPackageNow(true)) {
@@ -5079,6 +5111,12 @@ void MainWindow::onLog(int level, const QString &tag, const QString &msg)
         } else if ((tag == "lua" && msg.startsWith(project_.id + " stopped: ")) ||
                    (tag == "os" && msg.startsWith("background run of '"))) {
             appLog_->checkCrash(); // the report may be written now
+        }
+    }
+    if (tag == "command" && level >= 3) { // a simulator command that failed (the console's, Pretend Web's...)
+        statusBar()->showMessage(tr("Simulator command: %1").arg(msg), 6000);
+        if (msg.startsWith("unknown or malformed command")) {
+            console_->addNote(tr("Help ▸ Simulator Commands lists the commands and what they take."));
         }
     }
     if (tag == "lua" && level >= 3) {

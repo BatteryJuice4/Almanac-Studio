@@ -261,6 +261,16 @@ an imitation. Errors open the file at the line. Qt 6 Widgets, C++17.
   *Languages* (the default one with every key the code passes to `pda.tr`, the others
   with its lines to translate); *Install to Card* copies the app onto a mounted Almanac card (USB
   Sync or a card reader), keeping its saved data.
+- The **Map** dock (beside Files) shows the app at a glance, read from its files: each form's
+  controls and the handler each calls (marked when not written yet), each file's functions, every
+  `pda` call with how often it is made and the manifest permission it needs (red when App Details
+  lacks it), and the file names it reads and writes. Double-click a row to open its line
+  (`projectmap.cpp`).
+- A simulator command typed under Output that fails says why there, in red (the device's log, tag
+  `command`), with a pointer to Help ▸ Simulator Commands for an unknown one.
+- The **Card** dock (a tab beside Files) shows the simulated device's card, `PDA/`, as apps write
+  to it: App's Folder (`PDA/appdata/<id>/`), text files read and changed in place, pictures shown,
+  files added from the computer or dropped on a folder, new folders, Delete (`cardpanel.cpp`).
 - **Run ▸ Reload Keeping State** (Ctrl+Shift+F5) restarts the app with the code as it is now and
   brings it back to the same screen: its own data (`PDA/appdata/<id>/`) and the device's settings
   put back as they were when the run began, then the run's taps, drags and buttons played again

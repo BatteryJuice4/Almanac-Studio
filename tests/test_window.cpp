@@ -21,10 +21,15 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTabWidget>
+#include <QFileSystemModel>
+#include <QPlainTextEdit>
 #include <QTest>
+#include <QTreeView>
 
 #include "applogpanel.h"
+#include "cardpanel.h"
 #include "codeeditor.h"
+#include "consoleview.h"
 #include "findwidgets.h"
 #include "formdesigner.h"
 #include "mainwindow.h"
@@ -52,6 +57,9 @@ class TestWindow : public QObject
     void appLog();
     void tabsKept();
     void reloadKeepingState();
+    void cardPanel();
+    void commandErrors();
+    void mapDock();
 };
 
 // The first minutes: the start page, the guide from it, a project and a mistake in it.
@@ -359,6 +367,141 @@ void TestWindow::reloadKeepingState()
     QVERIFY(!QFile::exists(junk));
     QCOMPARE(journal->inputs(), 6); // the replay is this run's input now: reload again works
     dev->stop();
+}
+
+// The Card dock: what the app writes shows; files added, opened, changed and deleted.
+void TestWindow::cardPanel()
+{
+    QSettings().clear();
+    QTemporaryDir tmp;
+    Project p;
+    QString err;
+    QVERIFY2(Project::create(tmp.path(), "notes", "Notes", &p, &err), qPrintable(err));
+    QFile f(p.path("main.lua"));
+    QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    f.write("local app = {}\n"
+            "function app.start()\n"
+            "  pda.write('hello.txt', 'Written by the app.')\n"
+            "end\n"
+            "return app\n");
+    f.close();
+    MainWindow w;
+    w.resize(1200, 800);
+    w.show();
+    QVERIFY(w.openProject(p.dir));
+    auto *card = w.findChild<CardPanel *>();
+    QVERIFY(card);
+    QVERIFY(w.findChild<QDockWidget *>("card"));
+    QVERIFY(card->appFolder().endsWith("/PDA/appdata/notes"));
+    QVERIFY(w.run());
+    const QString hello = card->appFolder() + "/hello.txt";
+    QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(hello), 10000);
+    // the model sees it (it watches the folders), and App's Folder shows it
+    card->showPath(card->appFolder());
+    QTRY_VERIFY_WITH_TIMEOUT(card->model()->index(hello).isValid(), 5000);
+    card->showPath(hello);
+    QCOMPARE(card->model()->filePath(card->view()->currentIndex()), hello);
+    QVERIFY(CardFileDialog::shownHere(hello));
+    {
+        CardFileDialog d(hello);
+        QVERIFY(d.editor());
+        QCOMPARE(d.editor()->toPlainText(), QString("Written by the app."));
+        d.editor()->setPlainText("Changed in Studio.");
+        QVERIFY(d.save(&err));
+    }
+    QFile h(hello);
+    QVERIFY(h.open(QIODevice::ReadOnly));
+    QCOMPARE(h.readAll(), QByteArray("Changed in Studio."));
+    h.close();
+    // files from the computer copied in, a folder too
+    QDir().mkpath(tmp.path() + "/in/deck");
+    QFile a(tmp.path() + "/in/deck/one.csv");
+    QVERIFY(a.open(QIODevice::WriteOnly));
+    a.write("a,b\n");
+    a.close();
+    QVERIFY(card->addFiles({tmp.path() + "/in/deck"}, card->appFolder(), &err));
+    QVERIFY(QFile::exists(card->appFolder() + "/deck/one.csv"));
+    QVERIFY(!CardFileDialog::shownHere(card->appFolder() + "/missing.bin"));
+    if (qEnvironmentVariableIsSet("STUDIO_SHOT_DIR")) {
+        auto *dock = w.findChild<QDockWidget *>("card");
+        dock->show();
+        dock->raise();
+        card->showPath(card->appFolder() + "/deck/one.csv");
+        QTest::qWait(300);
+        dock->grab().save(qEnvironmentVariable("STUDIO_SHOT_DIR") + "/card-panel.png");
+    }
+    QVERIFY(!card->removePath(card->pdaDir())); // never PDA/ itself
+    QVERIFY(card->removePath(card->appFolder() + "/deck"));
+    QVERIFY(!QFile::exists(card->appFolder() + "/deck"));
+    w.findChild<SimDevice *>()->stop();
+}
+
+// A mistyped simulator command: its error in Output, with where to look.
+void TestWindow::commandErrors()
+{
+    QSettings().clear();
+    QTemporaryDir tmp;
+    Project p;
+    QString err;
+    QVERIFY2(Project::create(tmp.path(), "quiet", "Quiet", &p, &err), qPrintable(err));
+    MainWindow w;
+    w.resize(1200, 800);
+    w.show();
+    QVERIFY(w.openProject(p.dir));
+    auto *dev = w.findChild<SimDevice *>();
+    QVERIFY(w.run());
+    QTRY_VERIFY_WITH_TIMEOUT(dev->isRunning(), 10000);
+    auto *console = w.findChild<ConsoleView *>();
+    auto *entry = w.findChild<QLineEdit *>("simCommand");
+    QVERIFY(console && entry);
+    entry->setText("powr battery 3600");
+    QTest::keyClick(entry, Qt::Key_Return);
+    QTRY_VERIFY_WITH_TIMEOUT(console->toPlainText().contains("unknown or malformed command 'powr'"), 5000);
+    QVERIFY(console->toPlainText().contains("Simulator Commands"));
+    entry->setText("power source moon"); // a known command, a wrong value
+    QTest::keyClick(entry, Qt::Key_Return);
+    QTRY_VERIFY_WITH_TIMEOUT(console->toPlainText().contains("power source: unknown source 'moon'"), 5000);
+    dev->stop();
+}
+
+// The Map dock: the app's screens, code, calls and files; a row opens its line.
+void TestWindow::mapDock()
+{
+    QSettings().clear();
+    QTemporaryDir tmp;
+    Project src;
+    QString err;
+    QVERIFY(Project::open(QStringLiteral(ALMANAC_OS_DIR "/sdk/examples/tally.pda"), &src, &err));
+    QVERIFY2(src.copyTo(tmp.path(), &err), qPrintable(err));
+    MainWindow w;
+    w.resize(1200, 800);
+    w.show();
+    QVERIFY(w.openProject(tmp.path() + "/tally.pda"));
+    auto *dock = w.findChild<QDockWidget *>("map");
+    QVERIFY(dock);
+    dock->show();
+    dock->raise();
+    auto *tree = w.findChild<QTreeWidget *>("mapTree");
+    QVERIFY(tree);
+    QTRY_VERIFY(tree->topLevelItemCount() == 4);
+    QTreeWidgetItem *code = tree->topLevelItem(1);
+    QVERIFY(code->text(0).startsWith("Code"));
+    QVERIFY(code->childCount() >= 1);
+    QTreeWidgetItem *fn = code->child(0)->child(0);
+    QVERIFY(fn);
+    code->child(0)->setExpanded(true);
+    tree->setCurrentItem(fn);
+    emit tree->itemActivated(fn, 0);
+    auto *tabs = w.findChild<QTabWidget *>("documents");
+    QTRY_VERIFY(tabs->count() > 0);
+    auto *ed = qobject_cast<CodeEditor *>(tabs->currentWidget());
+    QVERIFY(ed);
+    QCOMPARE(ed->textCursor().blockNumber() + 1, fn->data(0, Qt::UserRole + 1).toInt());
+    if (qEnvironmentVariableIsSet("STUDIO_SHOT_DIR")) {
+        tree->topLevelItem(2)->setExpanded(true);
+        QTest::qWait(200);
+        dock->grab().save(qEnvironmentVariable("STUDIO_SHOT_DIR") + "/map-dock.png");
+    }
 }
 
 #include "test_window.moc"

@@ -8,7 +8,10 @@
 #include <QtTest>
 
 #include "luacheck.h"
+#include "form.h"
+#include "formcode.h"
 #include "project.h"
+#include "projectmap.h"
 
 class TestProject : public QObject
 {
@@ -118,6 +121,138 @@ class TestProject : public QObject
         QCOMPARE(b.line, 7);
         QCOMPARE(findLocation("other/main.lua:3: not this app's", "tally").line, 0);
         QCOMPARE(findLocation("tally stopped: not responding", "tally").line, 0);
+    }
+
+    // The Map dock's reading of a project: screens and handlers, functions, calls, files.
+    void projectMap()
+    {
+        QTemporaryDir tmp;
+        Project p;
+        QString err;
+        QVERIFY2(Project::create(tmp.path(), "scores", "Scores", &p, &err), qPrintable(err));
+        Form form;
+        form.title = "Scores";
+        FormControl add = form.make("button", QPoint(10, 10));
+        add.name = "ADD";
+        FormControl clear = form.make("button", QPoint(10, 50));
+        clear.name = "CLEAR";
+        form.controls << add << clear;
+        QVERIFY2(saveForm(p, "main", form, &err), qPrintable(err));
+        QFile f(p.path("main.lua"));
+        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        f.write("local app = {}\n"
+                "-- pda.fetch in a comment is not a call\n"
+                "local function total(t) return #t end\n"
+                "function app.start()\n"
+                "  pda.write('scores.txt', '0')\n"
+                "end\n"
+                "app.add_tapped = function()\n"
+                "  pda.fetch('https://example.test/', function() end)\n"
+                "  pda.log(pda.read(\"scores.txt\"))\n"
+                "  pda.log('again')\n"
+                "end\n"
+                "return app\n");
+        f.close();
+        QVERIFY(Project::open(p.dir, &p, &err));
+        const QList<MapNode> map = ProjectMap::build(p);
+        QCOMPARE(map.size(), 4);
+        auto texts = [](const MapNode &n) {
+            QStringList out;
+            for (const MapNode &c : n.children) {
+                out << c.text;
+            }
+            return out;
+        };
+        // Screens: each control and its handler; the written one points at its line
+        const MapNode &screens = map[0];
+        QCOMPARE(screens.children.size(), 1);
+        QCOMPARE(screens.children[0].text, QString("main — Scores"));
+        const QStringList controls = texts(screens.children[0]);
+        QVERIFY2(controls.contains("button ADD  →  app.add_tapped"), qPrintable(controls.join('|')));
+        const MapNode &addNode = screens.children[0].children[controls.indexOf("button ADD  →  app.add_tapped")];
+        QCOMPARE(addNode.rel, QString("main.lua"));
+        QCOMPARE(addNode.line, 7);
+        const MapNode &clearNode = screens.children[0].children[controls.indexOf("button CLEAR  →  app.clear_tapped")];
+        QVERIFY(clearNode.tip.contains("isn't written yet"));
+        // Code: functions, forms' own Lua left out
+        QCOMPARE(map[1].children.size(), 1);
+        QCOMPARE(map[1].children[0].rel, QString("main.lua"));
+        QCOMPARE(texts(map[1].children[0]), (QStringList{"total", "app.start", "app.add_tapped"}));
+        // Device calls: counted, the comment ignored, the permission missing flagged
+        const QStringList calls = texts(map[2]);
+        QVERIFY2(calls.contains("pda.log  ×2"), qPrintable(calls.join('|')));
+        QVERIFY(calls.contains("pda.fetch  [net]"));
+        const MapNode &fetch = map[2].children[calls.indexOf("pda.fetch  [net]")];
+        QVERIFY(fetch.warn);
+        QCOMPARE(fetch.line, 8);
+        // Files: by name, where first used
+        QCOMPARE(texts(map[3]), QStringList{"scores.txt"});
+        QCOMPARE(map[3].children[0].line, 5);
+        // with "net": true the warning goes
+        QFile mf(p.path("manifest.json"));
+        QVERIFY(mf.open(QIODevice::ReadOnly));
+        QJsonObject m = QJsonDocument::fromJson(mf.readAll()).object();
+        mf.close();
+        m["net"] = true;
+        QVERIFY(mf.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        mf.write(QJsonDocument(m).toJson());
+        mf.close();
+        const QList<MapNode> again = ProjectMap::build(p);
+        QVERIFY(!again[2].children[texts(again[2]).indexOf("pda.fetch  [net]")].warn);
+        // the names the permissions go by
+        QCOMPARE(ProjectMap::permissionFor("pda_http_request"), QString("net"));
+        QCOMPARE(ProjectMap::permissionFor("pda::ble::scan"), QString("bluetooth"));
+        QCOMPARE(ProjectMap::permissionFor("pda.records"), QString("records"));
+        QCOMPARE(ProjectMap::permissionFor("pda.mic_open"), QString("mic"));
+        QCOMPARE(ProjectMap::permissionFor("pda.log"), QString());
+    }
+
+    // C: functions by their lines, pda_* calls, handlers as on_<name>.
+    void projectMapC()
+    {
+        QTemporaryDir tmp;
+        QDir().mkpath(tmp.path() + "/cmap.pda/src");
+        QFile m(tmp.path() + "/cmap.pda/manifest.json");
+        QVERIFY(m.open(QIODevice::WriteOnly));
+        m.write(R"({"name": "C Map", "version": "1.0", "native": "app.bin"})");
+        m.close();
+        QFile cm(tmp.path() + "/cmap.pda/CMakeLists.txt");
+        QVERIFY(cm.open(QIODevice::WriteOnly));
+        cm.write("pda_native_app(cmap src/main.c)\n");
+        cm.close();
+        QFile c(tmp.path() + "/cmap.pda/src/main.c");
+        QVERIFY(c.open(QIODevice::WriteOnly));
+        c.write("#include \"pda.h\"\n"
+                "/* pda_mic_open() in a comment\n"
+                "   over lines */\n"
+                "static int count;\n"
+                "static void bump(void)\n"
+                "{\n"
+                "    if (count < 3) {\n"
+                "        pda_file_write(\"n.txt\", \"1\", 1);\n"
+                "    }\n"
+                "}\n"
+                "int pda_app_main(pda_app_t *app)\n"
+                "{\n"
+                "    pda_ble_scan(5);\n"
+                "    return 0;\n"
+                "}\n");
+        c.close();
+        Project p;
+        QString err;
+        QVERIFY2(Project::open(tmp.path() + "/cmap.pda", &p, &err), qPrintable(err));
+        QCOMPARE(p.lang, Project::Lang::C);
+        const QList<MapNode> map = ProjectMap::build(p);
+        QStringList fns, calls;
+        for (const MapNode &n : map[1].children.value(0).children) {
+            fns << n.text;
+        }
+        for (const MapNode &n : map[2].children) {
+            calls << n.text;
+        }
+        QCOMPARE(fns, (QStringList{"bump", "pda_app_main"}));
+        QCOMPARE(calls, (QStringList{"pda_ble_scan  [bluetooth]", "pda_file_write"}));
+        QCOMPARE(map[3].children.value(0).text, QString("n.txt"));
     }
 };
 

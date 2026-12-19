@@ -265,7 +265,7 @@ class MainWindow : public QMainWindow
     void applyDefaultLayout(Workspace w);
     static QString workspaceName(Workspace w);
     static bool inWorkspace(QWidget *tab, Workspace w);
-    static constexpr int kLayoutVersion = 10;
+    static constexpr int kLayoutVersion = 12;
     Workspace ws_ = Script;
     bool wsSet_ = false;
     QMap<QString, QByteArray> states_; // workspace -> its docks (saveState)
@@ -327,6 +327,8 @@ class MainWindow : public QMainWindow
     bool buildShown_ = false;     // the build's first error is already in an editor
     bool checkForDevice_ = false; // checkPackageNow: the device's files (app.bin)
     SimDevice *device_;
+    class CardPanel *card_ = nullptr; // the Card dock
+    class ProjectMapPanel *map_ = nullptr; // the Map dock
     class RunJournal *journal_ = nullptr; // Reload Keeping State
     bool reloading_ = false, journalWaiting_ = false;
     SimView *view_;
