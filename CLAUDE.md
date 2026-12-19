@@ -520,4 +520,4 @@ name in Studio's code; every AI, Claude included, is a provider plugin or an MCP
 - [x] 0.8.0 published 2026-12-19 (the user's word). For the next one: raise the version in CMakeLists.txt, write
       `packaging/release.md`'s "New in" list afresh, push, wait for a green build, then (the user decides)
       `git tag v<version>` and push it: CI makes a draft release; check its files, then publish it, which tells
-      older versions' weekly look. Not signed for Windows or macOS (needs the user's certificates).
+      older versions' weekly look. Not signed for Windows or macOS (needs certificates, which wait until the device is sold: user, 2026-12-19).
