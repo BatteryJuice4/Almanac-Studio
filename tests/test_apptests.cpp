@@ -73,6 +73,7 @@ class TestAppTests : public QObject
     void recordAndPlay();
     void speedFigures();
     void slowerApp();
+    void heldKeys();
     void fullCard();
     void compareViews();
 };
@@ -109,6 +110,29 @@ void TestAppTests::recorder()
     QVERIFY(!r.isRecording());
     QVERIFY(validTestName("t_1-b") && !validTestName("T") && !validTestName("a b") &&
             !validTestName(""));
+}
+
+// Held keys (games read them with pda.pad): held, written down and up with the time between;
+// a tap while one is held comes after its down; a key still down when recording stops is let go.
+void TestAppTests::heldKeys()
+{
+    TestRecorder r;
+    r.start("g");
+    r.key(SIMLIB_KEY_RIGHT, true, 100);
+    r.key(SIMLIB_KEY_RIGHT, false, 1600); // held 1.5 s
+    r.key(SIMLIB_KEY_APP4, true, 1700);
+    r.key(SIMLIB_KEY_APP4, false, 1800); // a press
+    r.key(SIMLIB_KEY_LEFT, true, 2000);
+    r.pen(0, 120, 100, 2100); // a tap while it is held
+    r.pen(2, 120, 100, 2150);
+    r.key(SIMLIB_KEY_LEFT, false, 2600);
+    r.key(SIMLIB_KEY_UP, true, 2700); // still down at the end
+    QStringList want{"key right down", "wait 1500", "key right up", "key app4", "key left down", "tap 120 100",
+                     "wait 500", "key left up"};
+    QCOMPARE(r.lines(), want);
+    QString text = r.stop();
+    QVERIFY2(text.endsWith("key left up\nkey up\n") || text.endsWith("key left up\nkey up down\nkey up up\n"),
+             qPrintable(text));
 }
 
 void TestAppTests::runner()

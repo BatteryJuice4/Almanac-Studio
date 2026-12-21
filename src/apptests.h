@@ -13,6 +13,7 @@
 #include <QElapsedTimer>
 #include <QImage>
 #include <QObject>
+#include <QSet>
 #include <QPointer>
 #include <QProcess>
 #include <QStringList>
@@ -67,6 +68,7 @@ class TestRecorder : public QObject
   private:
     qint64 now(qint64 ms) const;
     void add(const QString &line, qint64 ms);
+    void flushKey(); // a key held while something else happened: written as held down
 
     bool on_ = false;
     QString name_, panel_;
@@ -75,6 +77,11 @@ class TestRecorder : public QObject
     QElapsedTimer clock_;
     qint64 lastEnd_ = 0; // when the last command ended (for `wait`)
     QStringList lines_;
+    // a key pressed and not yet let go: written as `key NAME` when let go soon, else held
+    // (`key NAME down`, a wait, `key NAME up`), which games need (pda.pad)
+    int keyDown_ = -1;
+    qint64 keyAt_ = 0;
+    QSet<int> keysHeld_; // written as down, not yet up
     // the stroke being drawn
     bool down_ = false;
     qint64 downAt_ = 0;

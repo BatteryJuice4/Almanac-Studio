@@ -157,6 +157,8 @@ namespace
 // The script's names for SIMLIB_KEY_* (os/sim/simlib.h order).
 const char *const kKeyNames[] = {"power", "app1",  "app2", "app3", "app4", "up",  "down",
                                  "left",  "right", "home", "menu", "calc", "find"};
+// Held this long, a key is a held key: `key NAME down`, a wait, `key NAME up`.
+constexpr qint64 kHeldMs = 300;
 } // namespace
 
 TestRecorder::TestRecorder(QObject *parent) : QObject(parent) {}
@@ -172,11 +174,25 @@ void TestRecorder::start(const QString &name, const QString &panel, bool color)
     points_.clear();
     clock_.start();
     lastEnd_ = 0;
+    keyDown_ = -1;
+    keysHeld_.clear();
     on_ = true;
 }
 
 QString TestRecorder::stop()
 {
+    if (on_) { // a key still down: let go, so the test ends as it began
+        const qint64 ms = clock_.elapsed();
+        if (keyDown_ >= 0 && ms - keyAt_ < kHeldMs) {
+            add(QString("key %1").arg(kKeyNames[keyDown_]), ms);
+            keyDown_ = -1;
+        }
+        flushKey();
+        for (int k : std::as_const(keysHeld_)) {
+            add(QString("key %1 up").arg(kKeyNames[k]), ms);
+        }
+        keysHeld_.clear();
+    }
     on_ = false;
     QString head =
         QString("# %1: recorded in Almanac Studio on %2.\n"
@@ -218,6 +234,7 @@ void TestRecorder::pen(int what, int x, int y, qint64 ms)
         return;
     }
     ms = now(ms);
+    flushKey();
     QPoint p(x, y);
     if (what == 0) { // down
         down_ = true;
@@ -276,12 +293,44 @@ void TestRecorder::pen(int what, int x, int y, qint64 ms)
     }
 }
 
+void TestRecorder::flushKey()
+{
+    if (keyDown_ >= 0) {
+        add(QString("key %1 down").arg(kKeyNames[keyDown_]), keyAt_);
+        keysHeld_.insert(keyDown_);
+        keyDown_ = -1;
+    }
+}
+
 void TestRecorder::key(int simlibKey, bool down, qint64 ms)
 {
-    if (!on_ || down || simlibKey < 0 || simlibKey >= int(std::size(kKeyNames))) {
-        return; // a key is written when it is let go: `key` presses and lets go
+    if (!on_ || simlibKey < 0 || simlibKey >= int(std::size(kKeyNames))) {
+        return;
     }
-    add(QString("key %1").arg(kKeyNames[simlibKey]), now(ms));
+    ms = now(ms);
+    const QString name = kKeyNames[simlibKey];
+    if (down) {
+        flushKey(); // another key still down: that one is held
+        keyDown_ = simlibKey;
+        keyAt_ = ms;
+        return;
+    }
+    if (keyDown_ == simlibKey && ms - keyAt_ < kHeldMs) {
+        keyDown_ = -1;
+        add("key " + name, ms); // pressed and let go
+        return;
+    }
+    flushKey();
+    if (!keysHeld_.remove(simlibKey)) {
+        return; // its press came before recording began
+    }
+    if (ms - lastEnd_ >= 100) { // how long it was held, to a tenth of a second
+        const QString w = QString("wait %1").arg(qMin<qint64>((ms - lastEnd_ + 50) / 100 * 100, 60000));
+        lines_ << w;
+        emit lineAdded(w);
+        lastEnd_ = ms;
+    }
+    add("key " + name + " up", ms);
 }
 
 QString TestRecorder::check(qint64 ms)
@@ -289,6 +338,7 @@ QString TestRecorder::check(qint64 ms)
     if (!on_) {
         return QString();
     }
+    flushKey();
     QString n = QString("%1_%2").arg(name_).arg(++checks_);
     add("check " + n, now(ms));
     return n;

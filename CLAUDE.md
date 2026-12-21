@@ -546,3 +546,5 @@ files** (`.tmj`, `.tsj`, user's choice), which the device reads (`pda.h` revisio
       (Pillow; run it after changing the art, then `ALMANAC_UPDATE_PICTURES=1 test_starters`), the Lua ones with the
       SDK's `scene.lua` (`Starter::sdkFiles`), the Rust ones with an enum of scenes. `test_starters` compares the
       titles (and the puzzle's moves) in both languages; the real-time two must start and move.
+- [x] Held keys in recorded tests (2026-12-20): `TestRecorder::key` writes a press let go within 300 ms as `key NAME`,
+      a longer one as `key NAME down`, a wait, `key NAME up` (games read held buttons); `test_apptests` heldKeys.
