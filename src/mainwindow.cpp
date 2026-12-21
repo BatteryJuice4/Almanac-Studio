@@ -83,6 +83,7 @@
 #include "formdesigner.h"
 #include "gamedoc.h"
 #include "mapeditor.h"
+#include "sheeteditor.h"
 #include "gitpanel.h"
 #include "gitrepo.h"
 #include "guideview.h"
@@ -928,6 +929,7 @@ void MainWindow::buildMenus()
     QMenu *proj = menuBar()->addMenu(tr("&Project"));
     appOnly_ << proj->addAction(tr("New &Form..."), this, &MainWindow::newForm);
     appOnly_ << proj->addAction(tr("New &Map..."), this, &MainWindow::newMap);
+    appOnly_ << proj->addAction(tr("New &Sprite Sheet..."), this, &MainWindow::newSheet);
     appOnly_ << proj->addAction(tr("Form's &Code"), this, [this]() { // the code Studio writes from it
         if (auto *d = qobject_cast<FormDesigner *>(tabs_->currentWidget())) {
             saveAll();
@@ -1653,6 +1655,7 @@ void MainWindow::filesMenu(const QPoint &at)
     m.addAction(Theme::icon(Theme::Folder), tr("New Folder..."), this, [this, folder]() { newFileIn(folder, true); });
     m.addAction(Theme::icon(Theme::FileForm), tr("New Form..."), this, &MainWindow::newForm);
     m.addAction(tr("New Map..."), this, &MainWindow::newMap);
+    m.addAction(tr("New Sprite Sheet..."), this, &MainWindow::newSheet);
     if (i.isValid()) {
         m.addSeparator();
         m.addAction(tr("Rename..."), QKeySequence(Qt::Key_F2), this, [this, i]() { renameFile(i); });
@@ -2850,7 +2853,7 @@ CodeEditor *MainWindow::openFile(const QString &rel, bool asText)
         openForm(rel);
         return nullptr;
     }
-    if (!asText && rel.endsWith(".tmj", Qt::CaseInsensitive)) {
+    if (!asText && (rel.endsWith(".tmj", Qt::CaseInsensitive) || rel.endsWith(".tsj", Qt::CaseInsensitive))) {
         openGameDoc(rel);
         return nullptr;
     }
@@ -2981,7 +2984,8 @@ GameDoc *MainWindow::openGameDoc(const QString &rel)
             return g;
         }
     }
-    GameDoc *g = new MapEditor(path);
+    GameDoc *g = rel.endsWith(".tsj", Qt::CaseInsensitive) ? static_cast<GameDoc *>(new SheetEditor(path))
+                                                            : new MapEditor(path);
     QString err;
     if (!g->load(&err)) {
         delete g;
@@ -3053,6 +3057,62 @@ void MainWindow::newMap()
     openGameDoc(rel);
     console_->addNote(tr("New map %1: add a tileset on its left, then paint. The app loads it with "
                          "pda.load_map(\"pkg:%1\").").arg(rel));
+}
+
+void MainWindow::newSheet()
+{
+    if (!project_.isOpen()) {
+        return;
+    }
+    QDialog d(this);
+    d.setWindowTitle(tr("New Sprite Sheet"));
+    auto *f = new QFormLayout(&d);
+    auto *name = new QLineEdit(QStringLiteral("hero"), &d); // a file name
+    auto mk = [&d](int v, int hi) {
+        auto *s = new QSpinBox(&d);
+        s->setRange(1, hi);
+        s->setValue(v);
+        return s;
+    };
+    QSpinBox *fw = mk(16, 512), *fh = mk(16, 512), *cols = mk(8, 256), *rows = mk(2, 256);
+    auto *fs = new QHBoxLayout;
+    fs->addWidget(fw);
+    fs->addWidget(new QLabel(tr("×")));
+    fs->addWidget(fh);
+    auto *cr = new QHBoxLayout;
+    cr->addWidget(cols);
+    cr->addWidget(new QLabel(tr("×")));
+    cr->addWidget(rows);
+    f->addRow(tr("Name (<name>.tsj and .png):"), name);
+    f->addRow(tr("Frame size in pixels:"), fs);
+    f->addRow(tr("Frames across and down:"), cr);
+    auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    connect(bb, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(bb, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    f->addRow(bb);
+    if (d.exec() != QDialog::Accepted) {
+        return;
+    }
+    QString n = name->text().trimmed();
+    if (n.endsWith(".tsj")) {
+        n.chop(4);
+    }
+    if (n.isEmpty() || n.contains('/') || n.contains('\\')) {
+        QMessageBox::warning(this, tr("New Sprite Sheet"), tr("Give the sheet a name."));
+        return;
+    }
+    QString rel = n + ".tsj";
+    if (QFileInfo::exists(project_.path(rel)) || QFileInfo::exists(project_.path(n + ".png"))) {
+        QMessageBox::warning(this, tr("New Sprite Sheet"), tr("%1 exists already.").arg(rel));
+        return;
+    }
+    QString err;
+    if (!SheetEditor::create(project_.path(rel), fw->value(), fh->value(), cols->value(), rows->value(), &err)) {
+        QMessageBox::warning(this, tr("New Sprite Sheet"), err);
+        return;
+    }
+    openGameDoc(rel);
+    console_->addNote(tr("New sprite sheet %1: the app loads it with pda.load_sheet(\"pkg:%1\").").arg(rel));
 }
 
 void MainWindow::newForm()

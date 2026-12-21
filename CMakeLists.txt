@@ -139,6 +139,7 @@ add_library(studio_ui STATIC
     src/formdesigner.cpp
     src/gamedoc.h
     src/mapeditor.cpp
+    src/sheeteditor.cpp
     src/guideview.cpp
     src/publishdialog.cpp
     src/theme.cpp

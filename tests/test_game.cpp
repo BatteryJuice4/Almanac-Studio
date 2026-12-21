@@ -14,6 +14,7 @@
 #include <QtTest>
 
 #include "mapeditor.h"
+#include "sheeteditor.h"
 #include "tiled.h"
 
 class TestGame : public QObject
@@ -272,6 +273,81 @@ class TestGame : public QObject
         QCOMPARE(tiled::prop(ts.tileOr(6).props, "damage").toInt(), 1); // what was there is kept
         ed.undoStack()->undo(); // the size
         QCOMPARE(ed.map().width, 10);
+    }
+
+    // The sprite editor: drawing, filling, erasing and picking colours; collision boxes; frame
+    // size and a new row; animations as the device plays them; saved, the PNG and the .tsj.
+    void sheets()
+    {
+        QTemporaryDir tmp;
+        QVERIFY(copyHopper(tmp.path()));
+        QString err;
+        QVERIFY(SheetEditor::create(tmp.filePath("bat.tsj"), 8, 8, 4, 1, &err));
+        QVERIFY(!SheetEditor::create(tmp.filePath("bat.tsj"), 8, 8, 4, 1, &err)); // not over it
+        SheetEditor ed(tmp.filePath("bat.tsj"));
+        QVERIFY2(ed.load(&err), qPrintable(err));
+        QCOMPARE(ed.sheet().count, 4);
+        QCOMPARE(ed.image().size(), QSize(32, 8));
+
+        ed.setFrame(1);
+        ed.setColor(SheetEditor::colors()[4]); // red
+        ed.drawPixel(QPoint(2, 3));
+        QCOMPARE(ed.image().pixelColor(8 + 2, 3), QColor(255, 0, 0));
+        QVERIFY(ed.isModified());
+        ed.setTool(SheetEditor::Fill);
+        ed.setColor(SheetEditor::colors()[0]);
+        ed.drawPixel(QPoint(0, 0)); // the clear frame around the red pixel, frame 1 only
+        QCOMPARE(ed.image().pixelColor(8 + 7, 7), QColor(0, 0, 0));
+        QCOMPARE(ed.image().pixelColor(8 + 2, 3), QColor(255, 0, 0));
+        QCOMPARE(ed.image().pixelColor(0, 0).alpha(), 0);
+        QCOMPARE(ed.image().pixelColor(16, 0).alpha(), 0);
+        ed.undoStack()->undo();
+        QCOMPARE(ed.image().pixelColor(8 + 7, 7).alpha(), 0);
+        ed.setTool(SheetEditor::Picker);
+        ed.drawPixel(QPoint(2, 3));
+        QCOMPARE(ed.color(), QColor(255, 0, 0));
+        ed.setTool(SheetEditor::Eraser);
+        ed.drawPixel(QPoint(2, 3));
+        QCOMPARE(ed.image().pixelColor(8 + 2, 3).alpha(), 0);
+        ed.undoStack()->undo();
+
+        ed.setBox(QRect(1, 2, 6, 20)); // kept inside the frame
+        QCOMPARE(ed.sheet().tileOr(1).box, QRect(1, 2, 6, 6));
+
+        QVERIFY(ed.addAnimation("flap", &err));
+        QVERIFY(!ed.addAnimation("flap", &err));
+        ed.setAnimation("flap", {{1, 100}, {2, 50}, {3, 150}});
+        QCOMPARE(ed.animFrame("flap", 0), 1);
+        QCOMPARE(ed.animFrame("flap", 120), 2);
+        QCOMPARE(ed.animFrame("flap", 299), 3);
+        QCOMPARE(ed.animFrame("flap", 300), 1); // round again
+        QCOMPARE(ed.sheet().animNames(), QStringList{"flap"});
+
+        ed.addRow();
+        QCOMPARE(ed.sheet().count, 8);
+        QCOMPARE(ed.image().height(), 16);
+        QVERIFY2(ed.save(&err), qPrintable(err));
+        QVERIFY(!ed.isModified());
+
+        tiled::Tileset back;
+        QVERIFY2(back.load(tmp.filePath("bat.tsj"), &err), qPrintable(err));
+        QCOMPARE(back.count, 8);
+        QCOMPARE(back.tileOr(1).box, QRect(1, 2, 6, 6));
+        QCOMPARE(back.animTile("flap"), 1);
+        QCOMPARE(back.tileOr(1).anim.size(), 3);
+        QImage png(tmp.filePath("bat.png"));
+        QCOMPARE(png.size(), QSize(32, 16));
+        QCOMPARE(png.pixelColor(8 + 2, 3), QColor(255, 0, 0));
+
+        ed.removeAnimation("flap");
+        QVERIFY(ed.sheet().animNames().isEmpty());
+        ed.setFrameSize(16, 8); // two frames a row now
+        QCOMPARE(ed.sheet().count, 4);
+
+        SheetEditor hero(tmp.filePath("hero.tsj")); // the OS's sheet: its walk kept
+        QVERIFY(hero.load(&err));
+        QCOMPARE(hero.sheet().animNames(), QStringList{"walk"});
+        QCOMPARE(hero.animFrame("walk", 130), 2);
     }
 };
 

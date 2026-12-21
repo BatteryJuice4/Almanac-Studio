@@ -534,3 +534,8 @@ files** (`.tmj`, `.tsj`, user's choice), which the device reads (`pda.h` revisio
       tile's Solid/Platform/class saved to its `.tsj`, the device's screens marked, zoom, undo by snapshots), Project ▸
       New Map... and the Files menu's. `test_game`. Default names written into files (layers, `level1`) are never
       translated. Keep a test's references into `map()` short-lived: undo steps share Qt's lists.
+- [x] The sprite editor (2026-12-20): `sheeteditor.{h,cpp}` opens any `.tsj` (sprite sheets and tilesets): frames
+      drawn pixel by pixel in the panel's eight colours or clear (Pencil, Eraser, Fill, Pick, the right button
+      picks), onion skin, each frame's collision box (`pda.frame_box`), class, Solid/Platform and properties, named
+      animations (the name on the tile that keeps the frames, as the device finds them) with each frame's time and a
+      preview, frame size, Add Row; Project ▸ New Sprite Sheet... `test_game` sheets.

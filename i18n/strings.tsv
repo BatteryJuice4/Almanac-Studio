@@ -1220,3 +1220,42 @@ New Map	Nuevo mapa	Nouvelle carte	Neue Karte	新しいマップ	Nuova mappa	Novo
 Name (the file is <name>.tmj):	Nombre (archivo <name>.tmj):	Nom (fichier <name>.tmj) :	Name (Datei <name>.tmj):	名前 (ファイルは <name>.tmj):	Nome (file <name>.tmj):	Nome (arquivo <name>.tmj):	Nazwa (plik <name>.tmj):	Назва (файл <name>.tmj):	Όνομα (αρχείο <name>.tmj):
 Give the map a name.	Ponle un nombre al mapa.	Donnez un nom à la carte.	Gib der Karte einen Namen.	マップに名前を付けてください。	Dai un nome alla mappa.	Dê um nome ao mapa.	Nazwij mapę.	Дайте мапі назву.	Δώστε όνομα στον χάρτη.
 %1 exists already.	%1 ya existe.	%1 existe déjà.	%1 gibt es schon.	%1 はすでにあります。	%1 esiste già.	%1 já existe.	%1 już istnieje.	%1 вже існує.	Το %1 υπάρχει ήδη.
+Draw	Dibujar	Dessiner	Zeichnen	描く	Disegna	Desenhar	Rysuj	Малювати	Σχεδίαση
+The tileset has no picture.	El conjunto no tiene imagen.	Le jeu de tuiles n'a pas d'image.	Der Kachelsatz hat kein Bild.	タイルセットに画像がありません。	Il set non ha un'immagine.	O conjunto não tem imagem.	Zestaw nie ma obrazu.	Набір не має зображення.	Το σύνολο δεν έχει εικόνα.
+Make pixels clear (E)	Hacer píxeles transparentes (E)	Rendre les pixels transparents (E)	Pixel durchsichtig machen (E)	ピクセルを透明に (E)	Rendi trasparenti i pixel (E)	Deixar pixels transparentes (E)	Wyczyść piksele (E)	Зробити пікселі прозорими (E)	Διαφανή pixel (E)
+Fill an area of one colour (G)	Rellenar un área de un color (G)	Remplir une zone d'une couleur (G)	Fläche einer Farbe füllen (G)	同じ色の範囲を塗る (G)	Riempi un'area di un colore (G)	Preencher área de uma cor (G)	Wypełnij obszar koloru (G)	Заповнити область кольору (G)	Γέμισμα περιοχής χρώματος (G)
+Take a colour from the frame (I)	Tomar un color del fotograma (I)	Prendre une couleur de l'image (I)	Farbe aus dem Bild nehmen (I)	フレームから色を取る (I)	Preleva un colore (I)	Pegar uma cor do quadro (I)	Pobierz kolor z klatki (I)	Взяти колір з кадру (I)	Λήψη χρώματος από καρέ (I)
+Box	Caja	Boîte	Box	ボックス	Riquadro	Caixa	Ramka	Рамка	Πλαίσιο
+Onion skin	Papel cebolla	Pelure d'oignon	Zwiebelhaut	オニオンスキン	Onion skin	Papel vegetal	Kalka	Калька	Ξεφλούδισμα κρεμμυδιού
+Frame size:	Tamaño del fotograma:	Taille d'image :	Bildgröße:	フレームの大きさ:	Dimensione fotogramma:	Tamanho do quadro:	Rozmiar klatki:	Розмір кадру:	Μέγεθος καρέ:
+×	×	×	×	×	×	×	×	×	×
+Add Row	Añadir fila	Ajouter une ligne	Zeile hinzufügen	行を追加	Aggiungi riga	Adicionar linha	Dodaj wiersz	Додати рядок	Προσθήκη γραμμής
+Colour:	Color:	Couleur :	Farbe:	色:	Colore:	Cor:	Kolor:	Колір:	Χρώμα:
+No Box	Sin caja	Pas de boîte	Keine Box	ボックスなし	Nessun riquadro	Sem caixa	Bez ramki	Без рамки	Χωρίς πλαίσιο
+The whole frame collides	Choca todo el fotograma	Toute l'image entre en collision	Das ganze Bild stößt an	フレーム全体が当たる	Collide tutto il fotogramma	O quadro todo colide	Zderza się cała klatka	Зіштовхується весь кадр	Συγκρούεται όλο το καρέ
+Box:	Caja:	Boîte :	Box:	ボックス:	Riquadro:	Caixa:	Ramka:	Рамка:	Πλαίσιο:
+Apply	Aplicar	Appliquer	Anwenden	適用	Applica	Aplicar	Zastosuj	Застосувати	Εφαρμογή
+Animations	Animaciones	Animations	Animationen	アニメーション	Animazioni	Animações	Animacje	Анімації	Κινούμενα σχέδια
+New...	Nueva...	Nouvelle...	Neu...	新規...	Nuova...	Nova...	Nowa...	Нова...	Νέο...
+Add Frame	Añadir fotograma	Ajouter une image	Bild hinzufügen	フレームを追加	Aggiungi fotogramma	Adicionar quadro	Dodaj klatkę	Додати кадр	Προσθήκη καρέ
+Adds the chosen frame at the end	Añade el fotograma elegido al final	Ajoute l'image choisie à la fin	Fügt das Bild am Ende an	選んだフレームを最後に追加	Aggiunge il fotogramma alla fine	Adiciona o quadro no fim	Dodaje klatkę na końcu	Додає кадр у кінець	Προσθέτει το καρέ στο τέλος
+ ms	 ms	 ms	 ms	 ms	 ms	 ms	 ms	 мс	 ms
+How long the frame shows	Cuánto se muestra el fotograma	Durée d'affichage de l'image	Wie lange das Bild zu sehen ist	フレームを表示する時間	Quanto dura il fotogramma	Quanto tempo o quadro aparece	Jak długo widać klatkę	Скільки триває кадр	Διάρκεια εμφάνισης καρέ
+New Animation	Nueva animación	Nouvelle animation	Neue Animation	新しいアニメーション	Nuova animazione	Nova animação	Nowa animacja	Нова анімація	Νέο κινούμενο σχέδιο
+Name (pda.anim):	Nombre (pda.anim):	Nom (pda.anim) :	Name (pda.anim):	名前 (pda.anim):	Nome (pda.anim):	Nome (pda.anim):	Nazwa (pda.anim):	Назва (pda.anim):	Όνομα (pda.anim):
+Frame %1 of %2 (%3 × %4 pixels)	Fotograma %1 de %2 (%3 × %4 px)	Image %1 sur %2 (%3 × %4 px)	Bild %1 von %2 (%3 × %4 px)	フレーム %1/%2 (%3 × %4 px)	Fotogramma %1 di %2 (%3 × %4 px)	Quadro %1 de %2 (%3 × %4 px)	Klatka %1 z %2 (%3 × %4 px)	Кадр %1 з %2 (%3 × %4 пікс.)	Καρέ %1 από %2 (%3 × %4 px)
+the whole frame	todo el fotograma	toute l'image	das ganze Bild	フレーム全体	tutto il fotogramma	o quadro todo	cała klatka	весь кадр	όλο το καρέ
+%1, %2, %3 × %4	%1, %2, %3 × %4	%1, %2, %3 × %4	%1, %2, %3 × %4	%1, %2, %3 × %4	%1, %2, %3 × %4	%1, %2, %3 × %4	%1, %2, %3 × %4	%1, %2, %3 × %4	%1, %2, %3 × %4
+Frame %1 · %2 ms	Fotograma %1 · %2 ms	Image %1 · %2 ms	Bild %1 · %2 ms	フレーム %1 · %2 ms	Fotogramma %1 · %2 ms	Quadro %1 · %2 ms	Klatka %1 · %2 ms	Кадр %1 · %2 мс	Καρέ %1 · %2 ms
+Change Frame	Cambiar fotograma	Modifier l'image	Bild ändern	フレームを変更	Modifica fotogramma	Alterar quadro	Zmień klatkę	Змінити кадр	Αλλαγή καρέ
+Change Box	Cambiar caja	Modifier la boîte	Box ändern	ボックスを変更	Modifica riquadro	Alterar caixa	Zmień ramkę	Змінити рамку	Αλλαγή πλαισίου
+Frame Size	Tamaño del fotograma	Taille d'image	Bildgröße	フレームの大きさ	Dimensione fotogramma	Tamanho do quadro	Rozmiar klatki	Розмір кадру	Μέγεθος καρέ
+Change Animation	Cambiar animación	Modifier l'animation	Animation ändern	アニメーションを変更	Modifica animazione	Alterar animação	Zmień animację	Змінити анімацію	Αλλαγή κινούμενου σχεδίου
+Delete Animation	Borrar animación	Supprimer l'animation	Animation löschen	アニメーションを削除	Elimina animazione	Excluir animação	Usuń animację	Видалити анімацію	Διαγραφή κινούμενου σχεδίου
+New &Sprite Sheet...	Nueva &hoja de sprites...	Nouvelle &planche de sprites...	Neues &Sprite-Blatt...	新しいスプライトシート(&S)...	Nuovo &foglio sprite...	Nova &folha de sprites...	Nowy &arkusz sprite'ów...	Новий &аркуш спрайтів...	Νέο &φύλλο sprite...
+New Sprite Sheet...	Nueva hoja de sprites...	Nouvelle planche de sprites...	Neues Sprite-Blatt...	新しいスプライトシート...	Nuovo foglio sprite...	Nova folha de sprites...	Nowy arkusz sprite'ów...	Новий аркуш спрайтів...	Νέο φύλλο sprite...
+New Sprite Sheet	Nueva hoja de sprites	Nouvelle planche de sprites	Neues Sprite-Blatt	新しいスプライトシート	Nuovo foglio sprite	Nova folha de sprites	Nowy arkusz sprite'ów	Новий аркуш спрайтів	Νέο φύλλο sprite
+Name (<name>.tsj and .png):	Nombre (<name>.tsj y .png):	Nom (<name>.tsj et .png) :	Name (<name>.tsj und .png):	名前 (<name>.tsj と .png):	Nome (<name>.tsj e .png):	Nome (<name>.tsj e .png):	Nazwa (<name>.tsj i .png):	Назва (<name>.tsj і .png):	Όνομα (<name>.tsj και .png):
+Frame size in pixels:	Tamaño del fotograma en píxeles:	Taille d'image en pixels :	Bildgröße in Pixeln:	フレームの大きさ (ピクセル):	Dimensione in pixel:	Tamanho do quadro em pixels:	Rozmiar klatki w pikselach:	Розмір кадру в пікселях:	Μέγεθος καρέ σε pixel:
+Frames across and down:	Fotogramas a lo ancho y alto:	Images en largeur et hauteur :	Bilder quer und hoch:	横と縦のフレーム数:	Fotogrammi in largo e in alto:	Quadros na largura e altura:	Klatki w poziomie i pionie:	Кадрів ушир і увис:	Καρέ σε πλάτος και ύψος:
+Give the sheet a name.	Ponle un nombre a la hoja.	Donnez un nom à la planche.	Gib dem Blatt einen Namen.	シートに名前を付けてください。	Dai un nome al foglio.	Dê um nome à folha.	Nazwij arkusz.	Дайте аркушу назву.	Δώστε όνομα στο φύλλο.
