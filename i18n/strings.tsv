@@ -1259,3 +1259,10 @@ Name (<name>.tsj and .png):	Nombre (<name>.tsj y .png):	Nom (<name>.tsj et .png)
 Frame size in pixels:	Tamaño del fotograma en píxeles:	Taille d'image en pixels :	Bildgröße in Pixeln:	フレームの大きさ (ピクセル):	Dimensione in pixel:	Tamanho do quadro em pixels:	Rozmiar klatki w pikselach:	Розмір кадру в пікселях:	Μέγεθος καρέ σε pixel:
 Frames across and down:	Fotogramas a lo ancho y alto:	Images en largeur et hauteur :	Bilder quer und hoch:	横と縦のフレーム数:	Fotogrammi in largo e in alto:	Quadros na largura e altura:	Klatki w poziomie i pionie:	Кадрів ушир і увис:	Καρέ σε πλάτος και ύψος:
 Give the sheet a name.	Ponle un nombre a la hoja.	Donnez un nom à la planche.	Gib dem Blatt einen Namen.	シートに名前を付けてください。	Dai un nome al foglio.	Dê um nome à folha.	Nazwij arkusz.	Дайте аркушу назву.	Δώστε όνομα στο φύλλο.
+Game	Juego	Jeu	Spiel	ゲーム	Gioco	Jogo	Gra	Гра	Παιχνίδι
+Normal	Normal	Normale	Normal	通常	Normale	Normal	Normalna	Звичайна	Κανονική
+Half Speed	Media velocidad	Demi-vitesse	Halbes Tempo	半分の速さ	Metà velocità	Meia velocidade	Połowa prędkości	Половина швидкості	Μισή ταχύτητα
+Quarter Speed	Un cuarto	Quart de vitesse	Viertel-Tempo	4 分の 1 の速さ	Un quarto	Um quarto	Ćwierć prędkości	Чверть швидкості	Ένα τέταρτο
+Eighth Speed	Un octavo	Huitième de vitesse	Achtel-Tempo	8 分の 1 の速さ	Un ottavo	Um oitavo	Jedna ósma	Восьма швидкості	Ένα όγδοο
+One Frame	Un fotograma	Une image	Ein Bild	1 フレーム	Un fotogramma	Um quadro	Jedna klatka	Один кадр	Ένα καρέ
+Collision Boxes	Cajas de colisión	Boîtes de collision	Kollisionsboxen	当たり判定	Riquadri di collisione	Caixas de colisão	Ramki kolizji	Рамки зіткнень	Πλαίσια σύγκρουσης

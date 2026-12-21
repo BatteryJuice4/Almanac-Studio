@@ -1107,6 +1107,28 @@ void MainWindow::buildMenus()
     for (const auto &k : btnKeys) {
         keys->addAction(k.second, this, [this, k]() { runCommand("btaudio key " + k.first); });
     }
+    // The game tools (os/docs/games.md, the simulator's "game ..." commands): slow motion, a pause,
+    // one frame at a time and the collision boxes pda.move was given, over the device's screen.
+    QMenu *game = dev->addMenu(tr("Game"));
+    game->setObjectName("gameMenu");
+    QMenu *slow = game->addMenu(tr("Speed"));
+    auto *gameSpeeds = new QActionGroup(slow);
+    const QList<QPair<int, QString>> slowness = {
+        {1, tr("Normal")}, {2, tr("Half Speed")}, {4, tr("Quarter Speed")}, {8, tr("Eighth Speed")}};
+    for (const auto &sp : slowness) {
+        QAction *a = slow->addAction(sp.second, this, [this, n = sp.first]() { runCommand(QString("game slow %1").arg(n)); });
+        a->setCheckable(true);
+        a->setChecked(sp.first == 1);
+        gameSpeeds->addAction(a);
+    }
+    game->addAction(tr("Pause"), this, [this]() { runCommand("game pause"); });
+    game->addAction(tr("Go On"), this, [this]() { runCommand("game run"); });
+    game->addAction(tr("One Frame"), this, [this]() { runCommand("game step"); })
+        ->setToolTip(tr("While paused: the game moves on by one frame"));
+    QAction *boxes = game->addAction(tr("Collision Boxes"));
+    boxes->setCheckable(true);
+    boxes->setToolTip(tr("Draws the boxes the game gave pda.move over the screen"));
+    connect(boxes, &QAction::toggled, this, [this](bool on) { runCommand(on ? "game boxes on" : "game boxes off"); });
     // The pretend heart-rate band that apps' pda.ble_* calls find (revision 50).
     QMenu *band = dev->addMenu(tr("Fitness Band"));
     band->addAction(tr("Heart Rate..."), this, [this]() {

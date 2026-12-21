@@ -539,3 +539,5 @@ files** (`.tmj`, `.tsj`, user's choice), which the device reads (`pda.h` revisio
       picks), onion skin, each frame's collision box (`pda.frame_box`), class, Solid/Platform and properties, named
       animations (the name on the tile that keeps the frames, as the device finds them) with each frame's time and a
       preview, frame size, Add Row; Project ▸ New Sprite Sheet... `test_game` sheets.
+- [x] The game tools (2026-12-20): Device ▸ Game (Speed, Pause, Go On, One Frame, Collision Boxes), the simulator's
+      `game ...` commands; `test_window` gameTools.

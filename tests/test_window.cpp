@@ -35,6 +35,9 @@
 #include "findwidgets.h"
 #include "formdesigner.h"
 #include "mainwindow.h"
+#include <functional>
+#include "sheeteditor.h"
+#include "mapeditor.h"
 #include "project.h"
 #include "studiolang.h"
 #include "runjournal.h"
@@ -64,6 +67,7 @@ class TestWindow : public QObject
     void commandErrors();
     void mapDock();
     void languages();
+    void gameTools();
 };
 
 // The first minutes: the start page, the guide from it, a project and a mistake in it.
@@ -471,6 +475,52 @@ void TestWindow::commandErrors()
     entry->setText("power source moon"); // a known command, a wrong value
     QTest::keyClick(entry, Qt::Key_Return);
     QTRY_VERIFY_WITH_TIMEOUT(console->toPlainText().contains("power source: unknown source 'moon'"), 5000);
+    dev->stop();
+}
+
+// The game tools in Device > Game, on the OS's test game: every item gives the simulator a command
+// it knows; a map and a sprite sheet open in their editors in the Design workspace.
+void TestWindow::gameTools()
+{
+    QSettings().clear();
+    QTemporaryDir tmp;
+    QDir game(QStringLiteral(ALMANAC_OS_DIR "/tests/ui/game/hopper.pda"));
+    QDir to(tmp.path());
+    QVERIFY(to.mkpath("hopper.pda"));
+    for (const QString &f : game.entryList(QDir::Files)) {
+        QVERIFY(QFile::copy(game.filePath(f), to.filePath("hopper.pda/" + f)));
+    }
+    MainWindow w;
+    w.resize(1200, 800);
+    w.show();
+    QVERIFY(w.openProject(to.filePath("hopper.pda")));
+    w.openFile("meadow.tmj");
+    QVERIFY(qobject_cast<MapEditor *>(w.currentTab()));
+    w.openFile("hero.tsj");
+    QVERIFY(qobject_cast<SheetEditor *>(w.currentTab()));
+    auto *dev = w.findChild<SimDevice *>();
+    QVERIFY(w.run());
+    QTRY_VERIFY_WITH_TIMEOUT(dev->isRunning(), 10000);
+    auto *console = w.findChild<ConsoleView *>();
+    auto *menu = w.findChild<QMenu *>("gameMenu");
+    QVERIFY(console && menu);
+    QStringList done;
+    std::function<void(QMenu *)> all = [&](QMenu *m) {
+        for (QAction *a : m->actions()) {
+            if (a->menu()) {
+                all(a->menu());
+            } else if (!a->isSeparator()) {
+                a->trigger();
+                done << a->text();
+                QTest::qWait(30);
+            }
+        }
+    };
+    all(menu);
+    QVERIFY(done.contains(w.tr("One Frame")) && done.contains(w.tr("Collision Boxes")));
+    QTest::qWait(300);
+    QVERIFY2(!console->toPlainText().contains("game:") && !console->toPlainText().contains("unknown or malformed"),
+             qPrintable(console->toPlainText().right(400)));
     dev->stop();
 }
 
