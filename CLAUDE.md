@@ -553,3 +553,11 @@ files** (`.tmj`, `.tsj`, user's choice), which the device reads (`pda.h` revisio
       the installed copy only, read by the OS's `scene.lua`); `test_window` runFromScene.
 - [x] A game's frame rate (2026-12-20): `simlib_work_t.fps_asked`/`fps` through `DeviceWork` (and the device
       process's link) into the Performance dock's "Frames" line, shown while frames run; `test_perf` frames.
+- [x] The tune editor and the sound-effect maker (overnight list 2026-12-21): `mml.{h,cpp}` (studio_core: a voice read
+      exactly as `os/firmware/os/game_tune.c` reads it, so keep the two the same; `.mml` files with `@0`-`@2` voices and
+      `;` notes; the speaker's square waves; WAV; the code for the app, `sounds/<name>.lua|h|rs`, marked "made by
+      Almanac Studio from", never written over a file without the mark; the effect maker's presets and seeded
+      randomness), `tuneeditor.{h,cpp}` (piano roll, a click on a note selects and plays it, note buttons with a
+      length, mistakes underlined with their line, Export WAV, Sound Effect... into a voice). Sound only when Qt
+      Multimedia is found (`STUDIO_AUDIO`; CI builds without it: Play is off, WAV export stays). Project ▸ New Tune... /
+      New Sound Effect... `test_tune`, `test_window` tunes.

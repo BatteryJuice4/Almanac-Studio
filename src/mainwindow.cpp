@@ -84,6 +84,7 @@
 #include "gamedoc.h"
 #include "mapeditor.h"
 #include "sheeteditor.h"
+#include "tuneeditor.h"
 #include "gitpanel.h"
 #include "gitrepo.h"
 #include "guideview.h"
@@ -930,6 +931,8 @@ void MainWindow::buildMenus()
     appOnly_ << proj->addAction(tr("New &Form..."), this, &MainWindow::newForm);
     appOnly_ << proj->addAction(tr("New &Map..."), this, &MainWindow::newMap);
     appOnly_ << proj->addAction(tr("New &Sprite Sheet..."), this, &MainWindow::newSheet);
+    appOnly_ << proj->addAction(tr("New T&une..."), this, [this]() { newTune(false); });
+    appOnly_ << proj->addAction(tr("New Sound &Effect..."), this, [this]() { newTune(true); });
     appOnly_ << proj->addAction(tr("New S&cene..."), this, &MainWindow::newScene);
     appOnly_ << proj->addAction(tr("Form's &Code"), this, [this]() { // the code Studio writes from it
         if (auto *d = qobject_cast<FormDesigner *>(tabs_->currentWidget())) {
@@ -1694,6 +1697,8 @@ void MainWindow::filesMenu(const QPoint &at)
     m.addAction(Theme::icon(Theme::FileForm), tr("New Form..."), this, &MainWindow::newForm);
     m.addAction(tr("New Map..."), this, &MainWindow::newMap);
     m.addAction(tr("New Sprite Sheet..."), this, &MainWindow::newSheet);
+    m.addAction(tr("New Tune..."), this, [this]() { newTune(false); });
+    m.addAction(tr("New Sound Effect..."), this, [this]() { newTune(true); });
     if (i.isValid()) {
         m.addSeparator();
         m.addAction(tr("Rename..."), QKeySequence(Qt::Key_F2), this, [this, i]() { renameFile(i); });
@@ -2898,7 +2903,8 @@ CodeEditor *MainWindow::openFile(const QString &rel, bool asText)
         openForm(rel);
         return nullptr;
     }
-    if (!asText && (rel.endsWith(".tmj", Qt::CaseInsensitive) || rel.endsWith(".tsj", Qt::CaseInsensitive))) {
+    if (!asText && (rel.endsWith(".tmj", Qt::CaseInsensitive) || rel.endsWith(".tsj", Qt::CaseInsensitive) ||
+                    rel.endsWith(".mml", Qt::CaseInsensitive))) {
         openGameDoc(rel);
         return nullptr;
     }
@@ -2917,7 +2923,7 @@ CodeEditor *MainWindow::openFile(const QString &rel, bool asText)
         }
     }
     QString suffix = QFileInfo(path).suffix().toLower();
-    if (!QStringList{"lua", "json", "txt", "md", "pbm", "csv", "c", "h", "rs", "toml", "form", "tmj", "tsj"}.contains(
+    if (!QStringList{"lua", "json", "txt", "md", "pbm", "csv", "c", "h", "rs", "toml", "form", "tmj", "tsj", "mml"}.contains(
             suffix)) {
         statusBar()->showMessage(tr("Studio edits text files only."), 4000);
         return nullptr;
@@ -3029,8 +3035,16 @@ GameDoc *MainWindow::openGameDoc(const QString &rel)
             return g;
         }
     }
-    GameDoc *g = rel.endsWith(".tsj", Qt::CaseInsensitive) ? static_cast<GameDoc *>(new SheetEditor(path))
-                                                            : new MapEditor(path);
+    GameDoc *g = nullptr;
+    if (rel.endsWith(".tsj", Qt::CaseInsensitive)) {
+        g = new SheetEditor(path);
+    } else if (rel.endsWith(".mml", Qt::CaseInsensitive)) {
+        g = new TuneEditor(path, project_.lang == Project::Lang::C      ? mml::Lang::C
+                                 : project_.lang == Project::Lang::Rust ? mml::Lang::Rust
+                                                                        : mml::Lang::Lua);
+    } else {
+        g = new MapEditor(path);
+    }
     QString err;
     if (!g->load(&err)) {
         delete g;
@@ -3158,6 +3172,57 @@ void MainWindow::newSheet()
     }
     openGameDoc(rel);
     console_->addNote(tr("New sprite sheet %1: the app loads it with pda.load_sheet(\"pkg:%1\").").arg(rel));
+}
+
+// A tune (or a sound effect: a tune with one short voice) in sounds/, opened in the tune editor.
+TuneEditor *MainWindow::newTune(bool effect, const QString &given)
+{
+    if (!project_.isOpen()) {
+        return nullptr;
+    }
+    QString n = given;
+    if (n.isEmpty()) {
+        bool ok = false;
+        n = QInputDialog::getText(this, effect ? tr("New Sound Effect") : tr("New Tune"),
+                                  tr("Name (the file is sounds/<name>.mml):"), QLineEdit::Normal,
+                                  effect ? QStringLiteral("coin") : QStringLiteral("theme"), &ok)
+                .trimmed();
+        if (!ok) {
+            return nullptr;
+        }
+    }
+    if (n.endsWith(".mml")) {
+        n.chop(4);
+    }
+    if (n.isEmpty() || n.contains('/') || n.contains('\\') || n.contains('.')) {
+        QMessageBox::warning(this, tr("New Tune"), tr("Give it a name (letters, digits, - and _)."));
+        return nullptr;
+    }
+    QString rel = "sounds/" + n + ".mml";
+    if (QFileInfo::exists(project_.path(rel))) {
+        QMessageBox::warning(this, tr("New Tune"), tr("%1 exists already.").arg(rel));
+        return nullptr;
+    }
+    QString text = effect ? "; " + n + ": a sound effect for voice 1 (docs/games.md \"Tunes\").\n@1\n" +
+                                mml::sfxNotes(mml::preset(0)) + "\n"
+                          : TuneEditor::starter();
+    QString err;
+    if (!TuneEditor::create(project_.path(rel), text, &err)) {
+        QMessageBox::warning(this, tr("New Tune"), err);
+        return nullptr;
+    }
+    auto *ed = qobject_cast<TuneEditor *>(openGameDoc(rel));
+    if (!ed) {
+        return nullptr;
+    }
+    QString use = project_.lang == Project::Lang::Lua ? QStringLiteral("require(\"sounds.%1\").play()").arg(n)
+                  : project_.lang == Project::Lang::C ? QStringLiteral("#include \"../sounds/%1.h\" and %1_play(false)").arg(n)
+                                                      : QStringLiteral("include!(\"../sounds/%1.rs\") and play(false)").arg(n);
+    console_->addNote(tr("New tune %1: saving it writes the code beside it; the app plays it with %2.").arg(rel, use));
+    if (effect && given.isEmpty()) {
+        ed->makeEffect();
+    }
+    return ed;
 }
 
 QStringList MainWindow::sceneNames() const

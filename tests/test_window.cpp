@@ -38,6 +38,7 @@
 #include <QDialogButtonBox>
 #include <functional>
 #include "sheeteditor.h"
+#include "tuneeditor.h"
 #include "mapeditor.h"
 #include "project.h"
 #include "studiolang.h"
@@ -70,6 +71,7 @@ class TestWindow : public QObject
     void languages();
     void gameTools();
     void runFromScene();
+    void tunes();
 };
 
 // The first minutes: the start page, the guide from it, a project and a mistake in it.
@@ -658,6 +660,38 @@ void TestWindow::languages()
         }
     }
     QCoreApplication::removeTranslator(&es);
+}
+
+
+// Project > New Tune and New Sound Effect: sounds/<name>.mml in the tune editor, and saving it writes
+// the Lua module the app requires.
+void TestWindow::tunes()
+{
+    QSettings().clear();
+    QTemporaryDir tmp;
+    QDir game(QStringLiteral(ALMANAC_OS_DIR "/tests/ui/game/hopper.pda"));
+    QDir to(tmp.path());
+    QVERIFY(to.mkpath("hopper.pda"));
+    for (const QString &f : game.entryList(QDir::Files)) {
+        QVERIFY(QFile::copy(game.filePath(f), to.filePath("hopper.pda/" + f)));
+    }
+    MainWindow w;
+    w.resize(1200, 800);
+    w.show();
+    QVERIFY(w.openProject(to.filePath("hopper.pda")));
+    TuneEditor *ed = w.newTune(false, "theme");
+    QVERIFY(ed);
+    QCOMPARE(w.currentTab(), static_cast<QWidget *>(ed));
+    QVERIFY(ed->problem().isEmpty());
+    QString err;
+    QVERIFY(ed->save(&err));
+    QFile lua(to.filePath("hopper.pda/sounds/theme.lua"));
+    QVERIFY(lua.open(QIODevice::ReadOnly));
+    QVERIFY(lua.readAll().contains("pda.tune(v, notes, loop)"));
+    TuneEditor *fx = w.newTune(true, "coin");
+    QVERIFY(fx && fx->voice(1).notes.size() == 2);
+    w.openFile("sounds/theme.mml");
+    QCOMPARE(w.currentTab(), static_cast<QWidget *>(ed));
 }
 
 #include "test_window.moc"

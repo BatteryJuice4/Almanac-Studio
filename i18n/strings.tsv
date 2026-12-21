@@ -1275,3 +1275,52 @@ New S&cene...	Nueva es&cena...	Nouvelle s&cène...	Neue S&zene...	新しいシ�
 New Scene	Nueva escena	Nouvelle scène	Neue Szene	新しいシーン	Nuova scena	Nova cena	Nowa scena	Нова сцена	Νέα σκηνή
 Name (scenes/<name>.lua):	Nombre (scenes/<name>.lua):	Nom (scenes/<name>.lua) :	Name (scenes/<name>.lua):	名前 (scenes/<name>.lua):	Nome (scenes/<name>.lua):	Nome (scenes/<name>.lua):	Nazwa (scenes/<name>.lua):	Назва (scenes/<name>.lua):	Όνομα (scenes/<name>.lua):
 Starting at the scene %1.	Empezando en la escena %1.	Départ à la scène %1.	Start bei der Szene %1.	シーン %1 から開始します。	Avvio dalla scena %1.	Começando na cena %1.	Start od sceny %1.	Початок зі сцени %1.	Έναρξη από τη σκηνή %1.
+Loop	Repetir	Boucle	Schleife	ループ	Ripeti	Repetir	Pętla	Повтор	Επανάληψη
+Export WAV...	Exportar WAV...	Exporter en WAV...	Als WAV exportieren...	WAV で書き出す...	Esporta WAV...	Exportar WAV...	Eksportuj WAV...	Експортувати WAV...	Εξαγωγή WAV...
+Export WAV	Exportar WAV	Exporter en WAV	Als WAV exportieren	WAV で書き出す	Esporta WAV	Exportar WAV	Eksportuj WAV	Експортувати WAV	Εξαγωγή WAV
+Sound Effect...	Efecto de sonido...	Effet sonore...	Soundeffekt...	効果音...	Effetto sonoro...	Efeito sonoro...	Efekt dźwiękowy...	Звуковий ефект...	Ηχητικό εφέ...
+Sound Effect	Efecto de sonido	Effet sonore	Soundeffekt	効果音	Effetto sonoro	Efeito sonoro	Efekt dźwiękowy	Звуковий ефект	Ηχητικό εφέ
+An octave down	Una octava abajo	Une octave plus bas	Eine Oktave tiefer	1オクターブ下	Un'ottava sotto	Uma oitava abaixo	Oktawę niżej	На октаву нижче	Μία οκτάβα κάτω
+An octave up	Una octava arriba	Une octave plus haut	Eine Oktave höher	1オクターブ上	Un'ottava sopra	Uma oitava acima	Oktawę wyżej	На октаву вище	Μία οκτάβα πάνω
+Dotted	Con puntillo	Pointée	Punktiert	付点	Puntata	Pontuada	Z kropką	З крапкою	Με παρεστιγμένη
+WAV files (*.wav)	Archivos WAV (*.wav)	Fichiers WAV (*.wav)	WAV-Dateien (*.wav)	WAV ファイル (*.wav)	File WAV (*.wav)	Arquivos WAV (*.wav)	Pliki WAV (*.wav)	Файли WAV (*.wav)	Αρχεία WAV (*.wav)
+Surprise Me	Sorpréndeme	Surprenez-moi	Überrasch mich	おまかせ	Sorprendimi	Surpreenda-me	Zaskocz mnie	Здивуй мене	Έκπληξη
+From note to note:	De nota a nota:	De note en note :	Von Note zu Note:	音から音へ:	Da nota a nota:	De nota a nota:	Od nuty do nuty:	Від ноти до ноти:	Από νότα σε νότα:
+each	cada uno	chacun	je	各	ciascuno	cada	każdy	кожен	το καθένα
+Steps:	Pasos:	Pas :	Schritte:	ステップ:	Passi:	Passos:	Kroki:	Кроки:	Βήματα:
+Tempo:	Tempo:	Tempo :	Tempo:	テンポ:	Tempo:	Andamento:	Tempo:	Темп:	Ρυθμός:
+Loudness:	Volumen:	Volume :	Lautstärke:	音量:	Volume:	Volume:	Głośność:	Гучність:	Ένταση:
+times, moving up	veces, subiendo	fois, en montant de	Mal, jeweils höher um	回、上げ幅	volte, salendo di	vezes, subindo	razy, w górę o	разів, вище на	φορές, ανεβαίνοντας
+Repeats:	Repeticiones:	Répétitions :	Wiederholungen:	繰り返し:	Ripetizioni:	Repetições:	Powtórzenia:	Повтори:	Επαναλήψεις:
+Roughness:	Aspereza:	Rugosité :	Rauheit:	粗さ:	Ruvidità:	Aspereza:	Szorstkość:	Шорсткість:	Τραχύτητα:
+Last note's length:	Duración de la última nota:	Durée de la dernière note :	Länge der letzten Note:	最後の音の長さ:	Durata dell'ultima nota:	Duração da última nota:	Długość ostatniej nuty:	Тривалість останньої ноти:	Διάρκεια τελευταίας νότας:
+as the steps	como los pasos	comme les pas	wie die Schritte	ステップと同じ	come i passi	como os passos	jak kroki	як кроки	όπως τα βήματα
+0 (music)	0 (música)	0 (musique)	0 (Musik)	0 (音楽)	0 (musica)	0 (música)	0 (muzyka)	0 (музика)	0 (μουσική)
+1 (effects)	1 (efectos)	1 (effets)	1 (Effekte)	1 (効果音)	1 (effetti)	1 (efeitos)	1 (efekty)	1 (ефекти)	1 (εφέ)
+2 (effects)	2 (efectos)	2 (effets)	2 (Effekte)	2 (効果音)	2 (effetti)	2 (efeitos)	2 (efekty)	2 (ефекти)	2 (εφέ)
+For voice:	Para la voz:	Pour la voix :	Für Stimme:	声部:	Per la voce:	Para a voz:	Dla głosu:	Для голосу:	Για τη φωνή:
+Notes:	Notas:	Notes :	Noten:	音符:	Note:	Notas:	Nuty:	Ноти:	Νότες:
+New T&une...	Nueva &melodía...	Nouvel &air...	Neue &Melodie...	新しい曲(&U)...	Nuova &melodia...	Nova &melodia...	Nowa &melodia...	Нова &мелодія...	Νέα &μελωδία...
+New Sound &Effect...	Nuevo &efecto de sonido...	Nouvel &effet sonore...	Neuer &Soundeffekt...	新しい効果音(&E)...	Nuovo &effetto sonoro...	Novo &efeito sonoro...	Nowy &efekt dźwiękowy...	Новий &звуковий ефект...	Νέο ηχητικό &εφέ...
+New Tune...	Nueva melodía...	Nouvel air...	Neue Melodie...	新しい曲...	Nuova melodia...	Nova melodia...	Nowa melodia...	Нова мелодія...	Νέα μελωδία...
+New Sound Effect...	Nuevo efecto de sonido...	Nouvel effet sonore...	Neuer Soundeffekt...	新しい効果音...	Nuovo effetto sonoro...	Novo efeito sonoro...	Nowy efekt dźwiękowy...	Новий звуковий ефект...	Νέο ηχητικό εφέ...
+New Tune	Nueva melodía	Nouvel air	Neue Melodie	新しい曲	Nuova melodia	Nova melodia	Nowa melodia	Нова мелодія	Νέα μελωδία
+New Sound Effect	Nuevo efecto de sonido	Nouvel effet sonore	Neuer Soundeffekt	新しい効果音	Nuovo effetto sonoro	Novo efeito sonoro	Nowy efekt dźwiękowy	Новий звуковий ефект	Νέο ηχητικό εφέ
+Coin	Moneda	Pièce	Münze	コイン	Moneta	Moeda	Moneta	Монета	Νόμισμα
+Jump	Salto	Saut	Sprung	ジャンプ	Salto	Pulo	Skok	Стрибок	Άλμα
+Hit	Golpe	Coup	Treffer	ヒット	Colpo	Golpe	Uderzenie	Удар	Χτύπημα
+Laser	Láser	Laser	Laser	レーザー	Laser	Laser	Laser	Лазер	Λέιζερ
+Power-up	Potenciador	Bonus	Power-up	パワーアップ	Potenziamento	Power-up	Wzmocnienie	Посилення	Ενίσχυση
+Explosion	Explosión	Explosion	Explosion	爆発	Esplosione	Explosão	Wybuch	Вибух	Έκρηξη
+Blip	Pitido	Bip	Piep	ピッ	Bip	Bipe	Pisk	Біп	Μπιπ
+Fall	Caída	Chute	Fall	落下	Caduta	Queda	Upadek	Падіння	Πτώση
+Over 1,000 notes.	Más de 1.000 notas.	Plus de 1 000 notes.	Über 1.000 Noten.	音符が 1,000 を超えています。	Più di 1.000 note.	Mais de 1.000 notas.	Ponad 1000 nut.	Понад 1000 нот.	Πάνω από 1.000 νότες.
+The octave is 1 to 7.	La octava va de 1 a 7.	L'octave va de 1 à 7.	Die Oktave ist 1 bis 7.	オクターブは 1〜7 です。	L'ottava va da 1 a 7.	A oitava vai de 1 a 7.	Oktawa to 1–7.	Октава від 1 до 7.	Η οκτάβα είναι 1 έως 7.
+A length is 1 to 64.	Una duración va de 1 a 64.	Une durée va de 1 à 64.	Eine Länge ist 1 bis 64.	長さは 1〜64 です。	Una durata va da 1 a 64.	Uma duração vai de 1 a 64.	Długość to 1–64.	Тривалість від 1 до 64.	Η διάρκεια είναι 1 έως 64.
+The tempo is 32 to 255.	El tempo va de 32 a 255.	Le tempo va de 32 à 255.	Das Tempo ist 32 bis 255.	テンポは 32〜255 です。	Il tempo va da 32 a 255.	O andamento vai de 32 a 255.	Tempo to 32–255.	Темп від 32 до 255.	Ο ρυθμός είναι 32 έως 255.
+The loudness is 0 to 15.	El volumen va de 0 a 15.	Le volume va de 0 à 15.	Die Lautstärke ist 0 bis 15.	音量は 0〜15 です。	Il volume va da 0 a 15.	O volume vai de 0 a 15.	Głośność to 0–15.	Гучність від 0 до 15.	Η ένταση είναι 0 έως 15.
+Can't read %1.	No se puede leer %1.	Impossible de lire %1.	%1 kann nicht gelesen werden.	%1 を読めません。	Impossibile leggere %1.	Não é possível ler %1.	Nie można odczytać %1.	Не вдається прочитати %1.	Δεν διαβάζεται το %1.
+Can't write %1.	No se puede escribir %1.	Impossible d'écrire %1.	%1 kann nicht geschrieben werden.	%1 に書き込めません。	Impossibile scrivere %1.	Não é possível gravar %1.	Nie można zapisać %1.	Не вдається записати %1.	Δεν γράφεται το %1.
+No sound output was found.	No se encontró salida de sonido.	Aucune sortie son trouvée.	Keine Tonausgabe gefunden.	音声出力が見つかりません。	Nessuna uscita audio trovata.	Nenhuma saída de som encontrada.	Nie znaleziono wyjścia dźwięku.	Звуковий вихід не знайдено.	Δεν βρέθηκε έξοδος ήχου.
+Voice %1, line %2: %3	Voz %1, línea %2: %3	Voix %1, ligne %2 : %3	Stimme %1, Zeile %2: %3	声部 %1、%2 行目: %3	Voce %1, riga %2: %3	Voz %1, linha %2: %3	Głos %1, wiersz %2: %3	Голос %1, рядок %2: %3	Φωνή %1, γραμμή %2: %3
+The length of the notes put in	La duración de las notas que se ponen	La durée des notes ajoutées	Die Länge der eingefügten Noten	入れる音符の長さ	La durata delle note inserite	A duração das notas inseridas	Długość wstawianych nut	Тривалість нот, що вставляються	Η διάρκεια των νοτών που μπαίνουν

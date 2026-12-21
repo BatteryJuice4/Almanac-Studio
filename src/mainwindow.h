@@ -95,6 +95,7 @@ class MainWindow : public QMainWindow
     void newForm();
     void newMap();
     void newSheet();
+    class TuneEditor *newTune(bool effect, const QString &name = QString());
     void newScene();
     void runFromScene(const QString &name); // Run, starting at scenes/<name>.lua (scene.lua)
     QStringList sceneNames() const;

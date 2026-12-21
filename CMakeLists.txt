@@ -114,6 +114,7 @@ add_library(studio_core STATIC
     src/screencheck.cpp
     src/plugins.cpp
     src/plugintest.cpp
+    src/mml.cpp
 )
 target_include_directories(studio_core PUBLIC src PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/gen)
 target_compile_definitions(studio_core PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}" ALMANAC_STUDIO_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
@@ -140,6 +141,7 @@ add_library(studio_ui STATIC
     src/gamedoc.h
     src/mapeditor.cpp
     src/sheeteditor.cpp
+    src/tuneeditor.cpp
     src/guideview.cpp
     src/publishdialog.cpp
     src/theme.cpp
@@ -168,6 +170,12 @@ add_library(studio_ui STATIC
     src/pluginwindow.cpp
 )
 target_link_libraries(studio_ui PUBLIC studio_core Qt6::Widgets)
+# Sound for the tune editor (src/tuneeditor.cpp), when Qt Multimedia is there; without it, WAV export
+find_package(Qt6 QUIET COMPONENTS Multimedia)
+if(Qt6Multimedia_FOUND)
+    target_link_libraries(studio_ui PUBLIC Qt6::Multimedia)
+    target_compile_definitions(studio_ui PRIVATE STUDIO_AUDIO=1)
+endif()
 if(UNIX AND NOT APPLE)
     target_link_libraries(studio_ui PUBLIC util) # forkpty (the Terminal dock)
 endif()
@@ -203,7 +211,7 @@ endif()
 enable_testing()
 find_package(Qt6 COMPONENTS Test)
 if(Qt6Test_FOUND)
-    foreach(t test_places test_project test_starters test_newversion test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode test_lsp test_apptests test_search test_buildtools test_window test_lesson test_history test_mcp test_ai test_screens test_luacode test_rename test_git test_perf test_gdb test_plugins test_languages test_pretend test_game)
+    foreach(t test_places test_project test_starters test_newversion test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode test_lsp test_apptests test_search test_buildtools test_window test_lesson test_history test_mcp test_ai test_screens test_luacode test_rename test_git test_perf test_gdb test_plugins test_languages test_pretend test_game test_tune)
         add_executable(${t} tests/${t}.cpp tests/testenv.cpp)
         target_link_libraries(${t} PRIVATE studio_ui Qt6::Test)
         target_compile_definitions(${t} PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}" ALMANAC_STUDIO_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
