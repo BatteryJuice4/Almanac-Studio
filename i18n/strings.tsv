@@ -1324,3 +1324,7 @@ Can't write %1.	No se puede escribir %1.	Impossible d'écrire %1.	%1 kann nicht 
 No sound output was found.	No se encontró salida de sonido.	Aucune sortie son trouvée.	Keine Tonausgabe gefunden.	音声出力が見つかりません。	Nessuna uscita audio trovata.	Nenhuma saída de som encontrada.	Nie znaleziono wyjścia dźwięku.	Звуковий вихід не знайдено.	Δεν βρέθηκε έξοδος ήχου.
 Voice %1, line %2: %3	Voz %1, línea %2: %3	Voix %1, ligne %2 : %3	Stimme %1, Zeile %2: %3	声部 %1、%2 行目: %3	Voce %1, riga %2: %3	Voz %1, linha %2: %3	Głos %1, wiersz %2: %3	Голос %1, рядок %2: %3	Φωνή %1, γραμμή %2: %3
 The length of the notes put in	La duración de las notas que se ponen	La durée des notes ajoutées	Die Länge der eingefügten Noten	入れる音符の長さ	La durata delle note inserite	A duração das notas inseridas	Długość wstawianych nut	Тривалість нот, що вставляються	Η διάρκεια των νοτών που μπαίνουν
+none; e.g. 4:150 5:150	ninguno; p. ej. 4:150 5:150	aucune ; p. ex. 4:150 5:150	keine; z. B. 4:150 5:150	なし（例: 4:150 5:150）	nessuno; ad es. 4:150 5:150	nenhum; ex.: 4:150 5:150	brak; np. 4:150 5:150	немає; напр. 4:150 5:150	κανένα· π.χ. 4:150 5:150
++ Next	+ Siguiente	+ Suivante	+ Nächste	+ 次	+ Successiva	+ Próxima	+ Następna	+ Наступна	+ Επόμενη
+Frames:	Fotogramas:	Images :	Bilder:	フレーム:	Fotogrammi:	Quadros:	Klatki:	Кадри:	Καρέ:
+Play animations	Reproducir animaciones	Lire les animations	Animationen abspielen	アニメーションを再生	Riproduci animazioni	Reproduzir animações	Odtwarzaj animacje	Відтворювати анімації	Αναπαραγωγή κινήσεων

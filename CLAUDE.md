@@ -553,6 +553,14 @@ files** (`.tmj`, `.tsj`, user's choice), which the device reads (`pda.h` revisio
       the installed copy only, read by the OS's `scene.lua`); `test_window` runFromScene.
 - [x] A game's frame rate (2026-12-20): `simlib_work_t.fps_asked`/`fps` through `DeviceWork` (and the device
       process's link) into the Performance dock's "Frames" line, shown while frames run; `test_perf` frames.
+- [x] Animated tiles and files from Tiled itself (overnight list 2026-12-21): the map editor plays Tiled's tile
+      animations as the device does (`shownTile`, "Play animations"), a chosen tile's Frames ("tile:ms ...", "+ Next")
+      saved to its tileset, a corner mark on animated tiles in the palette, image layers drawn (offset, repeat);
+      group layers read and written (`Layer::depth`: a group's layers follow it, one deeper; `Map::shown`,
+      `blockEnd`; a layer moves only within its group); gzip layers (read with the OS's `os/gzip.c`, written as
+      qCompress's deflate in a gzip member); a tile's class kept as Tiled writes it (`"type"`), plain base64's
+      `"compression": ""` and a tile's collision shapes kept. `test_game` tiledFiles reads and writes back the OS's
+      `tests/ui/game/tiledcheck.pda` (made by Tiled 1.12.2 through `mktiled.py`) unchanged; animatedTiles.
 - [x] The tune editor and the sound-effect maker (overnight list 2026-12-21): `mml.{h,cpp}` (studio_core: a voice read
       exactly as `os/firmware/os/game_tune.c` reads it, so keep the two the same; `.mml` files with `@0`-`@2` voices and
       `;` notes; the speaker's square waves; WAV; the code for the app, `sounds/<name>.lua|h|rs`, marked "made by

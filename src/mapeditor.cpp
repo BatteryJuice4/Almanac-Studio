@@ -22,6 +22,8 @@
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QTimer>
+#include <QRegularExpression>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
@@ -173,6 +175,16 @@ void TilePalette::paintEvent(QPaintEvent *)
     for (int id = 0; id < ts.count; id++) {
         QRect r = ts.tileRect(id);
         p.drawRect(QRect(r.topLeft() * z, r.size() * z).adjusted(0, 0, -1, -1));
+    }
+    for (auto it = ts.tiles.constBegin(); it != ts.tiles.constEnd(); ++it) { // animated tiles: a corner mark
+        if (!it->anim.isEmpty()) {
+            QRect r = ts.tileRect(it.key());
+            QPoint c = (r.topRight() + QPoint(1, 0)) * z;
+            QPolygon tri({c, c + QPoint(-7, 0), c + QPoint(0, 7)});
+            p.setBrush(palette().highlight());
+            p.drawPolygon(tri);
+            p.setBrush(Qt::NoBrush);
+        }
     }
     QRect b = ed_->brushTiles_;
     QRect first = ts.tileRect(b.top() * ts.columns + b.left());
@@ -479,6 +491,52 @@ void MapEditor::build()
     checks->addWidget(tilePlatform_);
     tf->addRow(checks);
     tf->addRow(tr("Class:"), tileClass_);
+    tileFrames_ = new QLineEdit(tileBox);
+    tileFrames_->setObjectName("tileFrames");
+    tileFrames_->setPlaceholderText(tr("none; e.g. 4:150 5:150"));
+    tileFrames_->setToolTip(tr("An animated tile: the tiles it shows in turn, each with its time in ms "
+                               "(the tileset's tile numbers, from 0). The device plays it on the map."));
+    auto *addFrame = new QPushButton(tr("+ Next"), tileBox);
+    addFrame->setToolTip(tr("Add the tile after the last frame, with the same time"));
+    auto *fr = new QHBoxLayout;
+    fr->addWidget(tileFrames_, 1);
+    fr->addWidget(addFrame);
+    tf->addRow(tr("Frames:"), fr);
+    animate_ = new QCheckBox(tr("Play animations"), tileBox);
+    animate_->setChecked(true);
+    tf->addRow(animate_);
+    connect(tileFrames_, &QLineEdit::editingFinished, this, &MapEditor::applyTileFrames);
+    connect(addFrame, &QPushButton::clicked, this, [this]() {
+        if (brushSet_ >= map_.tilesets.size()) {
+            return;
+        }
+        const Tileset &ts = map_.tilesets[brushSet_];
+        const int chosen = brushTiles_.top() * ts.columns + brushTiles_.left();
+        const Tile t = ts.tileOr(chosen);
+        int next = t.anim.isEmpty() ? chosen : t.anim.last().tile + 1;
+        int ms = t.anim.isEmpty() ? 150 : t.anim.last().ms;
+        if (next >= ts.count) {
+            return;
+        }
+        QString s = tileFrames_->text().trimmed();
+        tileFrames_->setText((s.isEmpty() ? QString() : s + ' ') + QStringLiteral("%1:%2").arg(next).arg(ms));
+        applyTileFrames();
+    });
+    animTimer_ = new QTimer(this);
+    animTimer_->setInterval(50);
+    animClock_.start();
+    connect(animTimer_, &QTimer::timeout, this, [this]() {
+        if (animate_->isChecked() && anyAnimation()) {
+            animMs_ = int(animClock_.elapsed());
+            canvas_->update();
+            palette_->update();
+        }
+    });
+    animTimer_->start();
+    connect(animate_, &QCheckBox::toggled, this, [this]() {
+        canvas_->update();
+        palette_->update();
+    });
     auto tileEdited = [this]() {
         if (filling_ || brushSet_ >= map_.tilesets.size()) {
             return;
@@ -562,7 +620,10 @@ void MapEditor::build()
             return;
         }
         begin();
-        map_.layers.removeAt(layer_);
+        map_.layers.remove(layer_, map_.blockEnd(layer_) - layer_); // a group with its layers
+        if (map_.layers.isEmpty()) {
+            map_.addLayer(Layer::Tiles, QStringLiteral("tiles"));
+        }
         layer_ = qMin(layer_, int(map_.layers.size()) - 1);
         sel_ = {-1, -1};
         end(tr("Delete Layer"));
@@ -570,6 +631,11 @@ void MapEditor::build()
     auto move = [this](int by) {
         int to = layer_ + by;
         if (layer_ < 0 || to < 0 || to >= map_.layers.size()) {
+            return;
+        }
+        // within its group, past layers only (a group's layers stay together)
+        const Layer &a = map_.layers[layer_], &b = map_.layers[to];
+        if (a.kind == Layer::Group || b.kind == Layer::Group || a.depth != b.depth) {
             return;
         }
         begin();
@@ -894,7 +960,7 @@ void MapEditor::refreshLayers()
                        : l.kind == Layer::Objects ? tr("objects")
                        : l.kind == Layer::Image   ? tr("picture")
                                                   : tr("group");
-        auto *it = new QListWidgetItem(l.name, layers_);
+        auto *it = new QListWidgetItem(QString(l.depth * 4, ' ') + l.name, layers_); // a group's layers under it
         it->setFlags(it->flags() | Qt::ItemIsUserCheckable | Qt::ItemIsEditable);
         it->setCheckState(l.visible ? Qt::Checked : Qt::Unchecked);
         it->setToolTip(kind + (l.above() ? tr(", over the sprites") : QString()));
@@ -934,7 +1000,7 @@ void MapEditor::refreshTileFields()
     filling_ = true;
     bool on = brushSet_ < map_.tilesets.size();
     for (QWidget *w : {static_cast<QWidget *>(tileSolid_), static_cast<QWidget *>(tilePlatform_),
-                       static_cast<QWidget *>(tileClass_)}) {
+                       static_cast<QWidget *>(tileClass_), static_cast<QWidget *>(tileFrames_)}) {
         w->setEnabled(on);
     }
     if (on) {
@@ -943,8 +1009,95 @@ void MapEditor::refreshTileFields()
         tileSolid_->setChecked(prop(t.props, "solid").toBool());
         tilePlatform_->setChecked(prop(t.props, "platform").toBool());
         tileClass_->setText(t.cls);
+        QStringList fr;
+        for (const Frame &f : t.anim) {
+            fr << QStringLiteral("%1:%2").arg(f.tile).arg(f.ms);
+        }
+        tileFrames_->setText(fr.join(' '));
     }
     filling_ = false;
+}
+
+void MapEditor::applyTileFrames()
+{
+    if (filling_ || brushSet_ >= map_.tilesets.size()) {
+        return;
+    }
+    const Tileset &cur = map_.tilesets[brushSet_];
+    QVector<Frame> anim;
+    for (const QString &part : tileFrames_->text().split(QRegularExpression(QStringLiteral("[\\s,]+")), Qt::SkipEmptyParts)) {
+        QStringList tm = part.split(':');
+        bool ok1 = false, ok2 = true;
+        Frame f;
+        f.tile = tm[0].toInt(&ok1);
+        if (tm.size() > 1) {
+            f.ms = tm[1].toInt(&ok2);
+        }
+        if (!ok1 || !ok2 || f.tile < 0 || f.tile >= cur.count || f.ms <= 0 || f.ms > 60000) {
+            status_->setText(tr("Frames are tile:ms pairs, such as 4:150 5:150 (tiles 0 to %1).").arg(cur.count - 1));
+            return;
+        }
+        anim << f;
+    }
+    const Tile old = cur.tileOr(brushTiles_.top() * cur.columns + brushTiles_.left());
+    if (old.anim.size() == anim.size() &&
+        std::equal(old.anim.begin(), old.anim.end(), anim.begin(),
+                   [](const Frame &a, const Frame &b) { return a.tile == b.tile && a.ms == b.ms; })) {
+        return; // nothing changed
+    }
+    begin();
+    Tileset &ts = map_.tilesets[brushSet_];
+    Tile &t = ts.tile(brushTiles_.top() * ts.columns + brushTiles_.left());
+    t.anim = anim;
+    setsChanged_.insert(brushSet_);
+    end(tr("Change Animation"));
+    canvas_->update();
+    palette_->update();
+}
+
+bool MapEditor::anyAnimation() const
+{
+    for (const Tileset &ts : map_.tilesets) {
+        for (const Tile &t : ts.tiles) {
+            if (!t.anim.isEmpty()) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+int MapEditor::shownTile(int set, int id, int ms) const
+{
+    if (!animate_ || !animate_->isChecked() || set < 0 || set >= map_.tilesets.size()) {
+        return id;
+    }
+    auto it = map_.tilesets[set].tiles.constFind(id);
+    if (it == map_.tilesets[set].tiles.constEnd() || it->anim.isEmpty()) {
+        return id;
+    }
+    int total = 0;
+    for (const Frame &f : it->anim) {
+        total += f.ms;
+    }
+    if (total <= 0) {
+        return it->anim.first().tile;
+    }
+    ms %= total;
+    for (const Frame &f : it->anim) {
+        if (ms < f.ms) {
+            return f.tile;
+        }
+        ms -= f.ms;
+    }
+    return it->anim.last().tile;
+}
+
+void MapEditor::setAnimMs(int ms)
+{
+    animMs_ = ms;
+    canvas_->update();
+    palette_->update();
 }
 
 void MapEditor::applyObjectFields()
@@ -1143,7 +1296,7 @@ void MapEditor::pickAt(int c, int r)
             continue;
         }
         const Layer &l = map_.layers[i];
-        if (l.kind != Layer::Tiles || (!l.visible && i != layer_) || c < 0 || r < 0 || c >= map_.width ||
+        if (l.kind != Layer::Tiles || (!map_.shown(i) && i != layer_) || c < 0 || r < 0 || c >= map_.width ||
             r >= map_.height) {
             continue;
         }
@@ -1173,7 +1326,7 @@ QPair<int, int> MapEditor::objectAt(QPointF p) const
         }
     }
     for (int l : order) {
-        if (l < 0 || l >= map_.layers.size() || map_.layers[l].kind != Layer::Objects || !map_.layers[l].visible) {
+        if (l < 0 || l >= map_.layers.size() || map_.layers[l].kind != Layer::Objects || !map_.shown(l)) {
             continue;
         }
         const QList<Object> &objs = map_.layers[l].objects;
@@ -1364,7 +1517,7 @@ void MapEditor::drawTile(QPainter &p, uint32_t tile, const QRectF &cell, qreal o
         return;
     }
     const Tileset &ts = map_.tilesets[s];
-    QRect src = ts.tileRect(int(gidOf(tile)) - ts.firstGid);
+    QRect src = ts.tileRect(shownTile(s, int(gidOf(tile)) - ts.firstGid, animMs_));
     QPixmap sheet = sheets_.value(s);
     if (src.isNull() || sheet.isNull()) {
         return;
@@ -1405,10 +1558,36 @@ void MapEditor::paintMap(QPainter &p, const QRect &dirty)
     small.setPixelSize(qMax(4, 10 / z * 1));
     for (int li = 0; li < map_.layers.size(); li++) {
         const Layer &l = map_.layers[li];
-        if (!l.visible) {
+        if (!map_.shown(li)) {
             continue;
         }
         qreal faded = tool_ != Objects && li != layer_ && tileLayer() ? 0.55 : 1.0; // the layer being painted stands out
+        if (l.kind == Layer::Image) { // a picture, at its offset, repeated as Tiled says (parallax: on the device)
+            const QString file = l.raw.value("image").toString();
+            if (!file.isEmpty() && !pictures_.contains(file)) {
+                pictures_.insert(file, QPixmap(QFileInfo(path_).dir().filePath(file)));
+            }
+            const QPixmap pic = pictures_.value(file);
+            if (!pic.isNull()) {
+                const int ox = int(l.raw.value("offsetx").toDouble()), oy = int(l.raw.value("offsety").toDouble());
+                const bool rx = l.raw.value("repeatx").toBool(), ry = l.raw.value("repeaty").toBool();
+                p.save();
+                p.setOpacity(faded * l.raw.value("opacity").toDouble(1));
+                for (int y = ry ? oy % pic.height() - pic.height() : oy; y < px.height(); y += pic.height()) {
+                    for (int x = rx ? ox % pic.width() - pic.width() : ox; x < px.width(); x += pic.width()) {
+                        p.drawPixmap(x, y, pic);
+                        if (!rx) {
+                            break;
+                        }
+                    }
+                    if (!ry) {
+                        break;
+                    }
+                }
+                p.restore();
+            }
+            continue;
+        }
         if (l.kind == Layer::Tiles) {
             for (int r = r0; r <= r1; r++) {
                 for (int c = c0; c <= c1; c++) {

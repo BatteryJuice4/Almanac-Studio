@@ -5,6 +5,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QLineEdit>
+#include <QPushButton>
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
@@ -273,6 +274,111 @@ class TestGame : public QObject
         QCOMPARE(tiled::prop(ts.tileOr(6).props, "damage").toInt(), 1); // what was there is kept
         ed.undoStack()->undo(); // the size
         QCOMPARE(ed.map().width, 10);
+    }
+
+    // Files saved by Tiled itself (the OS's tests/ui/game/mktiled.py, Tiled 1.12.2): every layer format
+    // read, written back as they were (what Studio doesn't edit kept), the animations read.
+    void tiledFiles()
+    {
+        const QString dir = QStringLiteral(ALMANAC_OS_DIR "/tests/ui/game/tiledcheck.pda");
+        QTemporaryDir tmp;
+        QString err;
+        QVERIFY(QFile::copy(dir + "/stones.tsj", tmp.filePath("stones.tsj"))); // the maps name it
+        for (const char *fmt : {"csv", "base64", "zlib", "gzip"}) {
+            const QString name = QStringLiteral("level_%1.tmj").arg(QLatin1String(fmt));
+            tiled::Map m;
+            QVERIFY2(m.load(dir + "/" + name, &err), qPrintable(name + ": " + err));
+            QCOMPARE(m.width, 30);
+            QCOMPARE(m.tilesets.size(), 2);
+            QCOMPARE(m.tilesets[0].source, QString("stones.tsj"));
+            QCOMPARE(m.tilesets[1].name, QString("items")); // embedded
+            QCOMPARE(m.tilesets[0].tileOr(3).anim.size(), 3);
+            QCOMPARE(m.tilesets[0].tileOr(3).anim[2].ms, 400);
+            QCOMPARE(m.tilesets[0].tileOr(6).box, QRect(3, 2, 10, 12));
+            // written back: Tiled's JSON again, the same (the compressed ones the same tiles)
+            QVERIFY(m.save(tmp.filePath(name), &err));
+            QFile a(dir + "/" + name), b(tmp.filePath(name));
+            QVERIFY(a.open(QIODevice::ReadOnly) && b.open(QIODevice::ReadOnly));
+            QJsonObject ja = QJsonDocument::fromJson(a.readAll()).object(),
+                        jb = QJsonDocument::fromJson(b.readAll()).object();
+            if (QByteArray(fmt) == "csv" || QByteArray(fmt) == "base64") {
+                QVERIFY2(ja == jb, fmt);
+            } else {
+                tiled::Map again;
+                QVERIFY(again.load(tmp.filePath(name), &err));
+                QCOMPARE(again.toJson()["layers"], m.toJson()["layers"]);
+                ja.remove("layers");
+                jb.remove("layers");
+                QVERIFY2(ja == jb, fmt);
+            }
+        }
+        tiled::Map bad;
+        QVERIFY(!bad.load(dir + "/level_zstd.tmj", &err)); // as the device: refused, with a reason
+        QVERIFY(!err.isEmpty());
+        // the tileset: read and written back as Tiled wrote it
+        tiled::Tileset ts;
+        QVERIFY(ts.load(dir + "/stones.tsj", &err));
+        QCOMPARE(ts.tileOr(1).cls, QString("wall"));
+        QVERIFY(ts.save(tmp.filePath("again.tsj"), &err));
+        QFile a(dir + "/stones.tsj"), b(tmp.filePath("again.tsj"));
+        QVERIFY(a.open(QIODevice::ReadOnly) && b.open(QIODevice::ReadOnly));
+        QCOMPARE(QJsonDocument::fromJson(b.readAll()).object(), QJsonDocument::fromJson(a.readAll()).object());
+    }
+
+    // Animated tiles in the map editor: played as the device plays them, made from the chosen tile's
+    // Frames, saved to its tileset.
+    void animatedTiles()
+    {
+        const QString from = QStringLiteral(ALMANAC_OS_DIR "/tests/ui/game/tiledcheck.pda");
+        QTemporaryDir tmp;
+        for (const QString &f : QDir(from).entryList(QDir::Files)) {
+            QVERIFY(QFile::copy(from + "/" + f, tmp.filePath(f)));
+            QFile::setPermissions(tmp.filePath(f), QFile::ReadOwner | QFile::WriteOwner);
+        }
+        QString err;
+        MapEditor ed(tmp.filePath("level_csv.tmj"));
+        QVERIFY2(ed.load(&err), qPrintable(err));
+        QCOMPARE(ed.shownTile(0, 3, 0), 3); // water: 200, 200, 400 ms
+        QCOMPARE(ed.shownTile(0, 3, 250), 4);
+        QCOMPARE(ed.shownTile(0, 3, 450), 5);
+        QCOMPARE(ed.shownTile(0, 3, 850), 3);
+        QCOMPARE(ed.shownTile(0, 1, 250), 1); // not animated
+        ed.setBrush(0, QRect(3, 0, 1, 1));
+        QCOMPARE(ed.tileFrames()->text(), QString("3:200 4:200 5:400"));
+        ed.resize(1000, 700);
+        ed.show();
+        ed.setAnimMs(250);
+        QImage a = ed.findChild<MapCanvas *>()->grab().toImage();
+        ed.setAnimMs(450);
+        QImage b = ed.findChild<MapCanvas *>()->grab().toImage();
+        QVERIFY(a != b); // the water moved
+
+        // a new animation: the sign (8) and the moss (9), from Frames and "+ Next"
+        ed.setBrush(0, QRect(0, 1, 1, 1)); // tile 8
+        QVERIFY(ed.tileFrames()->text().isEmpty());
+        ed.tileFrames()->setText("8:100");
+        emit ed.tileFrames()->editingFinished();
+        auto *next = ed.findChild<QPushButton *>();
+        for (QPushButton *p : ed.findChildren<QPushButton *>()) {
+            if (p->text() == ed.tr("+ Next")) {
+                next = p;
+            }
+        }
+        next->click();
+        QCOMPARE(ed.tileFrames()->text(), QString("8:100 9:100"));
+        QCOMPARE(ed.shownTile(0, 8, 150), 9);
+        ed.tileFrames()->setText("8:100 99:5"); // no tile 99: refused, the animation kept
+        emit ed.tileFrames()->editingFinished();
+        QCOMPARE(ed.map().tilesets[0].tileOr(8).anim.size(), 2);
+        QVERIFY(ed.save(&err));
+        tiled::Tileset ts;
+        QVERIFY(ts.load(tmp.filePath("stones.tsj"), &err));
+        QCOMPARE(ts.tileOr(8).anim.size(), 2);
+        QCOMPARE(ts.tileOr(8).anim[1].tile, 9);
+        QCOMPARE(ts.tileOr(3).anim.size(), 3); // the water's kept
+        if (const QString shots = qEnvironmentVariable("STUDIO_SHOT_DIR"); !shots.isEmpty()) {
+            ed.grab().save(shots + "/map-animated.png");
+        }
     }
 
     // The sprite editor: drawing, filling, erasing and picking colours; collision boxes; frame

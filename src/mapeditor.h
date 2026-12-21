@@ -4,6 +4,7 @@
 // marked over the map, and undo. The device draws the same file (pda_map_* in pda.h revision 66).
 #pragma once
 
+#include <QElapsedTimer>
 #include <QPixmap>
 #include <QSet>
 #include <QUndoStack>
@@ -167,6 +168,20 @@ class MapEditor : public GameDoc
     void refreshLayers();
     void refreshObject();
     void refreshTileFields();
+    void applyTileFrames();
+    bool anyAnimation() const;
+
+  public:
+    // The tile shown for `id` of tileset `set` at `ms` (its animation's frame, as the device's
+    // game_sheet_now: looping), or `id` when it has none or animations are off.
+    int shownTile(int set, int id, int ms) const;
+    void setAnimMs(int ms); // for tests: the animations' clock
+    QLineEdit *tileFrames() const
+    {
+        return tileFrames_;
+    }
+
+  private:
     void begin(); // an edit starts: its undo step is made when it ends
     void end(const QString &what);
     void edited(); // the picture and the fields again
@@ -190,6 +205,7 @@ class MapEditor : public GameDoc
     QString path_;
     tiled::Map map_;
     QHash<int, QPixmap> sheets_;
+    mutable QHash<QString, QPixmap> pictures_; // image layers' pictures, by file
     QSet<int> setsChanged_; // tilesets whose .tsj files need saving
     QUndoStack undo_;
     tiled::Map before_;
@@ -228,6 +244,12 @@ class MapEditor : public GameDoc
     QWidget *objBox_ = nullptr;
     QCheckBox *tileSolid_ = nullptr, *tilePlatform_ = nullptr;
     QLineEdit *tileClass_ = nullptr;
+    // animated tiles (Tiled's "animation"): played on the map and the palette as the device plays them
+    QLineEdit *tileFrames_ = nullptr; // "tile:ms tile:ms", the tileset's own tile numbers
+    QCheckBox *animate_ = nullptr;
+    QTimer *animTimer_ = nullptr;
+    QElapsedTimer animClock_;
+    int animMs_ = 0;
     QList<QAction *> tools_;
     bool filling_ = false; // fields being filled in: their signals change nothing
 };

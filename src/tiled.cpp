@@ -1,6 +1,13 @@
 // tiled.cpp — Tiled's JSON maps and tilesets (tiled.h).
 #include "tiled.h"
 
+#include <memory>
+
+extern "C" {
+#include "os/crc32.h"
+#include "os/gzip.h"
+}
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -213,11 +220,13 @@ QJsonObject Tileset::toJson() const
         }
         QJsonObject j = t.raw;
         j["id"] = t.id;
+        // Tiled (to 1.12 at least) writes a tile's class as "type", as it does an object's; a file
+        // that said "class" keeps it
+        const char *key = t.raw.contains("class") ? "class" : "type";
         j.remove("type");
-        if (t.cls.isEmpty()) {
-            j.remove("class");
-        } else {
-            j["class"] = t.cls;
+        j.remove("class");
+        if (!t.cls.isEmpty()) {
+            j[key] = t.cls;
         }
         if (t.props.isEmpty()) {
             j.remove("properties");
@@ -235,6 +244,19 @@ QJsonObject Tileset::toJson() const
         }
         if (t.box.isEmpty()) {
             j.remove("objectgroup");
+        } else if (t.raw.contains("objectgroup") &&
+                   !t.raw.value("objectgroup").toObject().value("objects").toArray().isEmpty()) {
+            // the first shape moved to the box, the rest of what Tiled wrote kept
+            QJsonObject g = t.raw.value("objectgroup").toObject();
+            QJsonArray objs = g.value("objects").toArray();
+            QJsonObject first = objs[0].toObject();
+            first["x"] = t.box.x();
+            first["y"] = t.box.y();
+            first["width"] = t.box.width();
+            first["height"] = t.box.height();
+            objs[0] = first;
+            g["objects"] = objs;
+            j["objectgroup"] = g;
         } else {
             QJsonObject box{{"id", 1}, {"x", t.box.x()}, {"y", t.box.y()}, {"width", t.box.width()},
                             {"height", t.box.height()}, {"rotation", 0}, {"visible", true}, {"name", ""}, {"type", ""}};
@@ -343,6 +365,38 @@ Map Map::blank(int w, int h, int tw, int th)
     return m;
 }
 
+// gzip (RFC 1952) both ways: read with the device's own os/gzip.c, written as zlib's deflate (Qt's
+// qCompress without its length, header and check) in a gzip member.
+static QByteArray gunzip(const QByteArray &in)
+{
+    auto z = std::make_unique<inflate_t>();
+    QByteArray out;
+    auto put = [](void *ctx, const uint8_t *data, int n) -> int {
+        auto *o = static_cast<QByteArray *>(ctx);
+        if (o->size() + n > 64 * 1024 * 1024) {
+            return -1;
+        }
+        o->append(reinterpret_cast<const char *>(data), n);
+        return 0;
+    };
+    if (gzip_unpack(reinterpret_cast<const uint8_t *>(in.constData()), int(in.size()), z.get(), put, &out) != GZIP_OK) {
+        return {};
+    }
+    return out;
+}
+
+static QByteArray gzipped(const QByteArray &in)
+{
+    QByteArray z = qCompress(in); // 4 bytes of length, a 2-byte zlib header, deflate, a 4-byte Adler-32
+    QByteArray g("\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\xff", 10); // no name, no time, "unknown OS"
+    g += z.mid(6, z.size() - 10);
+    char tail[8];
+    qToLittleEndian<quint32>(crc32_update(0, in.constData(), int(in.size())), tail);
+    qToLittleEndian<quint32>(quint32(in.size()), tail + 4);
+    g.append(tail, 8);
+    return g;
+}
+
 static bool readData(const QJsonValue &v, Layer *l, int n, QString *err)
 {
     l->data.fill(0, n);
@@ -358,8 +412,10 @@ static bool readData(const QJsonValue &v, Layer *l, int n, QString *err)
         QByteArray sized(4, 0);
         qToBigEndian<quint32>(quint32(n * 4), sized.data());
         bytes = qUncompress(sized + bytes);
+    } else if (l->compression == "gzip") { // with the device's own reader
+        bytes = gunzip(bytes);
     } else if (!l->compression.isEmpty()) {
-        *err = tr("Layer \"%1\" is kept with %2, which Studio can't read: in Tiled, keep it as CSV or zlib.")
+        *err = tr("Layer \"%1\" is kept with %2, which Studio can't read: in Tiled, keep it as CSV, zlib or gzip.")
                    .arg(l->name, l->compression);
         return false;
     }
@@ -388,6 +444,8 @@ static QJsonValue writeData(const Layer &l)
     }
     if (l.compression == "zlib") {
         bytes = qCompress(bytes).mid(4); // Qt's own length first
+    } else if (l.compression == "gzip") {
+        bytes = gzipped(bytes);
     }
     return QString::fromLatin1(bytes.toBase64());
 }
@@ -484,10 +542,20 @@ bool Map::fromJson(const QJsonObject &o, const QString &dir, QString *err)
         tilesets << ts;
     }
     layers.clear();
-    for (const QJsonValue &v : o.value("layers").toArray()) {
+    return readLayers(o.value("layers").toArray(), 0, err);
+}
+
+// Tiled's layers, groups' layers after them one deeper (Layer::depth).
+bool Map::readLayers(const QJsonArray &arr, int depth, QString *err)
+{
+    if (depth > 8) {
+        return true; // as the device: deeper groups are left out
+    }
+    for (const QJsonValue &v : arr) {
         QJsonObject j = v.toObject();
         Layer l;
         l.raw = j;
+        l.depth = depth;
         l.id = j.value("id").toInt();
         l.name = j.value("name").toString();
         l.visible = j.value("visible").toBool(true);
@@ -507,12 +575,45 @@ bool Map::fromJson(const QJsonObject &o, const QString &dir, QString *err)
                 readObject(ov.toObject(), &ob);
                 l.objects << ob;
             }
+        } else if (type == "group") {
+            l.kind = Layer::Group;
+            l.raw.remove("layers");
+            layers << l;
+            if (!readLayers(j.value("layers").toArray(), depth + 1, err)) {
+                return false;
+            }
+            continue;
         } else {
-            l.kind = type == "imagelayer" ? Layer::Image : Layer::Group; // kept as they are
+            l.kind = Layer::Image; // kept as it is (and a kind Studio doesn't know)
         }
         layers << l;
     }
     return true;
+}
+
+bool Map::shown(int layer) const
+{
+    if (layer < 0 || layer >= layers.size() || !layers[layer].visible) {
+        return false;
+    }
+    for (int i = layer - 1, d = layers[layer].depth; i >= 0 && d > 0; i--) {
+        if (layers[i].depth < d) { // the group it is in
+            if (!layers[i].visible) {
+                return false;
+            }
+            d = layers[i].depth;
+        }
+    }
+    return true;
+}
+
+int Map::blockEnd(int layer) const
+{
+    int i = layer + 1;
+    while (i < layers.size() && layers[i].depth > layers[layer].depth) {
+        i++;
+    }
+    return i;
 }
 
 QJsonObject Map::toJson() const
@@ -551,8 +652,16 @@ QJsonObject Map::toJson() const
         }
     }
     o["tilesets"] = ts;
+    int at = 0;
+    o["layers"] = writeLayers(at, 0);
+    return o;
+}
+
+QJsonArray Map::writeLayers(int &at, int depth) const
+{
     QJsonArray ls;
-    for (const Layer &l : layers) {
+    while (at < layers.size() && layers[at].depth >= depth) {
+        const Layer &l = layers[at++];
         QJsonObject j = l.raw;
         j["id"] = l.id;
         j["name"] = l.name;
@@ -579,8 +688,8 @@ QJsonObject Map::toJson() const
                 j.remove("compression");
             } else {
                 j["encoding"] = l.encoding;
-                if (l.compression.isEmpty()) {
-                    j.remove("compression");
+                if (l.compression.isEmpty() && !l.raw.contains("compression")) {
+                    j.remove("compression"); // (Tiled writes "compression": "" for plain base64)
                 } else {
                     j["compression"] = l.compression;
                 }
@@ -595,11 +704,13 @@ QJsonObject Map::toJson() const
                 objs.append(writeObject(ob));
             }
             j["objects"] = objs;
+        } else if (l.kind == Layer::Group) {
+            j["type"] = "group";
+            j["layers"] = writeLayers(at, l.depth + 1);
         }
         ls.append(j);
     }
-    o["layers"] = ls;
-    return o;
+    return ls;
 }
 
 bool Map::load(const QString &path, QString *err)

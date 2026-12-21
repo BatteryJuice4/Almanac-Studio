@@ -97,7 +97,8 @@ struct Layer {
     QVector<uint32_t> data; // tile layers: width x height
     QString encoding, compression; // how it was kept, to keep it so: "" (an array), "base64"; "", "zlib"
     QList<Object> objects;
-    QJsonObject raw;
+    QJsonObject raw; // a group's without its "layers": they follow it in Map::layers
+    int depth = 0;   // inside this many groups: a group's layers follow it, one deeper
     bool above() const
     {
         return prop(props, "above").toBool();
@@ -120,10 +121,16 @@ struct Map {
     bool save(const QString &path, QString *err) const; // the map only: .tsj files are their own
 
     int tilesetOf(uint32_t gid) const; // -1 for none
+    bool shown(int layer) const;       // visible, and every group it is in too
+    int blockEnd(int layer) const;     // after the layer and, for a group, the layers in it
     void resize(int w, int h); // tiles kept at their place from the top left
     Layer &addLayer(Layer::Kind kind, const QString &name);
     int addObject(int layer, Object o); // gives it an id: its index in the layer
     QString uniqueLayerName(const QString &base) const;
+
+  private:
+    bool readLayers(const QJsonArray &arr, int depth, QString *err);
+    QJsonArray writeLayers(int &at, int depth) const;
 };
 
 } // namespace tiled
