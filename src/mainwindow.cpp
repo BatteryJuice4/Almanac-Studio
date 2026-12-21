@@ -930,6 +930,7 @@ void MainWindow::buildMenus()
     appOnly_ << proj->addAction(tr("New &Form..."), this, &MainWindow::newForm);
     appOnly_ << proj->addAction(tr("New &Map..."), this, &MainWindow::newMap);
     appOnly_ << proj->addAction(tr("New &Sprite Sheet..."), this, &MainWindow::newSheet);
+    appOnly_ << proj->addAction(tr("New S&cene..."), this, &MainWindow::newScene);
     appOnly_ << proj->addAction(tr("Form's &Code"), this, [this]() { // the code Studio writes from it
         if (auto *d = qobject_cast<FormDesigner *>(tabs_->currentWidget())) {
             saveAll();
@@ -981,6 +982,21 @@ void MainWindow::buildMenus()
                        [this]() { reloadKeepingState(); })
         ->setToolTip(tr("Start the app again with the code as it is now, its data as it was when the run began, "
                         "and this run's taps and buttons played again: back on the same screen"));
+    // Scenes (the SDK's scene.lua, the OS's docs/games.md): the project's scenes/*.lua, each a
+    // place to start a run.
+    QMenu *fromScene = runMenu->addMenu(tr("Run from &Scene"));
+    fromScene->setObjectName("runFromScene");
+    appOnly_ << fromScene->menuAction();
+    connect(fromScene, &QMenu::aboutToShow, this, [this, fromScene]() {
+        fromScene->clear();
+        const QStringList names = sceneNames();
+        for (const QString &n : names) {
+            fromScene->addAction(n, this, [this, n]() { runFromScene(n); });
+        }
+        if (names.isEmpty()) {
+            fromScene->addAction(tr("No scenes yet (Project ▸ New Scene...)"))->setEnabled(false);
+        }
+    });
     runMenu->addSeparator();
     runMenu->addAction(tr("Run &Tests"), QKeySequence(Qt::CTRL | Qt::Key_F5), this, [this]() {
         showDock("tests");
@@ -3144,6 +3160,86 @@ void MainWindow::newSheet()
     console_->addNote(tr("New sprite sheet %1: the app loads it with pda.load_sheet(\"pkg:%1\").").arg(rel));
 }
 
+QStringList MainWindow::sceneNames() const
+{
+    QStringList out;
+    if (project_.isOpen() && project_.lang == Project::Lang::Lua) {
+        for (const QFileInfo &f : QDir(project_.path("scenes")).entryInfoList({"*.lua"}, QDir::Files, QDir::Name)) {
+            out << f.completeBaseName();
+        }
+    }
+    return out;
+}
+
+void MainWindow::runFromScene(const QString &name)
+{
+    startScene_ = name;
+    if (!run()) {
+        startScene_.clear();
+    }
+}
+
+void MainWindow::newScene()
+{
+    if (!project_.isOpen()) {
+        return;
+    }
+    if (project_.lang != Project::Lang::Lua) {
+        QMessageBox::information(this, tr("New Scene"),
+                                 tr("Scenes as files are for Lua apps. A Rust game keeps its scenes in an enum, "
+                                    "as the game starters do."));
+        return;
+    }
+    bool ok;
+    const QString n = QInputDialog::getText(this, tr("New Scene"), tr("Name (scenes/<name>.lua):"),
+                                            QLineEdit::Normal, QStringLiteral("level"), &ok).trimmed();
+    static const QRegularExpression valid("^[a-z][a-z0-9_]{0,31}$");
+    if (!ok || n.isEmpty()) {
+        return;
+    }
+    if (!valid.match(n).hasMatch()) {
+        QMessageBox::warning(this, tr("New Scene"), tr("A scene's name: a-z, 0-9 and _, starting with a letter."));
+        return;
+    }
+    const QString rel = "scenes/" + n + ".lua";
+    if (QFileInfo::exists(project_.path(rel))) {
+        QMessageBox::warning(this, tr("New Scene"), tr("%1 exists already.").arg(rel));
+        return;
+    }
+    QDir().mkpath(project_.path("scenes"));
+    QFile out(project_.path(rel));
+    const QString body = QString(
+        "-- The scene %1 (scene.lua): scene.go(\"%1\") starts it.\n"
+        "local scene = require(\"scene\")\n"
+        "local %1 = {}\n\n"
+        "function %1.enter(...) -- what scene.go was given after the name\n"
+        "  pda.frames(30)\n"
+        "end\n\n"
+        "function %1.leave(to) -- before the scene `to` starts\n"
+        "end\n\n"
+        "function %1.draw()\n"
+        "  pda.clear(pda.WHITE)\n"
+        "  pda.text(10, 10, \"%1\", \"large\", pda.BLACK)\n"
+        "end\n\n"
+        "function %1.frame(dt, n) -- dt: ms since the last frame\n"
+        "  local pad = pda.pad()\n"
+        "end\n\n"
+        "return %1\n").arg(n);
+    if (!out.open(QIODevice::WriteOnly) || out.write(body.toUtf8()) < 0) {
+        QMessageBox::warning(this, tr("New Scene"), tr("Cannot write %1.").arg(rel));
+        return;
+    }
+    out.close();
+    if (!QFileInfo::exists(project_.path("scene.lua"))) { // the SDK's module, beside main.lua
+        QFile::copy(osDir() + "/sdk/lua/scene.lua", project_.path("scene.lua"));
+        QFile::setPermissions(project_.path("scene.lua"),
+                              QFile::permissions(project_.path("scene.lua")) | QFile::WriteOwner);
+        console_->addNote(tr("scene.lua copied into the project: main.lua ends with "
+                             "return require(\"scene\").app{first = \"%1\"}").arg(n));
+    }
+    openFile(rel);
+}
+
 void MainWindow::newForm()
 {
     if (!project_.isOpen()) {
@@ -4482,6 +4578,14 @@ bool MainWindow::startOnDevice()
     if (!project_.installTo(device_->cardRoot(), &err)) {
         QMessageBox::warning(this, tr("Run"), err);
         return false;
+    }
+    if (!startScene_.isEmpty()) { // Run from Scene: into the installed copy only (scene.lua reads it)
+        QFile f(device_->cardRoot() + "/PDA/apps/" + project_.id + ".pda/scene_start.lua");
+        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            f.write(QString("return \"%1\"\n").arg(startScene_).toUtf8());
+        }
+        console_->addNote(tr("Starting at the scene %1.").arg(startScene_));
+        startScene_.clear();
     }
     console_->addNote(
         tr("Running %1 on the %2 panel...").arg(project_.name, panel_->currentText()));

@@ -95,6 +95,9 @@ class MainWindow : public QMainWindow
     void newForm();
     void newMap();
     void newSheet();
+    void newScene();
+    void runFromScene(const QString &name); // Run, starting at scenes/<name>.lua (scene.lua)
+    QStringList sceneNames() const;
     class GameDoc *openGameDoc(const QString &rel);
     bool run(); // save, check (or build a C/Rust app), install, start
     bool reloadKeepingState(); // Run > Reload Keeping State (runjournal.h)
@@ -141,6 +144,7 @@ class MainWindow : public QMainWindow
     bool eventFilter(QObject *o, QEvent *e) override; // a plugin folder dropped anywhere
 
   private:
+    QString startScene_; // Run from Scene: written into the installed copy at the next start
     friend class PluginWindow; // pluginwindow.h: what plugins reach
     friend class StudioTools; // mcptools.h: AI programs' tools act on the window
     class McpServer *mcp_ = nullptr;

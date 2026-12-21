@@ -1270,3 +1270,8 @@ A platform game	Un juego de plataformas	Un jeu de plateformes	Ein Jump-’n’-R
 A top-down adventure	Una aventura vista desde arriba	Une aventure vue de dessus	Ein Abenteuer von oben	見下ろし型の冒険	Un'avventura vista dall'alto	Uma aventura vista de cima	Przygoda z góry	Пригода згори	Μια περιπέτεια από ψηλά
 A box-pushing puzzle	Un rompecabezas de cajas	Un casse-tête de caisses	Ein Kisten-Schiebe-Rätsel	箱押しパズル	Un rompicapo di casse	Um quebra-cabeça de caixas	Łamigłówka z skrzyniami	Головоломка з ящиками	Ένας γρίφος με κιβώτια
 The SDK's %1 is missing.	Falta %1 del SDK.	%1 du SDK est absent.	%1 des SDK fehlt.	SDK の %1 がありません。	Manca %1 dell'SDK.	Falta o %1 do SDK.	Brak %1 z SDK.	Бракує %1 з SDK.	Λείπει το %1 του SDK.
+Run from &Scene	Ejecutar desde la &escena	Lancer depuis la &scène	Ab &Szene starten	シーンから実行(&S)	Avvia dalla &scena	Executar a partir da &cena	Uruchom od &sceny	Запустити зі &сцени	Εκτέλεση από &σκηνή
+New S&cene...	Nueva es&cena...	Nouvelle s&cène...	Neue S&zene...	新しいシーン(&C)...	Nuova s&cena...	Nova c&ena...	Nowa s&cena...	Нова с&цена...	Νέα σ&κηνή...
+New Scene	Nueva escena	Nouvelle scène	Neue Szene	新しいシーン	Nuova scena	Nova cena	Nowa scena	Нова сцена	Νέα σκηνή
+Name (scenes/<name>.lua):	Nombre (scenes/<name>.lua):	Nom (scenes/<name>.lua) :	Name (scenes/<name>.lua):	名前 (scenes/<name>.lua):	Nome (scenes/<name>.lua):	Nome (scenes/<name>.lua):	Nazwa (scenes/<name>.lua):	Назва (scenes/<name>.lua):	Όνομα (scenes/<name>.lua):
+Starting at the scene %1.	Empezando en la escena %1.	Départ à la scène %1.	Start bei der Szene %1.	シーン %1 から開始します。	Avvio dalla scena %1.	Começando na cena %1.	Start od sceny %1.	Початок зі сцени %1.	Έναρξη από τη σκηνή %1.

@@ -69,6 +69,7 @@ class TestWindow : public QObject
     void mapDock();
     void languages();
     void gameTools();
+    void runFromScene();
 };
 
 // The first minutes: the start page, the guide from it, a project and a mistake in it.
@@ -530,6 +531,50 @@ void TestWindow::gameTools()
     QTest::qWait(300);
     QVERIFY2(!console->toPlainText().contains("game:") && !console->toPlainText().contains("unknown or malformed"),
              qPrintable(console->toPlainText().right(400)));
+    dev->stop();
+}
+
+// Run > Run from Scene: the project's scenes listed, and a run that starts at the one chosen (a
+// scene_start.lua in the installed copy, never in the project).
+void TestWindow::runFromScene()
+{
+    QSettings().clear();
+    QTemporaryDir tmp;
+    QDir game(QStringLiteral(ALMANAC_OS_DIR "/tests/ui/game/scenes.pda"));
+    QDir to(tmp.path());
+    QVERIFY(to.mkpath("scenes.pda/scenes"));
+    for (const QString &f : {"main.lua", "manifest.json", "icon.pbm", "scenes/title.lua", "scenes/play.lua",
+                             "scenes/over.lua"}) {
+        QVERIFY(QFile::copy(game.filePath(f), to.filePath("scenes.pda/" + f)));
+    }
+    QVERIFY(QFile::copy(QStringLiteral(ALMANAC_OS_DIR "/sdk/lua/scene.lua"), to.filePath("scenes.pda/scene.lua")));
+    MainWindow w;
+    w.resize(1200, 800);
+    w.show();
+    QVERIFY(w.openProject(to.filePath("scenes.pda")));
+    QCOMPARE(w.sceneNames(), QStringList({"over", "play", "title"}));
+    auto *dev = w.findChild<SimDevice *>();
+    w.runFromScene("play");
+    QTRY_VERIFY_WITH_TIMEOUT(dev->isRunning(), 10000);
+    QVERIFY(QFileInfo::exists(dev->cardRoot() + "/PDA/apps/scenes.pda/scene_start.lua"));
+    QVERIFY(!QFileInfo::exists(to.filePath("scenes.pda/scene_start.lua")));
+    auto *console = w.findChild<ConsoleView *>();
+    QTRY_VERIFY_WITH_TIMEOUT(console->toPlainText().contains("Starting at the scene play."), 5000);
+    QTest::qWait(800);
+    // the play scene: "Caught 1 of 3" at the top left, where the title draws nothing
+    const QImage shot = dev->frame().copy(0, 0, 240, 240);
+    int dark = 0;
+    for (int y = 4; y < 16; y++) {
+        for (int x = 4; x < 80; x++) {
+            dark += shot.pixelColor(x, y).lightness() < 100;
+        }
+    }
+    QVERIFY2(dark > 20, "not the play scene");
+    QVERIFY2(!console->toPlainText().contains("App Error"), qPrintable(console->toPlainText().right(400)));
+    dev->stop();
+    QVERIFY(w.run()); // a plain run starts at the title again
+    QTRY_VERIFY_WITH_TIMEOUT(dev->isRunning(), 10000);
+    QVERIFY(!QFileInfo::exists(dev->cardRoot() + "/PDA/apps/scenes.pda/scene_start.lua"));
     dev->stop();
 }
 

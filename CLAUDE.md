@@ -548,3 +548,6 @@ files** (`.tmj`, `.tsj`, user's choice), which the device reads (`pda.h` revisio
       titles (and the puzzle's moves) in both languages; the real-time two must start and move.
 - [x] Held keys in recorded tests (2026-12-20): `TestRecorder::key` writes a press let go within 300 ms as `key NAME`,
       a longer one as `key NAME down`, a wait, `key NAME up` (games read held buttons); `test_apptests` heldKeys.
+- [x] Scenes in Studio (2026-12-20): Project ▸ New Scene... (a Lua `scenes/<name>.lua` from a template, the SDK's
+      `scene.lua` copied in when missing) and Run ▸ Run from Scene (`startScene_`: `scene_start.lua` is written into
+      the installed copy only, read by the OS's `scene.lua`); `test_window` runFromScene.
