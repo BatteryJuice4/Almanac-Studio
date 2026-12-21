@@ -27,6 +27,8 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFileSystemModel>
+#include <QDialog>
+#include <QSpinBox>
 #include <QFormLayout>
 #include <QAbstractFileIconProvider>
 #include <QClipboard>
@@ -79,6 +81,8 @@
 #include "formcode.h"
 #include "lsp.h"
 #include "formdesigner.h"
+#include "gamedoc.h"
+#include "mapeditor.h"
 #include "gitpanel.h"
 #include "gitrepo.h"
 #include "guideview.h"
@@ -208,6 +212,9 @@ QString tabPath(QWidget *w)
     if (auto *s = qobject_cast<ProjectSettings *>(w)) {
         return s->path();
     }
+    if (auto *g = qobject_cast<GameDoc *>(w)) {
+        return g->path();
+    }
     return QString();
 }
 bool tabModified(QWidget *w)
@@ -215,7 +222,8 @@ bool tabModified(QWidget *w)
     auto *e = qobject_cast<CodeEditor *>(w);
     auto *d = qobject_cast<FormDesigner *>(w);
     auto *s = qobject_cast<ProjectSettings *>(w);
-    return (e && e->isModified()) || (d && d->isModified()) || (s && s->isModified());
+    auto *g = qobject_cast<GameDoc *>(w);
+    return (e && e->isModified()) || (d && d->isModified()) || (s && s->isModified()) || (g && g->isModified());
 }
 bool saveTab(QWidget *w, QString *err)
 {
@@ -227,6 +235,9 @@ bool saveTab(QWidget *w, QString *err)
     }
     if (auto *s = qobject_cast<ProjectSettings *>(w)) {
         return s->save(err);
+    }
+    if (auto *g = qobject_cast<GameDoc *>(w)) {
+        return !g->isModified() || g->save(err);
     }
     return true;
 }
@@ -758,7 +769,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             formStacks_["controls"]->setCurrentWidget(d->paletteWidget());
             formStacks_["scene"]->setCurrentWidget(d->sceneWidget());
             formStacks_["inspector"]->setCurrentWidget(d->inspectorWidget());
-        } else if (!lastTab_.value(Design)) {
+        } else if (!lastTab_.value(Design) || qobject_cast<GameDoc *>(tabs_->currentWidget())) {
             for (QStackedWidget *st : formStacks_) {
                 st->setCurrentIndex(0);
             }
@@ -916,6 +927,7 @@ void MainWindow::buildMenus()
 
     QMenu *proj = menuBar()->addMenu(tr("&Project"));
     appOnly_ << proj->addAction(tr("New &Form..."), this, &MainWindow::newForm);
+    appOnly_ << proj->addAction(tr("New &Map..."), this, &MainWindow::newMap);
     appOnly_ << proj->addAction(tr("Form's &Code"), this, [this]() { // the code Studio writes from it
         if (auto *d = qobject_cast<FormDesigner *>(tabs_->currentWidget())) {
             saveAll();
@@ -1640,6 +1652,7 @@ void MainWindow::filesMenu(const QPoint &at)
     }
     m.addAction(Theme::icon(Theme::Folder), tr("New Folder..."), this, [this, folder]() { newFileIn(folder, true); });
     m.addAction(Theme::icon(Theme::FileForm), tr("New Form..."), this, &MainWindow::newForm);
+    m.addAction(tr("New Map..."), this, &MainWindow::newMap);
     if (i.isValid()) {
         m.addSeparator();
         m.addAction(tr("Rename..."), QKeySequence(Qt::Key_F2), this, [this, i]() { renameFile(i); });
@@ -1912,6 +1925,8 @@ void MainWindow::reloadFromDisk()
             }
         } else if (auto *d = qobject_cast<FormDesigner *>(w)) {
             d->load(&err);
+        } else if (auto *g = qobject_cast<GameDoc *>(w)) {
+            g->load(&err);
         } else if (s) {
             s->revert();
         }
@@ -2043,6 +2058,8 @@ QString MainWindow::tabFile(QWidget *tab) const
         path = ed->path();
     } else if (auto *fd = qobject_cast<FormDesigner *>(tab)) {
         path = fd->path();
+    } else if (auto *g = qobject_cast<GameDoc *>(tab)) {
+        path = g->path();
     }
     if (path.isEmpty() || !project_.isOpen()) {
         return QString();
@@ -2108,7 +2125,7 @@ void MainWindow::restoreTabs()
 
 bool MainWindow::inWorkspace(QWidget *tab, Workspace w)
 {
-    bool form = qobject_cast<FormDesigner *>(tab) != nullptr;
+    bool form = qobject_cast<FormDesigner *>(tab) != nullptr || qobject_cast<GameDoc *>(tab) != nullptr;
     return w == Design ? form : w == Script ? !form : false;
 }
 
@@ -2445,7 +2462,7 @@ void MainWindow::showWorkspaceFiles()
 // Shows an open file, in the workspace that edits it.
 void MainWindow::showTab(QWidget *tab)
 {
-    Workspace w = qobject_cast<FormDesigner *>(tab) ? Design : Script;
+    Workspace w = qobject_cast<FormDesigner *>(tab) || qobject_cast<GameDoc *>(tab) ? Design : Script;
     lastTab_[w] = tab;
     setWorkspace(w);
     tabs_->setCurrentWidget(tab);
@@ -2833,6 +2850,10 @@ CodeEditor *MainWindow::openFile(const QString &rel, bool asText)
         openForm(rel);
         return nullptr;
     }
+    if (!asText && rel.endsWith(".tmj", Qt::CaseInsensitive)) {
+        openGameDoc(rel);
+        return nullptr;
+    }
     if (!asText && rel.startsWith("forms/") && rel.endsWith(".lua")) {
         QFile f(path);
         if (f.open(QIODevice::ReadOnly) && Form::isGenerated(f.read(1024))) {
@@ -2848,7 +2869,7 @@ CodeEditor *MainWindow::openFile(const QString &rel, bool asText)
         }
     }
     QString suffix = QFileInfo(path).suffix().toLower();
-    if (!QStringList{"lua", "json", "txt", "md", "pbm", "csv", "c", "h", "rs", "toml", "form"}.contains(
+    if (!QStringList{"lua", "json", "txt", "md", "pbm", "csv", "c", "h", "rs", "toml", "form", "tmj", "tsj"}.contains(
             suffix)) {
         statusBar()->showMessage(tr("Studio edits text files only."), 4000);
         return nullptr;
@@ -2947,6 +2968,91 @@ FormDesigner *MainWindow::openForm(const QString &rel)
     tellPlugins("opened", rel);
     previewForm(d);
     return d;
+}
+
+// The game editors (the OS's docs/games.md): Tiled maps here, sprite sheets in the sprite editor.
+GameDoc *MainWindow::openGameDoc(const QString &rel)
+{
+    QString path = QDir::cleanPath(project_.path(rel));
+    for (int i = 0; i < tabs_->count(); i++) {
+        auto *g = qobject_cast<GameDoc *>(tabs_->widget(i));
+        if (g && g->path() == path) {
+            showTab(g);
+            return g;
+        }
+    }
+    GameDoc *g = new MapEditor(path);
+    QString err;
+    if (!g->load(&err)) {
+        delete g;
+        QMessageBox::warning(this, tr("Open"), tr("%1\nIt opens as text instead.").arg(err));
+        openFile(rel, true);
+        return nullptr;
+    }
+    connect(g, &GameDoc::modifiedChanged, this, [this, g, rel](bool m) {
+        int at = tabs_->indexOf(g);
+        if (at >= 0) {
+            tabs_->setTabText(at, m ? rel + " *" : rel);
+        }
+    });
+    connect(g, &GameDoc::saved, this, [this, rel]() { tellPlugins("saved", rel); });
+    addDocTab(g, rel);
+    tellPlugins("opened", rel);
+    return g;
+}
+
+void MainWindow::newMap()
+{
+    if (!project_.isOpen()) {
+        return;
+    }
+    QDialog d(this);
+    d.setWindowTitle(tr("New Map"));
+    auto *f = new QFormLayout(&d);
+    auto *name = new QLineEdit(QStringLiteral("level1"), &d); // a file name
+    auto mk = [&d](int v, int hi) {
+        auto *s = new QSpinBox(&d);
+        s->setRange(1, hi);
+        s->setValue(v);
+        return s;
+    };
+    QSpinBox *cols = mk(40, 4096), *rows = mk(15, 4096), *tw = mk(16, 512), *th = mk(16, 512);
+    auto *sz = new QHBoxLayout;
+    sz->addWidget(cols);
+    sz->addWidget(new QLabel(tr("×")));
+    sz->addWidget(rows);
+    auto *ts = new QHBoxLayout;
+    ts->addWidget(tw);
+    ts->addWidget(new QLabel(tr("×")));
+    ts->addWidget(th);
+    f->addRow(tr("Name (the file is <name>.tmj):"), name);
+    f->addRow(tr("Tiles across and down:"), sz);
+    f->addRow(tr("Tile size in pixels:"), ts);
+    auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    connect(bb, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(bb, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    f->addRow(bb);
+    if (d.exec() != QDialog::Accepted) {
+        return;
+    }
+    QString n = name->text().trimmed();
+    if (n.isEmpty() || n.contains('/') || n.contains('\\')) {
+        QMessageBox::warning(this, tr("New Map"), tr("Give the map a name."));
+        return;
+    }
+    QString rel = n.endsWith(".tmj") ? n : n + ".tmj";
+    if (QFileInfo::exists(project_.path(rel))) {
+        QMessageBox::warning(this, tr("New Map"), tr("%1 exists already.").arg(rel));
+        return;
+    }
+    QString err;
+    if (!MapEditor::create(project_.path(rel), cols->value(), rows->value(), tw->value(), th->value(), &err)) {
+        QMessageBox::warning(this, tr("New Map"), err);
+        return;
+    }
+    openGameDoc(rel);
+    console_->addNote(tr("New map %1: add a tileset on its left, then paint. The app loads it with "
+                         "pda.load_map(\"pkg:%1\").").arg(rel));
 }
 
 void MainWindow::newForm()

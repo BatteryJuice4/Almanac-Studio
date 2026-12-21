@@ -1141,3 +1141,82 @@ web %1	web %1	web %1	Web %1	ウェブ %1	web %1	web %1	sieć %1	веб %1	ιστ
 ◀ Back	◀ Atrás	◀ Retour	◀ Zurück	◀ 戻る	◀ Indietro	◀ Voltar	◀ Wstecz	◀ Назад	◀ Πίσω
 ◀ Previous	◀ Anterior	◀ Précédent	◀ Zurück	◀ 前へ	◀ Precedente	◀ Anterior	◀ Poprzedni	◀ Попереднє	◀ Προηγούμενο
 ◀ The test's picture	◀ La imagen de la prueba	◀ L'image du test	◀ Das Bild des Tests	◀ テストの画像	◀ L'immagine del test	◀ A imagem do teste	◀ Obraz testu	◀ Зображення тесту	◀ Η εικόνα της δοκιμής
+No tileset yet.\nAdd one below.	Aún no hay conjunto de mosaicos.\nAñade uno abajo.	Pas encore de jeu de tuiles.\nAjoutez-en un ci-dessous.	Noch kein Kachelsatz.\nFüge unten einen hinzu.	タイルセットがまだありません。\n下で追加してください。	Nessun set di tessere.\nAggiungine uno sotto.	Nenhum conjunto de blocos.\nAdicione um abaixo.	Brak zestawu kafelków.\nDodaj go poniżej.	Набору плиток ще немає.\nДодайте його нижче.	Δεν υπάρχει σύνολο πλακιδίων.\nΠροσθέστε ένα παρακάτω.
+Stamp	Sello	Tampon	Stempel	スタンプ	Timbro	Carimbo	Stempel	Штамп	Σφραγίδα
+Rectangle	Rectángulo	Rectangle	Rechteck	長方形	Rettangolo	Retângulo	Prostokąt	Прямокутник	Ορθογώνιο
+Drag to fill a rectangle (R)	Arrastra para rellenar (R)	Glissez pour remplir (R)	Ziehen zum Füllen (R)	ドラッグで塗りつぶし (R)	Trascina per riempire (R)	Arraste para preencher (R)	Przeciągnij, by wypełnić (R)	Перетягніть, щоб заповнити (R)	Σύρετε για γέμισμα (R)
+Eraser	Goma	Gomme	Radierer	消しゴム	Gomma	Borracha	Gumka	Гумка	Γόμα
+Take tiles away (E)	Quitar mosaicos (E)	Retirer des tuiles (E)	Kacheln entfernen (E)	タイルを消す (E)	Togli tessere (E)	Remover blocos (E)	Usuń kafelki (E)	Прибрати плитки (E)	Αφαίρεση πλακιδίων (E)
+Pick	Tomar	Prélever	Aufnehmen	スポイト	Preleva	Capturar	Pobierz	Взяти	Λήψη
+Objects	Objetos	Objets	Objekte	オブジェクト	Oggetti	Objetos	Obiekty	Об'єкти	Αντικείμενα
+Point	Punto	Point	Punkt	点	Punto	Ponto	Punkt	Точка	Σημείο
+Tile	Mosaico	Tuile	Kachel	タイル	Tessera	Bloco	Kafelek	Плитка	Πλακίδιο
+Zoom out (Ctrl+wheel)	Alejar (Ctrl+rueda)	Zoom arrière (Ctrl+molette)	Verkleinern (Strg+Rad)	縮小 (Ctrl+ホイール)	Riduci (Ctrl+rotella)	Reduzir (Ctrl+roda)	Pomniejsz (Ctrl+kółko)	Зменшити (Ctrl+коліщатко)	Σμίκρυνση (Ctrl+ροδέλα)
+Zoom in (Ctrl+wheel)	Acercar (Ctrl+rueda)	Zoom avant (Ctrl+molette)	Vergrößern (Strg+Rad)	拡大 (Ctrl+ホイール)	Ingrandisci (Ctrl+rotella)	Ampliar (Ctrl+roda)	Powiększ (Ctrl+kółko)	Збільшити (Ctrl+коліщатко)	Μεγέθυνση (Ctrl+ροδέλα)
+Map...	Mapa...	Carte...	Karte...	マップ...	Mappa...	Mapa...	Mapa...	Мапа...	Χάρτης...
+Grid	Cuadrícula	Grille	Raster	グリッド	Griglia	Grade	Siatka	Сітка	Πλέγμα
+Snap	Ajustar	Aimanter	Einrasten	スナップ	Aggancia	Encaixar	Przyciągaj	Прилипання	Προσκόλληση
+The grid's width in pixels	Ancho de la cuadrícula en píxeles	Largeur de la grille en pixels	Rasterbreite in Pixeln	グリッドの幅 (ピクセル)	Larghezza della griglia in pixel	Largura da grade em pixels	Szerokość siatki w pikselach	Ширина сітки в пікселях	Πλάτος πλέγματος σε pixel
+The grid's height in pixels	Alto de la cuadrícula en píxeles	Hauteur de la grille en pixels	Rasterhöhe in Pixeln	グリッドの高さ (ピクセル)	Altezza della griglia in pixel	Altura da grade em pixels	Wysokość siatki w pikselach	Висота сітки в пікселях	Ύψος πλέγματος σε pixel
+Where the grid starts across	Inicio horizontal de la cuadrícula	Début horizontal de la grille	Rasterbeginn waagerecht	グリッドの横の開始位置	Inizio orizzontale della griglia	Início horizontal da grade	Początek siatki w poziomie	Початок сітки по горизонталі	Οριζόντια αρχή πλέγματος
+Where the grid starts down	Inicio vertical de la cuadrícula	Début vertical de la grille	Rasterbeginn senkrecht	グリッドの縦の開始位置	Inizio verticale della griglia	Início vertical da grade	Początek siatki w pionie	Початок сітки по вертикалі	Κάθετη αρχή πλέγματος
+Tiles	Mosaicos	Tuiles	Kacheln	タイル	Tessere	Blocos	Kafelki	Плитки	Πλακίδια
+The grid of the map's tiles	La cuadrícula de los mosaicos	La grille des tuiles de la carte	Das Raster der Kacheln	マップのタイルのグリッド	La griglia delle tessere	A grade dos blocos do mapa	Siatka kafelków mapy	Сітка плиток мапи	Το πλέγμα των πλακιδίων
+No screens	Sin pantallas	Pas d'écrans	Keine Bildschirme	画面なし	Nessuno schermo	Sem telas	Bez ekranów	Без екранів	Χωρίς οθόνες
+PDA screens (240 × 240)	Pantallas de PDA (240 × 240)	Écrans de PDA (240 × 240)	PDA-Bildschirme (240 × 240)	PDA の画面 (240 × 240)	Schermi PDA (240 × 240)	Telas de PDA (240 × 240)	Ekrany PDA (240 × 240)	Екрани PDA (240 × 240)	Οθόνες PDA (240 × 240)
+Phone screens (240 × 284)	Pantallas de teléfono (240 × 284)	Écrans de téléphone (240 × 284)	Telefon-Bildschirme (240 × 284)	電話の画面 (240 × 284)	Schermi telefono (240 × 284)	Telas de telefone (240 × 284)	Ekrany telefonu (240 × 284)	Екрани телефону (240 × 284)	Οθόνες τηλεφώνου (240 × 284)
+Large screens (336 × 336)	Pantallas grandes (336 × 336)	Grands écrans (336 × 336)	Große Bildschirme (336 × 336)	大きい画面 (336 × 336)	Schermi grandi (336 × 336)	Telas grandes (336 × 336)	Duże ekrany (336 × 336)	Великі екрани (336 × 336)	Μεγάλες οθόνες (336 × 336)
+Offset:	Desplazamiento:	Décalage :	Versatz:	オフセット:	Scostamento:	Deslocamento:	Przesunięcie:	Зсув:	Μετατόπιση:
+Add Tileset...	Añadir mosaicos...	Ajouter des tuiles...	Kachelsatz hinzufügen...	タイルセットを追加...	Aggiungi tessere...	Adicionar blocos...	Dodaj kafelki...	Додати плитки...	Προσθήκη πλακιδίων...
+Add Tileset	Añadir mosaicos	Ajouter des tuiles	Kachelsatz hinzufügen	タイルセットを追加	Aggiungi tessere	Adicionar blocos	Dodaj kafelki	Додати плитки	Προσθήκη πλακιδίων
+Chosen tile	Mosaico elegido	Tuile choisie	Gewählte Kachel	選んだタイル	Tessera scelta	Bloco escolhido	Wybrany kafelek	Вибрана плитка	Επιλεγμένο πλακίδιο
+Solid	Sólido	Solide	Fest	固体	Solido	Sólido	Stały	Твердий	Συμπαγές
+Platform	Plataforma	Plateforme	Plattform	足場	Piattaforma	Plataforma	Platforma	Платформа	Πλατφόρμα
+Stops only what falls onto it	Solo detiene lo que cae encima	N'arrête que ce qui tombe dessus	Hält nur, was darauf fällt	上から落ちたものだけ止める	Ferma solo ciò che vi cade	Só para o que cai nela	Zatrzymuje tylko spadające	Зупиняє лише те, що падає	Σταματά μόνο ό,τι πέφτει
+class, e.g. coin	clase, p. ej. coin	classe, ex. coin	Klasse, z. B. coin	クラス (例: coin)	classe, es. coin	classe, ex. coin	klasa, np. coin	клас, напр. coin	κλάση, π.χ. coin
+Class:	Clase:	Classe :	Klasse:	クラス:	Classe:	Classe:	Klasa:	Клас:	Κλάση:
+Change Tile	Cambiar mosaico	Modifier la tuile	Kachel ändern	タイルを変更	Modifica tessera	Alterar bloco	Zmień kafelek	Змінити плитку	Αλλαγή πλακιδίου
+Layers	Capas	Calques	Ebenen	レイヤー	Livelli	Camadas	Warstwy	Шари	Επίπεδα
++ Tiles	+ Mosaicos	+ Tuiles	+ Kacheln	+ タイル	+ Tessere	+ Blocos	+ Kafelki	+ Плитки	+ Πλακίδια
+A new tile layer	Una capa de mosaicos nueva	Un nouveau calque de tuiles	Eine neue Kachelebene	新しいタイルレイヤー	Un nuovo livello di tessere	Uma nova camada de blocos	Nowa warstwa kafelków	Новий шар плиток	Νέο επίπεδο πλακιδίων
++ Objects	+ Objetos	+ Objets	+ Objekte	+ オブジェクト	+ Oggetti	+ Objetos	+ Obiekty	+ Об'єкти	+ Αντικείμενα
+A new object layer	Una capa de objetos nueva	Un nouveau calque d'objets	Eine neue Objektebene	新しいオブジェクトレイヤー	Un nuovo livello di oggetti	Uma nova camada de objetos	Nowa warstwa obiektów	Новий шар об'єктів	Νέο επίπεδο αντικειμένων
+Delete the chosen layer	Borrar la capa elegida	Supprimer le calque choisi	Gewählte Ebene löschen	選んだレイヤーを削除	Elimina il livello scelto	Excluir a camada escolhida	Usuń wybraną warstwę	Видалити вибраний шар	Διαγραφή επιπέδου
+Draw it later (over the others)	Dibujarla después (encima)	Le dessiner après (dessus)	Später zeichnen (darüber)	後で描く (上に)	Disegnalo dopo (sopra)	Desenhar depois (por cima)	Rysuj później (na wierzchu)	Малювати пізніше (зверху)	Σχεδίαση μετά (από πάνω)
+Draw it earlier	Dibujarla antes	Le dessiner avant	Früher zeichnen	先に描く	Disegnalo prima	Desenhar antes	Rysuj wcześniej	Малювати раніше	Σχεδίαση πριν
+Over the sprites	Sobre los sprites	Au-dessus des sprites	Über den Sprites	スプライトの上	Sopra gli sprite	Sobre os sprites	Nad sprite'ami	Над спрайтами	Πάνω από τα sprite
+tiles	mosaicos	tuiles	Kacheln	タイル	tessere	blocos	kafelki	плитки	πλακίδια
+Add Layer	Añadir capa	Ajouter un calque	Ebene hinzufügen	レイヤーを追加	Aggiungi livello	Adicionar camada	Dodaj warstwę	Додати шар	Προσθήκη επιπέδου
+objects	objetos	objets	Objekte	オブジェクト	oggetti	objetos	obiekty	об'єкти	αντικείμενα
+Delete Layer	Borrar capa	Supprimer le calque	Ebene löschen	レイヤーを削除	Elimina livello	Excluir camada	Usuń warstwę	Видалити шар	Διαγραφή επιπέδου
+Move Layer	Mover capa	Déplacer le calque	Ebene verschieben	レイヤーを移動	Sposta livello	Mover camada	Przenieś warstwę	Перемістити шар	Μετακίνηση επιπέδου
+Change Layer	Cambiar capa	Modifier le calque	Ebene ändern	レイヤーを変更	Modifica livello	Alterar camada	Zmień warstwę	Змінити шар	Αλλαγή επιπέδου
+Object	Objeto	Objet	Objekt	オブジェクト	Oggetto	Objeto	Obiekt	Об'єкт	Αντικείμενο
+e.g. player	p. ej. player	ex. player	z. B. player	例: player	es. player	ex. player	np. player	напр. player	π.χ. player
+e.g. coin	p. ej. coin	ex. coin	z. B. coin	例: coin	es. coin	ex. coin	np. coin	напр. coin	π.χ. coin
+key = value, one a line	clave = valor, uno por línea	clé = valeur, une par ligne	Schlüssel = Wert, je Zeile	キー = 値 (1 行に 1 つ)	chiave = valore, uno per riga	chave = valor, um por linha	klucz = wartość, jeden w linii	ключ = значення, по рядку	κλειδί = τιμή, ένα ανά γραμμή
+Place:	Lugar:	Position :	Ort:	位置:	Posizione:	Posição:	Miejsce:	Місце:	Θέση:
+Properties:	Propiedades:	Propriétés :	Eigenschaften:	プロパティ:	Proprietà:	Propriedades:	Właściwości:	Властивості:	Ιδιότητες:
+Delete Object	Borrar objeto	Supprimer l'objet	Objekt löschen	オブジェクトを削除	Elimina oggetto	Excluir objeto	Usuń obiekt	Видалити об'єкт	Διαγραφή αντικειμένου
+%1 × %2 tiles of %3 × %4 pixels	%1 × %2 mosaicos de %3 × %4 píxeles	%1 × %2 tuiles de %3 × %4 pixels	%1 × %2 Kacheln zu %3 × %4 Pixeln	%1 × %2 タイル (%3 × %4 ピクセル)	%1 × %2 tessere di %3 × %4 pixel	%1 × %2 blocos de %3 × %4 pixels	%1 × %2 kafelków po %3 × %4 piks.	%1 × %2 плиток по %3 × %4 пікс.	%1 × %2 πλακίδια %3 × %4 pixel
+picture	imagen	image	Bild	画像	immagine	imagem	obraz	зображення	εικόνα
+group	grupo	groupe	Gruppe	グループ	gruppo	grupo	grupa	група	ομάδα
+, over the sprites	, sobre los sprites	, au-dessus des sprites	, über den Sprites	、スプライトの上	, sopra gli sprite	, sobre os sprites	, nad sprite'ami	, над спрайтами	, πάνω από τα sprite
+Change Object	Cambiar objeto	Modifier l'objet	Objekt ändern	オブジェクトを変更	Modifica oggetto	Alterar objeto	Zmień obiekt	Змінити об'єкт	Αλλαγή αντικειμένου
+%1 can't be read.	No se puede leer %1.	%1 ne peut pas être lu.	%1 kann nicht gelesen werden.	%1 を読み込めません。	%1 non può essere letto.	%1 não pode ser lido.	Nie można odczytać %1.	%1 не вдається прочитати.	Το %1 δεν διαβάζεται.
+Change Map	Cambiar mapa	Modifier la carte	Karte ändern	マップを変更	Modifica mappa	Alterar mapa	Zmień mapę	Змінити мапу	Αλλαγή χάρτη
+Tiles across and down:	Mosaicos a lo ancho y alto:	Tuiles en largeur et hauteur :	Kacheln quer und hoch:	横と縦のタイル数:	Tessere in largo e in alto:	Blocos na largura e altura:	Kafelki w poziomie i pionie:	Плиток ушир і увис:	Πλακίδια σε πλάτος και ύψος:
+Tile size in pixels:	Tamaño del mosaico en píxeles:	Taille des tuiles en pixels :	Kachelgröße in Pixeln:	タイルの大きさ (ピクセル):	Dimensione tessera in pixel:	Tamanho do bloco em pixels:	Rozmiar kafelka w pikselach:	Розмір плитки в пікселях:	Μέγεθος πλακιδίου σε pixel:
+Column %1, row %2 · x %3, y %4	Columna %1, fila %2 · x %3, y %4	Colonne %1, ligne %2 · x %3, y %4	Spalte %1, Zeile %2 · x %3, y %4	列 %1、行 %2 · x %3、y %4	Colonna %1, riga %2 · x %3, y %4	Coluna %1, linha %2 · x %3, y %4	Kolumna %1, wiersz %2 · x %3, y %4	Стовпець %1, рядок %2 · x %3, y %4	Στήλη %1, γραμμή %2 · x %3, y %4
+Paint	Pintar	Peindre	Malen	描く	Dipingi	Pintar	Maluj	Малювати	Βαφή
+Erase	Borrar	Effacer	Löschen	消す	Cancella	Apagar	Wymaż	Стерти	Σβήσιμο
+Fill Rectangle	Rellenar rectángulo	Remplir le rectangle	Rechteck füllen	長方形を塗る	Riempi rettangolo	Preencher retângulo	Wypełnij prostokąt	Заповнити прямокутник	Γέμισμα ορθογωνίου
+Move Object	Mover objeto	Déplacer l'objet	Objekt verschieben	オブジェクトを移動	Sposta oggetto	Mover objeto	Przenieś obiekt	Перемістити об'єкт	Μετακίνηση αντικειμένου
+%1 is not a Tiled JSON file: %2.	%1 no es un JSON de Tiled: %2.	%1 n'est pas un JSON Tiled : %2.	%1 ist kein Tiled-JSON: %2.	%1 は Tiled の JSON ではありません: %2。	%1 non è un JSON di Tiled: %2.	%1 não é um JSON do Tiled: %2.	%1 to nie JSON Tiled: %2.	%1 — не JSON Tiled: %2.	Το %1 δεν είναι JSON του Tiled: %2.
+The map's size is missing.	Falta el tamaño del mapa.	La taille de la carte manque.	Die Kartengröße fehlt.	マップの大きさがありません。	Manca la dimensione della mappa.	Falta o tamanho do mapa.	Brak rozmiaru mapy.	Розмір мапи відсутній.	Λείπει το μέγεθος του χάρτη.
+New &Map...	Nuevo &mapa...	Nouvelle &carte...	Neue &Karte...	新しいマップ(&M)...	Nuova &mappa...	Novo &mapa...	Nowa &mapa...	Нова &мапа...	Νέος &χάρτης...
+New Map...	Nuevo mapa...	Nouvelle carte...	Neue Karte...	新しいマップ...	Nuova mappa...	Novo mapa...	Nowa mapa...	Нова мапа...	Νέος χάρτης...
+New Map	Nuevo mapa	Nouvelle carte	Neue Karte	新しいマップ	Nuova mappa	Novo mapa	Nowa mapa	Нова мапа	Νέος χάρτης
+Name (the file is <name>.tmj):	Nombre (archivo <name>.tmj):	Nom (fichier <name>.tmj) :	Name (Datei <name>.tmj):	名前 (ファイルは <name>.tmj):	Nome (file <name>.tmj):	Nome (arquivo <name>.tmj):	Nazwa (plik <name>.tmj):	Назва (файл <name>.tmj):	Όνομα (αρχείο <name>.tmj):
+Give the map a name.	Ponle un nombre al mapa.	Donnez un nom à la carte.	Gib der Karte einen Namen.	マップに名前を付けてください。	Dai un nome alla mappa.	Dê um nome ao mapa.	Nazwij mapę.	Дайте мапі назву.	Δώστε όνομα στον χάρτη.
+%1 exists already.	%1 ya existe.	%1 existe déjà.	%1 gibt es schon.	%1 はすでにあります。	%1 esiste già.	%1 já existe.	%1 już istnieje.	%1 вже існує.	Το %1 υπάρχει ήδη.

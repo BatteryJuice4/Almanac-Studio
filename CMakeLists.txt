@@ -84,6 +84,7 @@ add_library(studio_core STATIC
     src/packagecheck.cpp
     src/langfiles.cpp
     src/form.cpp
+    src/tiled.cpp
     src/starters.cpp
     src/guide.cpp
     src/nativebuild.cpp
@@ -136,6 +137,8 @@ add_library(studio_ui STATIC
     src/iconeditor.cpp
     src/manifestdialog.cpp
     src/formdesigner.cpp
+    src/gamedoc.h
+    src/mapeditor.cpp
     src/guideview.cpp
     src/publishdialog.cpp
     src/theme.cpp
@@ -199,7 +202,7 @@ endif()
 enable_testing()
 find_package(Qt6 COMPONENTS Test)
 if(Qt6Test_FOUND)
-    foreach(t test_places test_project test_starters test_newversion test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode test_lsp test_apptests test_search test_buildtools test_window test_lesson test_history test_mcp test_ai test_screens test_luacode test_rename test_git test_perf test_gdb test_plugins test_languages test_pretend)
+    foreach(t test_places test_project test_starters test_newversion test_package test_form test_designer test_device test_guide test_native test_publish test_settings test_examples test_terminal test_formcode test_lsp test_apptests test_search test_buildtools test_window test_lesson test_history test_mcp test_ai test_screens test_luacode test_rename test_git test_perf test_gdb test_plugins test_languages test_pretend test_game)
         add_executable(${t} tests/${t}.cpp tests/testenv.cpp)
         target_link_libraries(${t} PRIVATE studio_ui Qt6::Test)
         target_compile_definitions(${t} PRIVATE ALMANAC_OS_DIR="${PDA_ROOT}" ALMANAC_STUDIO_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

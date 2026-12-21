@@ -93,6 +93,8 @@ class MainWindow : public QMainWindow
     void connectFormTo(FormDesigner *d);
     void goToHandler(FormDesigner *d, int index);
     void newForm();
+    void newMap();
+    class GameDoc *openGameDoc(const QString &rel);
     bool run(); // save, check (or build a C/Rust app), install, start
     bool reloadKeepingState(); // Run > Reload Keeping State (runjournal.h)
     void setPanel(const QString &name);

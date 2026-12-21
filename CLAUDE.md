@@ -521,3 +521,16 @@ name in Studio's code; every AI, Claude included, is a provider plugin or an MCP
       `packaging/release.md`'s "New in" list afresh, push, wait for a green build, then (the user decides)
       `git tag v<version>` and push it: CI makes a draft release; check its files, then publish it, which tells
       older versions' weekly look. Not signed for Windows or macOS (needs certificates, which wait until the device is sold: user, 2026-12-19).
+
+## Making games (user, 2026-12-20; the OS's `docs/games.md`)
+
+Every suggestion approved: a tilemap editor with a grid of any size for placing and snapping, a sprite editor with
+animations and onion skin, scenes, game tools, starters, the guide's chapter. Maps and tilesets are **Tiled's JSON
+files** (`.tmj`, `.tsj`, user's choice), which the device reads (`pda.h` revision 66, `os/firmware/os/game_*.c`).
+- [x] The map editor (2026-12-20): `tiled.{h,cpp}` (the model; what Studio doesn't edit is kept in each part's
+      `raw`), `gamedoc.h` (what the window needs from a game editor's tab: Design workspace, saving, reloading),
+      `mapeditor.{h,cpp}` (Stamp with a block of tiles, Fill, Rectangle, Eraser, Pick, Objects: points, rectangles and
+      tile objects snapped to a grid of any size and offset, Alt for free; layers, "over the sprites", the chosen
+      tile's Solid/Platform/class saved to its `.tsj`, the device's screens marked, zoom, undo by snapshots), Project ▸
+      New Map... and the Files menu's. `test_game`. Default names written into files (layers, `level1`) are never
+      translated. Keep a test's references into `map()` short-lived: undo steps share Qt's lists.
