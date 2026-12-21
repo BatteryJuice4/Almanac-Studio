@@ -402,10 +402,16 @@ PerfPanel::PerfPanel(SimDevice *device, QWidget *parent) : QWidget(parent), devi
     });
     batteryClock->start(1000);
 
+    frames_ = new QLabel;
+    frames_->setObjectName("perfFrames");
+    frames_->setContentsMargins(6, 0, 6, 3);
+    frames_->hide();
+
     auto *l = new QVBoxLayout(this);
     l->setContentsMargins(0, 0, 0, 0);
     l->setSpacing(0);
     l->addLayout(top);
+    l->addWidget(frames_);
     l->addWidget(batteryText_);
     l->addWidget(split_, 1);
     connect(device_, &SimDevice::worked, this, &PerfPanel::add);
@@ -473,6 +479,7 @@ void PerfPanel::begin(const Project &p)
 void PerfPanel::clear()
 {
     lua_->clear();
+    frames_->hide();
     heap_->clear();
     top_ = nullptr;
     list_->clear();
@@ -531,6 +538,18 @@ void PerfPanel::add(const DeviceWork &w)
     }
     battery_.add(w, clock_.elapsed());
     showBattery();
+    // A game's frames: as many a second as it asked for, or fewer when its frames take too long
+    // (Device > Speed shows the device's own rate; Device > Game > Speed slows it on purpose).
+    frames_->setVisible(w.fpsAsked > 0);
+    if (w.fpsAsked > 0) {
+        frames_->setText(tr("Frames: %1 a second, of the %2 asked for").arg(w.fps).arg(w.fpsAsked));
+        frames_->setForegroundRole(w.fps && w.fps < w.fpsAsked * 9 / 10 ? QPalette::Text
+                                                                         : QPalette::PlaceholderText);
+        frames_->setToolTip(w.fps && w.fps < w.fpsAsked * 9 / 10
+                                ? tr("Each frame takes longer than its share of a second: draw less each frame, "
+                                     "or ask for fewer frames")
+                                : QString());
+    }
     const DeviceMemory &mem = native_ ? w.heap : w.lua;
     if (w.why == DeviceWork::Start) {
         before_ = 0;

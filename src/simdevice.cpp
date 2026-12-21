@@ -168,7 +168,7 @@ void SimDevice::readAway()
             qint32 why = 0, draws = 0;
             s >> app >> why >> d.cpuMs >> d.lcdMs >> d.storageMs >> draws >> d.lua.used >> d.lua.peak >> d.lua.size >>
                 d.heap.used >> d.heap.peak >> d.heap.size >> speed >> d.keepsAwake >> d.wifi >> d.bluetooth >>
-                d.background >> d.light >> d.netRequests;
+                d.background >> d.light >> d.netRequests >> d.fpsAsked >> d.fps;
             d.run = runs_;
             d.app = QString::fromUtf8(app);
             d.why = DeviceWork::Why(why);
@@ -411,6 +411,8 @@ void SimDevice::onWork(void *ctx, const simlib_work_t *w)
     d.background = w->background;
     d.light = w->light;
     d.netRequests = w->net_requests;
+    d.fpsAsked = w->fps_asked;
+    d.fps = w->fps;
     QMetaObject::invokeMethod(self, [self, d]() { emit self->worked(d); }, Qt::QueuedConnection);
 }
 

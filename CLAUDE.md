@@ -551,3 +551,5 @@ files** (`.tmj`, `.tsj`, user's choice), which the device reads (`pda.h` revisio
 - [x] Scenes in Studio (2026-12-20): Project ▸ New Scene... (a Lua `scenes/<name>.lua` from a template, the SDK's
       `scene.lua` copied in when missing) and Run ▸ Run from Scene (`startScene_`: `scene_start.lua` is written into
       the installed copy only, read by the OS's `scene.lua`); `test_window` runFromScene.
+- [x] A game's frame rate (2026-12-20): `simlib_work_t.fps_asked`/`fps` through `DeviceWork` (and the device
+      process's link) into the Performance dock's "Frames" line, shown while frames run; `test_perf` frames.

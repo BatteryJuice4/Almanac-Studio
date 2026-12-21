@@ -114,6 +114,7 @@ class PerfPanel : public QWidget
     QSplitter *split_;
     QTreeWidget *list_;
     QLabel *slowest_, *about_, *code_, *batteryText_;
+    QLabel *frames_; // a game's frames a second (pda.frames), shown while it asks for them
     BatteryEstimate battery_;
     // the newest row, while the same kind of thing goes on (a drag, a timer)
     QTreeWidgetItem *top_ = nullptr;

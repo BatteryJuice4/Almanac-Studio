@@ -165,6 +165,45 @@ class TestPerf : public QObject
         w.findChild<SimDevice *>()->stop();
     }
 
+    // A game's frames: the line shows the rate it asked for and the rate counted, and goes when they stop.
+    void frames()
+    {
+        QSettings().clear();
+        QTemporaryDir tmp;
+        Project p;
+        QString err;
+        QVERIFY2(Project::create(tmp.path(), "spinner", "Spinner", &p, &err), qPrintable(err));
+        QFile f(p.path("main.lua"));
+        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        f.write("local app = {}\n"
+                "function app.start() pda.frames(20) end\n"
+                "function app.frame(dt, n)\n"
+                "  pda.fill_rect(0, 0, 40, 40, n % 2 == 0 and pda.BLACK or pda.WHITE)\n"
+                "end\n"
+                "function app.pen_up(x, y) pda.frames(0) end\n"
+                "return app\n");
+        f.close();
+        MainWindow w;
+        w.resize(1400, 860);
+        w.show();
+        QVERIFY(w.openProject(p.dir));
+        auto *panel = w.findChild<PerfPanel *>();
+        auto *dock = w.findChild<QDockWidget *>("perf");
+        dock->show();
+        dock->raise();
+        auto *line = panel->findChild<QLabel *>("perfFrames");
+        QVERIFY(line && !line->isVisible());
+        QVERIFY(w.run());
+        QTRY_VERIFY_WITH_TIMEOUT(line->isVisible() && line->text().contains("of the 20 asked for"), 20000);
+        QTRY_VERIFY_WITH_TIMEOUT(!line->text().startsWith("Frames: 0 "), 5000); // counted after a second
+        shot(dock, "perf-frames.png");
+        auto *dev = w.findChild<SimDevice *>();
+        tap(dev, 120, 120);
+        tap(dev, 120, 120); // a piece of work after the frames stopped
+        QTRY_VERIFY_WITH_TIMEOUT(!line->isVisible(), 5000);
+        dev->stop();
+    }
+
     void graph()
     {
         MemoryGraph g("Lua memory");

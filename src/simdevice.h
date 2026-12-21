@@ -37,6 +37,7 @@ struct DeviceWork {
     bool keepsAwake = false, wifi = false, bluetooth = false, background = false;
     int light = 0;           // 0-100
     quint32 netRequests = 0; // card apps' web requests since the start
+    int fpsAsked = 0, fps = 0; // a game's frames: asked for, and counted in the last second (0: off)
 };
 Q_DECLARE_METATYPE(DeviceWork)
 
