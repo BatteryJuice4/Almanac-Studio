@@ -150,6 +150,25 @@ class TestStarters : public QObject
                 QTest::qWait(3000);
             }
             QVERIFY(playing_ != before); // the dot is somewhere
+        } else if (starter == "platformer" || starter == "adventure") {
+            // they move by the clock: the titles are compared, then the game must move
+            const QImage before = out->last();
+            tap(dev, 120, 170); // the title's tap, or its New Game
+            QTest::qWait(800);
+            playing_ = dev.frame().copy(0, 0, 240, 240);
+            QVERIFY2(playing_ != before, "the game did not start");
+            dev.command("key app2 down"); // right
+            QTest::qWait(1200);
+            dev.command("key app2 up");
+            QTest::qWait(300);
+            QVERIFY2(dev.frame().copy(0, 0, 240, 240) != playing_, "nothing moved");
+        } else if (starter == "puzzle") {
+            tap(dev, 120, 100); // Room 1
+            *out << settled(dev, frames);
+            tap(dev, 104, 120); // a step left
+            *out << settled(dev, frames);
+            tap(dev, 104, 104); // and up
+            *out << settled(dev, frames);
         }
         QVERIFY2(!log.join('\n').contains("App Error"), qPrintable(log.join('\n')));
         QTest::qWait(1000);
@@ -181,19 +200,24 @@ class TestStarters : public QObject
             return;
         }
         const QString pic = QStringLiteral(ALMANAC_STUDIO_DIR "/starters/%1/picture.png").arg(starter.isEmpty() ? "empty" : starter);
-        const QImage shown = starter == "game" ? playing_ : lua[starter == "list" ? 1 : 0];
+        const bool moving = starter == "game" || starter == "platformer" || starter == "adventure";
+        const QImage shown = moving ? playing_ : lua[starter == "list" || starter == "puzzle" ? 1 : 0];
         if (qEnvironmentVariableIsSet("ALMANAC_UPDATE_PICTURES")) {
             QDir().mkpath(QFileInfo(pic).path());
             QVERIFY(shown.save(pic));
         }
         QVERIFY(QFileInfo::exists(pic));
-        QVERIFY2(starter == "game" || QImage(pic).convertToFormat(QImage::Format_RGB32) ==
+        QVERIFY2(moving || QImage(pic).convertToFormat(QImage::Format_RGB32) ==
                                           shown.convertToFormat(QImage::Format_RGB32),
                  "the starter looks different from its picture: see the top of this file");
         for (int i = 1; i < lua.size(); i++) {
             QVERIFY2(lua[i] != lua[i - 1], qPrintable(QString("screen %1 is the one before").arg(i)));
         }
         for (Project::Lang l : {Project::Lang::C, Project::Lang::Rust}) {
+            const Starter *st = findStarter(starter);
+            if (st && !st->madeIn(l)) {
+                continue; // the game starters: Lua and Rust
+            }
             if (l == Project::Lang::Rust && cargoPdaPath().isEmpty()) {
                 qInfo("no cargo-pda: Rust left out");
                 continue;
@@ -229,6 +253,8 @@ class TestStarters : public QObject
         QVERIFY(createFromStarter("form", tmp.path(), "mine", "Say \"Hi\"", &p, &err, Project::Lang::Lua));
         QVERIFY(!createFromStarter("list", tmp.path(), "mine", "Mine", &p, &err, Project::Lang::Lua));
         QVERIFY(QFileInfo::exists(p.path("forms/main.form"))); // the one that is there stays
+        QVERIFY(!createFromStarter("puzzle", tmp.path(), "boxes", "Boxes", &p, &err, Project::Lang::C));
+        QVERIFY(!QFileInfo::exists(tmp.path() + "/boxes.pda"));
     }
 };
 

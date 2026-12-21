@@ -1,0 +1,170 @@
+{
+ "name": "people",
+ "image": "people.png",
+ "imagewidth": 128,
+ "imageheight": 32,
+ "tilewidth": 16,
+ "tileheight": 16,
+ "tilecount": 16,
+ "columns": 8,
+ "margin": 0,
+ "spacing": 0,
+ "type": "tileset",
+ "tiles": [
+  {
+   "id": 0,
+   "properties": [
+    {
+     "name": "name",
+     "type": "string",
+     "value": "down"
+    }
+   ],
+   "objectgroup": {
+    "objects": [
+     {
+      "id": 1,
+      "x": 4,
+      "y": 8,
+      "width": 8,
+      "height": 8
+     }
+    ]
+   },
+   "animation": [
+    {
+     "tileid": 0,
+     "duration": 160
+    },
+    {
+     "tileid": 1,
+     "duration": 160
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "properties": [
+    {
+     "name": "name",
+     "type": "string",
+     "value": "up"
+    }
+   ],
+   "objectgroup": {
+    "objects": [
+     {
+      "id": 1,
+      "x": 4,
+      "y": 8,
+      "width": 8,
+      "height": 8
+     }
+    ]
+   },
+   "animation": [
+    {
+     "tileid": 2,
+     "duration": 160
+    },
+    {
+     "tileid": 3,
+     "duration": 160
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "properties": [
+    {
+     "name": "name",
+     "type": "string",
+     "value": "left"
+    }
+   ],
+   "objectgroup": {
+    "objects": [
+     {
+      "id": 1,
+      "x": 4,
+      "y": 8,
+      "width": 8,
+      "height": 8
+     }
+    ]
+   },
+   "animation": [
+    {
+     "tileid": 4,
+     "duration": 160
+    },
+    {
+     "tileid": 5,
+     "duration": 160
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "properties": [
+    {
+     "name": "name",
+     "type": "string",
+     "value": "right"
+    }
+   ],
+   "objectgroup": {
+    "objects": [
+     {
+      "id": 1,
+      "x": 4,
+      "y": 8,
+      "width": 8,
+      "height": 8
+     }
+    ]
+   },
+   "animation": [
+    {
+     "tileid": 6,
+     "duration": 160
+    },
+    {
+     "tileid": 7,
+     "duration": 160
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "properties": [
+    {
+     "name": "name",
+     "type": "string",
+     "value": "slime"
+    }
+   ],
+   "objectgroup": {
+    "objects": [
+     {
+      "id": 1,
+      "x": 2,
+      "y": 7,
+      "width": 12,
+      "height": 9
+     }
+    ]
+   },
+   "animation": [
+    {
+     "tileid": 8,
+     "duration": 300
+    },
+    {
+     "tileid": 9,
+     "duration": 300
+    }
+   ]
+  }
+ ]
+}

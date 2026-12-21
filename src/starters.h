@@ -6,6 +6,8 @@
 //   starters/<id>/icon.pbm, picture.png (what it looks like; tests/test_starters.cpp makes it)
 //   starters/<id>/{lua,c,rust}/...  the files, with %NAME% and %ID% filled in
 //   starters/<id>/forms/*.form      the forms, for every language
+//   starters/<id>/common/...        files for every language as they are (a game's maps and art;
+//                                   tools/mkstarterart.py draws the game starters')
 #pragma once
 
 #include <QList>
@@ -17,7 +19,15 @@ struct Starter {
     QString id; // "" the empty app
     QString name, about;
     QString picture; // a file, 240 x 240; empty if there is none
+    QList<Project::Lang> langs; // the languages it is made in; empty: all three
+    QStringList sdkFiles;       // the SDK's files a Lua project gets (sdk/lua/scene.lua: scene.lua)
+    bool madeIn(Project::Lang l) const
+    {
+        return langs.isEmpty() || langs.contains(l);
+    }
 };
+// The starter with this id, or nullptr.
+const Starter *findStarter(const QString &id);
 
 // The empty app first.
 const QList<Starter> &starters();

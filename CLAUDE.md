@@ -541,3 +541,8 @@ files** (`.tmj`, `.tsj`, user's choice), which the device reads (`pda.h` revisio
       preview, frame size, Add Row; Project ▸ New Sprite Sheet... `test_game` sheets.
 - [x] The game tools (2026-12-20): Device ▸ Game (Speed, Pause, Go On, One Frame, Collision Boxes), the simulator's
       `game ...` commands; `test_window` gameTools.
+- [x] The game starters (2026-12-20): `platformer`, `adventure`, `puzzle` in Lua and Rust only (`Starter::langs`; New
+      Project says so for C), their art and Tiled maps in `starters/<id>/common/` drawn by `tools/mkstarterart.py`
+      (Pillow; run it after changing the art, then `ALMANAC_UPDATE_PICTURES=1 test_starters`), the Lua ones with the
+      SDK's `scene.lua` (`Starter::sdkFiles`), the Rust ones with an enum of scenes. `test_starters` compares the
+      titles (and the puzzle's moves) in both languages; the real-time two must start and move.

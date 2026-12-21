@@ -2656,6 +2656,12 @@ void MainWindow::newProject()
         } else if (QFileInfo::exists(folder)) {
             bad = tr("%1 is there already: choose another id or folder.").arg(QDir::toNativeSeparators(folder));
         }
+        if (bad.isEmpty() && !files && !plugin) {
+            const Starter &st = starters().at(qMax(0, start->currentRow()));
+            if (!st.madeIn(Project::Lang(lang->currentData().toInt()))) {
+                bad = tr("This starter is made in Lua and Rust: choose one of them.");
+            }
+        }
         said->setText(bad.isEmpty() ? tr("Makes %1").arg(QDir::toNativeSeparators(folder)) : bad);
         QPalette pal = said->palette();
         pal.setColor(QPalette::WindowText, bad.isEmpty() ? palette().color(QPalette::PlaceholderText)
@@ -2667,6 +2673,7 @@ void MainWindow::newProject()
         connect(e, &QLineEdit::textChanged, &dlg, look);
     }
     connect(lang, &QComboBox::currentIndexChanged, &dlg, look);
+    connect(start, &QListWidget::currentRowChanged, &dlg, look);
     look();
     connect(bb, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
     connect(bb, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);

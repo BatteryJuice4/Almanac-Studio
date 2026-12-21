@@ -35,6 +35,7 @@
 #include "findwidgets.h"
 #include "formdesigner.h"
 #include "mainwindow.h"
+#include <QDialogButtonBox>
 #include <functional>
 #include "sheeteditor.h"
 #include "mapeditor.h"
@@ -123,7 +124,7 @@ void TestWindow::starter()
         QVERIFY(d);
         auto *list = d->findChild<QListWidget *>("starter");
         auto *picture = d->findChild<QLabel *>("starter-picture");
-        QVERIFY(list && picture && list->count() == 4);
+        QVERIFY(list && picture && list->count() == 7);
         const QImage first = picture->pixmap().toImage();
         QVERIFY(!first.isNull());
         list->setCurrentRow(2);
@@ -133,6 +134,14 @@ void TestWindow::starter()
         QVERIFY(!list->isEnabled());
         lang->setCurrentIndex(0);
         QVERIFY(list->isEnabled());
+        auto *create = d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
+        list->setCurrentRow(6); // the puzzle: Lua and Rust only
+        lang->setCurrentIndex(1); // C
+        QVERIFY(!create->isEnabled());
+        QVERIFY(d->findChild<QLabel *>("new-said")->text().contains("Lua and Rust"));
+        lang->setCurrentIndex(0);
+        QVERIFY(create->isEnabled());
+        list->setCurrentRow(2);
         for (QLineEdit *e : d->findChildren<QLineEdit *>()) {
             if (e->text().contains("Almanac Projects")) {
                 e->setText(tmp.path());

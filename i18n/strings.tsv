@@ -1266,3 +1266,7 @@ Quarter Speed	Un cuarto	Quart de vitesse	Viertel-Tempo	4 分の 1 の速さ	Un q
 Eighth Speed	Un octavo	Huitième de vitesse	Achtel-Tempo	8 分の 1 の速さ	Un ottavo	Um oitavo	Jedna ósma	Восьма швидкості	Ένα όγδοο
 One Frame	Un fotograma	Une image	Ein Bild	1 フレーム	Un fotogramma	Um quadro	Jedna klatka	Один кадр	Ένα καρέ
 Collision Boxes	Cajas de colisión	Boîtes de collision	Kollisionsboxen	当たり判定	Riquadri di collisione	Caixas de colisão	Ramki kolizji	Рамки зіткнень	Πλαίσια σύγκρουσης
+A platform game	Un juego de plataformas	Un jeu de plateformes	Ein Jump-’n’-Run	アクションゲーム	Un gioco di piattaforme	Um jogo de plataforma	Gra platformowa	Платформова гра	Ένα παιχνίδι πλατφόρμας
+A top-down adventure	Una aventura vista desde arriba	Une aventure vue de dessus	Ein Abenteuer von oben	見下ろし型の冒険	Un'avventura vista dall'alto	Uma aventura vista de cima	Przygoda z góry	Пригода згори	Μια περιπέτεια από ψηλά
+A box-pushing puzzle	Un rompecabezas de cajas	Un casse-tête de caisses	Ein Kisten-Schiebe-Rätsel	箱押しパズル	Un rompicapo di casse	Um quebra-cabeça de caixas	Łamigłówka z skrzyniami	Головоломка з ящиками	Ένας γρίφος με κιβώτια
+The SDK's %1 is missing.	Falta %1 del SDK.	%1 du SDK est absent.	%1 des SDK fehlt.	SDK の %1 がありません。	Manca %1 dell'SDK.	Falta o %1 do SDK.	Brak %1 z SDK.	Бракує %1 з SDK.	Λείπει το %1 του SDK.

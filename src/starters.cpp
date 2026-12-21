@@ -53,6 +53,19 @@ const QList<Starter> &starters()
              {}},
             {"game", QObject::tr("A drawing and a timer"),
              QObject::tr("A small game that draws its own screen and moves by itself."), {}},
+            // The game starters (the OS's docs/games.md): Tiled maps, sprite sheets, scenes.
+            {"platformer", QObject::tr("A platform game"),
+             QObject::tr("Run and jump through a level made in the map editor, picking up gems: a title, the "
+                         "level and the end as scenes, a best time kept."),
+             {}, {Project::Lang::Lua, Project::Lang::Rust}, {"lua/scene.lua"}},
+            {"adventure", QObject::tr("A top-down adventure"),
+             QObject::tr("Walk a garden seen from above, find the key for the locked door and the chest behind it, "
+                         "with slimes that follow you. Saved when you leave."),
+             {}, {Project::Lang::Lua, Project::Lang::Rust}, {"lua/scene.lua"}},
+            {"puzzle", QObject::tr("A box-pushing puzzle"),
+             QObject::tr("Push the crates onto their marks, a square at a time, in three rooms made in the map "
+                         "editor; undo, and the fewest moves kept."),
+             {}, {Project::Lang::Lua, Project::Lang::Rust}, {"lua/scene.lua"}},
         };
         for (Starter &s : l) {
             const QString pic = folder(s.id.isEmpty() ? "empty" : s.id) + "/picture.png";
@@ -61,6 +74,16 @@ const QList<Starter> &starters()
         return l;
     }();
     return all;
+}
+
+const Starter *findStarter(const QString &id)
+{
+    for (const Starter &s : starters()) {
+        if (s.id == id) {
+            return &s;
+        }
+    }
+    return nullptr;
 }
 
 bool createFromStarter(const QString &starter, const QString &parent, const QString &id, const QString &name,
@@ -76,12 +99,43 @@ bool createFromStarter(const QString &starter, const QString &parent, const QStr
     }
     const QString shown = name.trimmed().isEmpty() ? id : name.trimmed();
     const QString from = folder(starter);
+    const Starter *known = findStarter(starter);
+    if (known && !known->madeIn(lang)) {
+        QDir(p.dir).removeRecursively(); // made a moment ago, by us
+        *error = QObject::tr("This starter is not made in that language.");
+        return false;
+    }
     const QString sub = lang == Project::Lang::C ? "/c" : lang == Project::Lang::Rust ? "/rust" : "/lua";
     bool ok = QFileInfo::exists(from + sub);
     if (!ok) {
         *error = QObject::tr("The starter is missing (%1).").arg(from);
     }
     ok = ok && overlay(from + sub, p, shown, error);
+    if (ok && QFileInfo::exists(from + "/common")) { // as they are: pictures, maps
+        QDirIterator it(from + "/common", QDir::Files, QDirIterator::Subdirectories);
+        while (ok && it.hasNext()) {
+            const QString f = it.next(), to = p.path(QDir(from + "/common").relativeFilePath(f));
+            QDir().mkpath(QFileInfo(to).path());
+            QFile::remove(to);
+            ok = QFile::copy(f, to);
+            QFile::setPermissions(to, QFile::permissions(to) | QFile::WriteOwner);
+            if (!ok) {
+                *error = QObject::tr("Cannot write %1.").arg(to);
+            }
+        }
+    }
+    if (ok && known && lang == Project::Lang::Lua) {
+        for (const QString &f : known->sdkFiles) {
+            const QString src = osDir() + "/sdk/" + f, to = p.path(QFileInfo(f).fileName());
+            QFile::remove(to);
+            ok = QFile::copy(src, to);
+            QFile::setPermissions(to, QFile::permissions(to) | QFile::WriteOwner);
+            if (!ok) {
+                *error = QObject::tr("The SDK's %1 is missing.").arg(f);
+                break;
+            }
+        }
+    }
     if (ok && QFileInfo::exists(from + "/icon.pbm")) {
         QFile::remove(p.path("icon.pbm"));
         ok = QFile::copy(from + "/icon.pbm", p.path("icon.pbm"));
